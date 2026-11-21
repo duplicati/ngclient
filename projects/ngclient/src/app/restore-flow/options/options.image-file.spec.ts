@@ -78,13 +78,11 @@ describe('Restore options for an image file target', () => {
     const { component, optionsForm, submit, open, setAlternateRestorePath } = setup([{ Key: 'diskimage-file' }]);
     optionsForm.patchValue({
       restoreFrom: 'diskimage-file',
-
-      imageOverwrite: true,
-      imagePreallocate: true,
     });
     component.targetFields.imageFolder().value.set('/images');
     component.targetFields.imageFileName().value.set('sdb.img');
-
+    component.targetFields.imageOverwrite().value.set(true);
+    component.targetFields.imagePreallocate().value.set(true);
     component.submit();
 
     expect(open).not.toHaveBeenCalled();
