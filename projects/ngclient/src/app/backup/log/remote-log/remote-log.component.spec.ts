@@ -109,3 +109,46 @@ describe('remote operation log mixed data', () => {
     expect(fixture.componentInstance.copiedFromIndex()).toBeNull();
   });
 });
+describe('remote log download', () => {
+  let blobs: Blob[];
+  let names: string[];
+  function captureDownloads() {
+    blobs = [];
+    names = [];
+    // jsdom has no object URLs and does not navigate on anchor clicks
+    Object.defineProperty(URL, 'createObjectURL', {
+      configurable: true,
+      value: vi.fn((blob: Blob) => (blobs.push(blob), 'blob:test')),
+    });
+    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: vi.fn() });
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      names.push(this.download);
+    });
+  }
+  afterEach(() => vi.restoreAllMocks());
+  function downloadButton(fixture: ComponentFixture<RemoteLogComponent>) {
+    return fixture.nativeElement.querySelector('button.download-log') as HTMLButtonElement;
+  }
+
+  it('saves the loaded rows as the server returned them', async () => {
+    captureDownloads();
+    const rows: Row[] = [
+      { ID: 1, Operation: 'put', Path: 'first.aes', Data: '{"Size":10,"Hash":"abc"}' },
+      { ID: 2, Operation: 'delete', Path: 'broken.aes', Data: 'System.IO.IOException: Access denied' },
+    ];
+    const fixture = await render(rows);
+    downloadButton(fixture).click();
+
+    expect(blobs).toHaveLength(1);
+    expect(blobs[0].type).toBe('application/json');
+    expect(JSON.parse(await blobs[0].text())).toEqual(
+      rows.map((row) => ({ Timestamp: 1700000000, OperationID: 7, ...row }))
+    );
+    expect(names[0]).toMatch(/^duplicati-remote-log-backup-42-\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d\.json$/);
+  });
+
+  it('is disabled while there is nothing to save', async () => {
+    const fixture = await render([]);
+    expect(downloadButton(fixture).disabled).toBe(true);
+  });
+});
