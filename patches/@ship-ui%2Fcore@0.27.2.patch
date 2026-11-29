@@ -1,0 +1,13 @@
+diff --git a/fesm2022/ship-ui-core-ship-tooltip.mjs b/fesm2022/ship-ui-core-ship-tooltip.mjs
+index e19cb76fae78e22a92eaf3581e9dc2981f5dcca3..a18fe96be26f9c64a8a1bc64f968877b3acd7f32 100644
+--- a/fesm2022/ship-ui-core-ship-tooltip.mjs
++++ b/fesm2022/ship-ui-core-ship-tooltip.mjs
+@@ -334,7 +334,7 @@ var ShipTooltip = class ShipTooltip {
+ 	#DEBOUNCE_DELAY;
+ 	onMouseEnter(event) {
+ 		event.stopPropagation();
+-		if (openRef && openRef.component.anchorName !== this.anchorName) openRef.component.#cleanupTooltip(true);
++		if (openRef && (openRef.component.anchorName !== this.anchorName || this.destroyTimeout)) openRef.component.#cleanupTooltip(true);
+ 		else this.#cancelCleanupTimer();
+ 		this.#showTooltip();
+ 	}

@@ -63,14 +63,11 @@
         text-align: center;
         align-items: center;
       }
-      .loading::after {
+      body > .loading::after {
         content: '...';
         display: inline-block;
         width: 24px;
         text-align: left;
-      }
-
-      .loading::after {
         animation: loadingDots 1.5s infinite;
       }
 

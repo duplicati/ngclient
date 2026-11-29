@@ -48,7 +48,7 @@ test('names the toolbar action and supports its tooltip and keyboard activation'
 
 test('reopens the tooltip when the mouse returns during cleanup', async ({ authenticatedPage: page }) => {
   const throttle = page.getByRole('button', { name: 'Throttle network speed', exact: true });
-  const tooltip = page.locator('ship-tooltip-wrapper:popover-open');
+  const tooltip = page.locator('[role="tooltip"]:popover-open');
   const now = new Date();
   await page.clock.install({ time: now });
   await page.clock.pauseAt(new Date(now.getTime() + 1000));
