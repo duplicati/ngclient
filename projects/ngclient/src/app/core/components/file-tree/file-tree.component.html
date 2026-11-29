@@ -182,6 +182,10 @@
                 }
               </div>
 
+              @if (node.cls === 'file' && !node.isGenerated && fileRowAction(); as action) {
+                <ng-container *ngTemplateOutlet="action; context: { $implicit: node.id }"></ng-container>
+              }
+
               @if (offersIncludePicker(node)) {
                 @let picked = isPickedFolder(node);
                 <button
@@ -198,6 +202,10 @@
                 </button>
               }
             </div>
+
+            @if (node.cls === 'file' && !node.isGenerated && fileRowDetails(); as details) {
+              <ng-container *ngTemplateOutlet="details; context: { $implicit: node.id }"></ng-container>
+            }
 
             @if (node.children.length > 0) {
               <div role="group" [id]="treeGroupId(node)">

@@ -164,6 +164,8 @@
           [searchMode]="isSearchMode()"
           [searchResults]="searchResults()"
           [searchParentMetadata]="searchParentMetadata()"
+          [fileRowAction]="isSync() ? undefined : fileVersionsAction"
+          [fileRowDetails]="isSync() ? undefined : fileVersionsDetails"
           (hasExtendedData)="extendedDataType.set($event)">
           <label for="path" i18n>Path</label>
           <input type="text" id="path" appNullableText [formField]="selectedFilesField" />
@@ -171,6 +173,51 @@
       }
     }
   }
+
+  <ng-template #fileVersionsAction let-path>
+    <button
+      shButton
+      type="button"
+      class="small"
+      [attr.aria-expanded]="fileVersionsPath() === path"
+      [attr.aria-label]="fileVersionsLabel(path)"
+      (click)="$event.stopPropagation(); toggleFileVersions(path)"
+      (keydown)="$event.stopPropagation()"
+      i18n>
+      Versions
+    </button>
+  </ng-template>
+
+  <ng-template #fileVersionsDetails let-path>
+    @if (fileVersionsPath() === path) {
+      <div class="file-versions">
+        @if (fileVersionsLoading()) {
+          <p role="status" i18n>Loading file versions…</p>
+        } @else if (fileVersionsError()) {
+          <p role="alert" i18n>Could not select or load the file version. Close the list and try again.</p>
+        } @else if (fileVersions().length === 0) {
+          <p role="status" i18n>No versions found for this file.</p>
+        } @else {
+          <ul>
+            @for (version of fileVersions(); track version.Version) {
+              <li>
+                <button
+                  shButton
+                  type="button"
+                  class="small"
+                  [class.current-version]="isCurrentFileVersion(version)"
+                  [attr.aria-current]="isCurrentFileVersion(version) ? 'true' : null"
+                  (click)="selectFileVersion(version)">
+                  {{ version.Version }}: {{ version.Time | date: 'medium' }}
+                  <span>{{ version.Size | bytes: true : true }}</span>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    }
+  </ng-template>
 
   <div class="form-actions">
     <button shButton type="button" (click)="back()" i18n>
