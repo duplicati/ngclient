@@ -29,6 +29,7 @@ import { ServerSettingsService } from '../settings/server-settings.service';
 import StatusChartComponent, { StatusChartSeries } from './status-chart/status-chart.component';
 import { StatusPageState, TelemetrySample } from './status.state';
 import { parseThrottleSpeed } from './throttle-speed';
+import { getAppName } from '../core/functions/app-name';
 
 const OPERATION_LABELS: Record<string, string> = {
   BackupOrSync: $localize`Backup`,
@@ -82,6 +83,9 @@ const OPERATION_CLASSES: Record<string, string> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class StatusComponent implements OnInit, OnDestroy {
+  /** The name of the application, shown in the texts of the page */
+  appName = getAppName();
+
   #destroyRef = inject(DestroyRef);
   #statusBarState = inject(StatusBarState);
   #statusPageState = inject(StatusPageState);
@@ -199,7 +203,7 @@ export default class StatusComponent implements OnInit, OnDestroy {
     return [
       { label: $localize`System total`, color: 'var(--base-7)', points: this.#points((x) => x.machineCpu) },
       {
-        label: hasRunner ? $localize`Server` : $localize`Duplicati`,
+        label: hasRunner ? $localize`Server` : this.appName,
         color: 'var(--primary-8)',
         fill: true,
         points: this.#points((x) => x.serverCpu),
@@ -214,7 +218,7 @@ export default class StatusComponent implements OnInit, OnDestroy {
     const hasRunner = this.hasRunner();
     return [
       {
-        label: hasRunner ? $localize`Server` : $localize`Duplicati`,
+        label: hasRunner ? $localize`Server` : this.appName,
         color: 'var(--success-8)',
         fill: true,
         points: this.#points((x) => x.serverMemory),

@@ -13,6 +13,7 @@ import StatusBarComponent from '../../core/components/status-bar/status-bar.comp
 import { DuplicatiServer } from '../../core/openapi';
 import { BackupsState } from '../../core/states/backups.state';
 import { ServerSettingsService } from '../../settings/server-settings.service';
+import { getAppName } from '../../core/functions/app-name';
 
 function debouncedSignal<T>(source: Signal<T>, wait: number) {
   const observable = toObservable(source).pipe(debounceTime(wait), distinctUntilChanged());
@@ -28,6 +29,9 @@ function debouncedSignal<T>(source: Signal<T>, wait: number) {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class DatabaseComponent {
+  /** The name of the application, shown in the texts of the page */
+  appName = getAppName();
+
   #route = inject(ActivatedRoute);
   #backups = inject(BackupsState);
   #dupServer = inject(DuplicatiServer);

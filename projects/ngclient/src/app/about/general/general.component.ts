@@ -8,6 +8,7 @@ import { DuplicatiServer } from '../../core/openapi';
 import { ServerStateService } from '../../core/services/server-state.service';
 import { UpdateInstallService } from '../../core/services/update-install.service';
 import { SysinfoState } from '../../core/states/sysinfo.state';
+import { getAppName } from '../../core/functions/app-name';
 
 @Component({
   selector: 'app-general',
@@ -17,6 +18,9 @@ import { SysinfoState } from '../../core/states/sysinfo.state';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class GeneralComponent {
+  /** The name of the application, shown in the texts of the page */
+  appName = getAppName();
+
   #destroyRef = inject(DestroyRef);
   #dupServer = inject(DuplicatiServer);
   #serverState = inject(ServerStateService);

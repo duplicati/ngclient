@@ -29,10 +29,10 @@
     <article>
       <h2 i18n>Maintenance</h2>
       <p i18n>
-        If the backup and the remote storage is out of sync, Duplicati will require that you perform a repair operation
-        to synchronize the database. If the repair is unsuccessful, you can delete the local database and re-generate.
-        The bug report button can be used to create a copy of the database with path information removed. This should
-        only be used if a developer requests to investigate an issue with your database.
+        If the backup and the remote storage is out of sync, {{ appName }} will require that you perform a repair
+        operation to synchronize the database. If the repair is unsuccessful, you can delete the local database and
+        re-generate. The bug report button can be used to create a copy of the database with path information removed.
+        This should only be used if a developer requests to investigate an issue with your database.
       </p>
       @if (reducedReportingActive()) {
         <p i18n>Bug report databases cannot be created while reduced reporting is active on this machine.</p>

@@ -14,6 +14,7 @@ import { DuplicatiServer } from '../../../core/openapi';
 import { BytesPipe } from '../../../core/pipes/byte.pipe';
 import { SysinfoState } from '../../../core/states/sysinfo.state';
 import { PurgeFilesState } from '../purge-files.state';
+import { getAppName } from '../../../core/functions/app-name';
 
 @Component({
   selector: 'app-purge-version-scope',
@@ -23,6 +24,9 @@ import { PurgeFilesState } from '../purge-files.state';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class PurgeVersionScopeComponent {
+  /** The name of the application, shown in the texts of the page */
+  appName = getAppName();
+
   #state = inject(PurgeFilesState);
   #dupServer = inject(DuplicatiServer);
   #sysinfo = inject(SysinfoState);

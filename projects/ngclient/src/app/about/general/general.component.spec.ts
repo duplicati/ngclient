@@ -292,3 +292,37 @@ describe('GeneralComponent database encryption and preload settings', () => {
     expect(element.querySelector('.preload-paths')).toBeNull();
   });
 });
+
+describe('GeneralComponent with a branding name', () => {
+  afterEach(() => {
+    delete (window as { BRANDING_NAME?: unknown }).BRANDING_NAME;
+    TestBed.resetTestingModule();
+  });
+
+  it('names the application from the branding name', () => {
+    (window as { BRANDING_NAME?: unknown }).BRANDING_NAME = 'Acme Backup';
+    TestBed.configureTestingModule({
+      imports: [GeneralComponent],
+      providers: [
+        {
+          provide: DuplicatiServer,
+          useValue: { getApiV1Acknowledgements: () => new Subject(), postApiV1UpdatesCheck: vi.fn() },
+        },
+        { provide: ServerStateService, useValue: { serverState: signal<Partial<ServerStatusDto>>({}) } },
+        { provide: SysinfoState, useValue: { systemInfo: signal({ ServerVersionName: 'Test version' }) } },
+        {
+          provide: UpdateInstallService,
+          useValue: {
+            installSupported: () => false,
+            canCancel: () => false,
+            installing: () => false,
+            unsupportedReason: () => null,
+          },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(GeneralComponent);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain("You're running Acme Backup with - Test version");
+  });
+});

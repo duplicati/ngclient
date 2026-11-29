@@ -87,3 +87,27 @@ describe('initial passphrase Signal Form', () => {
     expect(component.isUpdating()).toBe(false);
   });
 });
+
+describe('initial passphrase question with a branding name', () => {
+  afterEach(() => {
+    delete (window as { BRANDING_NAME?: unknown }).BRANDING_NAME;
+    TestBed.resetTestingModule();
+  });
+
+  it('names the application from the branding name', () => {
+    (window as { BRANDING_NAME?: unknown }).BRANDING_NAME = 'Acme Backup';
+    TestBed.configureTestingModule({
+      imports: [ChangePassphraseAlertDialogComponent],
+      providers: [
+        { provide: DuplicatiServer, useValue: { patchApiV1Serversettings: vi.fn() } },
+        { provide: AppAuthState, useValue: { signOutAfterPassphraseChange: vi.fn() } },
+      ],
+    });
+    const fixture = TestBed.createComponent(ChangePassphraseAlertDialogComponent);
+    fixture.detectChanges();
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('Acme Backup needs to be secured with a passphrase');
+    expect(text).toContain('If you open Acme Backup from the tray icon');
+    expect(text).not.toContain('Duplicati');
+  });
+});

@@ -22,6 +22,7 @@ import { RemoteControlState } from '../settings/remote-control/remote-control.st
 import { ServerSettingsService } from '../settings/server-settings.service';
 import { ChangePassphraseAlertDialogComponent } from './change-passphrase-alert-dialog/change-passphrase-alert-dialog.component';
 import { LayoutState, THEME_OPTIONS, ThemeMode } from './layout.state';
+import { getAppName } from '../core/functions/app-name';
 
 @Component({
   selector: 'app-layout',
@@ -45,6 +46,9 @@ import { LayoutState, THEME_OPTIONS, ThemeMode } from './layout.state';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class LayoutComponent {
+  /** The name of the application, shown in the texts of the page */
+  appName = getAppName();
+
   #layoutState = inject(LayoutState);
   #backupsState = inject(BackupsState);
   #relayConfigState = inject(RelayconfigState);

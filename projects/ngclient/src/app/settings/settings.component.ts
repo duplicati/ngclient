@@ -58,6 +58,7 @@ import {
   USAGE_STATISTICS_OPTIONS,
   UsageStatisticsControlValue,
 } from './usage-statistics-settings';
+import { getAppName } from '../core/functions/app-name';
 
 type UpdateChannel = '' | 'stable' | 'beta' | 'experimental' | 'canary';
 
@@ -119,6 +120,9 @@ type TimeTypes = (typeof TIME_OPTIONS)[number]['value'];
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class SettingsComponent {
+  /** The name of the application, shown in the texts of the page */
+  appName = getAppName();
+
   #dialog = inject(ShipDialogService);
   #layoutState = inject(LayoutState);
   #sysinfo = inject(SysinfoState);
