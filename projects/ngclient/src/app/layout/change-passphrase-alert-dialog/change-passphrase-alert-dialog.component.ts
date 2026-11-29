@@ -6,6 +6,7 @@ import { ShipButton } from '@ship-ui/core/ship-button';
 import { ShipFormField } from '@ship-ui/core/ship-form-field';
 import { ShipIcon } from '@ship-ui/core/ship-icon';
 import { defer, finalize } from 'rxjs';
+import { getAppName } from '../../core/functions/app-name';
 import { DuplicatiServer } from '../../core/openapi';
 import { AppAuthState } from '../../core/states/app-auth.state';
 
@@ -17,6 +18,9 @@ import { AppAuthState } from '../../core/states/app-auth.state';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ChangePassphraseAlertDialogComponent {
+  /** The name of the application, shown in the texts of the page */
+  appName = getAppName();
+
   #dupServer = inject(DuplicatiServer);
   #auth = inject(AppAuthState);
   closed = output();

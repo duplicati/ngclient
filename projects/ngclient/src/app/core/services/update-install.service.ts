@@ -2,6 +2,7 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { ShipDialogService } from '@ship-ui/core/ship-dialog';
 import { defer, finalize } from 'rxjs';
 import { ConfirmDialogComponent } from '../components/confirm-dialog/confirm-dialog.component';
+import { getAppName } from '../functions/app-name';
 import { DuplicatiServer, UpdatePollerStates } from '../openapi';
 import { SysinfoState } from '../states/sysinfo.state';
 import { ServerStateService } from './server-state.service';
@@ -72,7 +73,7 @@ export class UpdateInstallService {
       case 'LaunchingHelper':
         return $localize`Preparing the update installer …`;
       case 'Installing':
-        return $localize`Duplicati is restarting to install the update. This page reconnects when it is back.`;
+        return $localize`${getAppName()}:appName: is restarting to install the update. This page reconnects when it is back.`;
       default:
         return null;
     }
@@ -92,7 +93,7 @@ export class UpdateInstallService {
       width: '100%',
       data: {
         title: $localize`Install update`,
-        message: $localize`Duplicati will download ${version}:version:, stop and restart to install it. New backups will not start while the update is prepared. Continue?`,
+        message: $localize`${getAppName()}:appName: will download ${version}:version:, stop and restart to install it. New backups will not start while the update is prepared. Continue?`,
         confirmText: $localize`Install update`,
         cancelText: $localize`Cancel`,
       },

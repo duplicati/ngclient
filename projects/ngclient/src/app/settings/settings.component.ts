@@ -28,6 +28,7 @@ import { ShipToggle } from '@ship-ui/core/ship-toggle';
 import { ShipTooltip } from '@ship-ui/core/ship-tooltip';
 import { finalize } from 'rxjs';
 import StatusBarComponent from '../core/components/status-bar/status-bar.component';
+import { getAppName } from '../core/functions/app-name';
 import { LANGUAGES, mapLocale } from '../core/locales/locales.utility';
 import { LOCALSTORAGE } from '../core/services/localstorage.token';
 import { AppAuthState } from '../core/states/app-auth.state';
@@ -119,6 +120,9 @@ type TimeTypes = (typeof TIME_OPTIONS)[number]['value'];
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class SettingsComponent {
+  /** The name of the application, shown in the texts of the page */
+  appName = getAppName();
+
   #dialog = inject(ShipDialogService);
   #layoutState = inject(LayoutState);
   #sysinfo = inject(SysinfoState);

@@ -22,6 +22,7 @@ import { ShipMenu } from '@ship-ui/core/ship-menu';
 import { ShipSelect } from '@ship-ui/core/ship-select';
 import { Subscription } from 'rxjs';
 import { ENVIRONMENT_TOKEN } from '../../../../../environments/environment-token';
+import { getAppName } from '../../../../core/functions/app-name';
 import { TestEmailRequestDto, TestEmailResponseDto } from '../../../../core/openapi';
 import { SysinfoState } from '../../../../core/states/sysinfo.state';
 import { getApiBase, getApiConfigHeaders } from '../../../../core/utils/proxy-config.util';
@@ -68,6 +69,9 @@ export const TEST_EMAIL_API_EXTENSION = 'v2:report:test-email';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EmailReportsDialogComponent {
+  /** The name of the application, shown in the texts of the page */
+  appName = getAppName();
+
   #http = inject(HttpClient);
   #env = inject(ENVIRONMENT_TOKEN);
   #sysInfo = inject(SysinfoState);

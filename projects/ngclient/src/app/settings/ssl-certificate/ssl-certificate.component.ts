@@ -5,6 +5,7 @@ import { ShipButton } from '@ship-ui/core/ship-button';
 import { ShipFileUpload } from '@ship-ui/core/ship-file-upload';
 import { ShipFormField } from '@ship-ui/core/ship-form-field';
 import { defer, finalize, from, switchMap } from 'rxjs';
+import { getAppName } from '../../core/functions/app-name';
 import { DuplicatiServer } from '../../core/openapi';
 import { canUploadCertificate, isInsecureConnection, toUpdateCertificateRequest } from './ssl-certificate-settings';
 
@@ -26,6 +27,9 @@ export const PAGE_LOCATION = new InjectionToken<Pick<Location, 'protocol' | 'hos
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SslCertificateComponent {
+  /** The name of the application, shown in the texts of the page */
+  appName = getAppName();
+
   #dupServer = inject(DuplicatiServer);
 
   isInsecureConnection = isInsecureConnection(inject(PAGE_LOCATION));

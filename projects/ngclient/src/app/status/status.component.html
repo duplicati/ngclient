@@ -350,7 +350,7 @@
               @if (hasRunner()) {
                 <ng-container i18n>Server</ng-container>
               } @else {
-                <ng-container i18n>Duplicati</ng-container>
+                {{ appName }}
               }
             </div>
             <div class="value">{{ latestSample()?.serverCpu ?? null | percent: '1.0-0' }}</div>
@@ -415,7 +415,7 @@
               @if (hasRunner()) {
                 <ng-container i18n>Server</ng-container>
               } @else {
-                <ng-container i18n>Duplicati</ng-container>
+                {{ appName }}
               }
             </div>
             <div class="value">{{ latestSample()?.serverMemory ?? 0 | bytes: false : true : true }}</div>

@@ -10,6 +10,7 @@ import { ShipIcon } from '@ship-ui/core/ship-icon';
 import { ShipRadio } from '@ship-ui/core/ship-radio';
 import { defer, finalize } from 'rxjs';
 import { ConfirmDialogComponent } from '../../../core/components/confirm-dialog/confirm-dialog.component';
+import { getAppName } from '../../../core/functions/app-name';
 import { DuplicatiServer } from '../../../core/openapi';
 import { BytesPipe } from '../../../core/pipes/byte.pipe';
 import { SysinfoState } from '../../../core/states/sysinfo.state';
@@ -23,6 +24,9 @@ import { PurgeFilesState } from '../purge-files.state';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class PurgeVersionScopeComponent {
+  /** The name of the application, shown in the texts of the page */
+  appName = getAppName();
+
   #state = inject(PurgeFilesState);
   #dupServer = inject(DuplicatiServer);
   #sysinfo = inject(SysinfoState);

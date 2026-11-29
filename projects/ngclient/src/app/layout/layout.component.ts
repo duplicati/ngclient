@@ -11,6 +11,7 @@ import { ShipSidenav } from '@ship-ui/core/ship-sidenav';
 import { ShipTooltip } from '@ship-ui/core/ship-tooltip';
 import LogoComponent from '../core/components/logo/logo.component';
 import ServiceHubComponent from '../core/components/service-hub/service-hub.component';
+import { getAppName } from '../core/functions/app-name';
 import { GetApiV1ServersettingsResponse } from '../core/openapi';
 import { AppAuthState } from '../core/states/app-auth.state';
 import { BackupsState } from '../core/states/backups.state';
@@ -45,6 +46,9 @@ import { LayoutState, THEME_OPTIONS, ThemeMode } from './layout.state';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class LayoutComponent {
+  /** The name of the application, shown in the texts of the page */
+  appName = getAppName();
+
   #layoutState = inject(LayoutState);
   #backupsState = inject(BackupsState);
   #relayConfigState = inject(RelayconfigState);
