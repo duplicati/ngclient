@@ -7,8 +7,9 @@ if (!(await index.exists())) throw new Error('Run bun run build:prod before star
 const notFound = () => new Response(null, { status: 404 });
 
 const server = Bun.serve({
-  hostname: process.env['HOST'] ?? '127.0.0.1',
-  port: Number(process.env['PORT'] ?? '3000'),
+  // An empty HOST or PORT counts as unset, so the preview never leaves loopback or its port by accident
+  hostname: process.env['HOST'] || '127.0.0.1',
+  port: Number(process.env['PORT'] || '3000'),
   async fetch(request) {
     if (!['GET', 'HEAD'].includes(request.method)) return notFound();
 
