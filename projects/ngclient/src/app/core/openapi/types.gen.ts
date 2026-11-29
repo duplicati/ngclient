@@ -2221,6 +2221,22 @@ export type GetApiV1TasksResponses = {
 
 export type GetApiV1TasksResponse = GetApiV1TasksResponses[keyof GetApiV1TasksResponses];
 
+export type PostApiV1TasksStopData = {
+    body?: never;
+    path?: never;
+    query?: {
+        abort?: boolean;
+    };
+    url: '/api/v1/tasks/stop';
+};
+
+export type PostApiV1TasksStopResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
 export type GetApiV1TaskByTaskidData = {
     body?: never;
     path: {

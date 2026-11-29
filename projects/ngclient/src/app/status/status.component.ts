@@ -95,6 +95,7 @@ export default class StatusComponent implements OnInit, OnDestroy {
   #serverSettings = inject(ServerSettingsService);
   #stoppingTasks = signal(new Set<number>());
   #abortingTasks = signal(new Set<number>());
+  stopAllPending = signal(false);
 
   /** The active transfer throttles in bytes per second, or null for a direction that is not throttled */
   throttle = computed(() => {
@@ -120,6 +121,7 @@ export default class StatusComponent implements OnInit, OnDestroy {
   statusData = this.#statusBarState.statusData;
   serverState = this.#statusBarState.serverState;
   clientIsRunning = this.#statusBarState.clientIsRunning;
+  waitingTaskCount = computed(() => this.serverState()?.SchedulerQueueIds?.length ?? 0);
 
   page = this.#statusPageState;
   recentFiles = this.#statusPageState.recentFiles;
@@ -314,11 +316,32 @@ export default class StatusComponent implements OnInit, OnDestroy {
     this.#sendTaskAction('abort');
   }
 
+  stopAll() {
+    if (
+      this.#destroyRef.destroyed ||
+      !this.isTaskRunning() ||
+      this.waitingTaskCount() === 0 ||
+      this.stopAllPending() ||
+      this.stopPending() ||
+      this.abortPending()
+    )
+      return;
+
+    this.stopAllPending.set(true);
+    defer(() => this.#dupServer.postApiV1TasksStop({}))
+      .pipe(
+        takeUntilDestroyed(this.#destroyRef),
+        finalize(() => this.stopAllPending.set(false))
+      )
+      .subscribe({ error: () => {} });
+  }
+
   #sendTaskAction(action: 'stop' | 'abort') {
     const taskId = this.progressData()?.TaskID;
     const pendingTasks = action === 'stop' ? this.#stoppingTasks : this.#abortingTasks;
     if (
       this.#destroyRef.destroyed ||
+      this.stopAllPending() ||
       !taskId ||
       pendingTasks().has(taskId) ||
       (action === 'stop' && this.#abortingTasks().has(taskId))

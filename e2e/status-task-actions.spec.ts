@@ -132,3 +132,51 @@ test('status can retry a failed Stop and isolates a pending action after leaving
   await view.stops[2].fulfill({ json: {} });
   await expect(view.stop).toBeEnabled();
 });
+
+test('status stops the running task and removes waiting tasks only when the queue has entries', async ({
+  authenticatedPage: page,
+  serverApi: api,
+}) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  const view = await prepare(page);
+  const stopRequests: Route[] = [];
+  await page.route('**/api/v1/tasks/stop*', (route) => {
+    stopRequests.push(route);
+  });
+  api.sendServerStatus({ ActiveTask: { Item1: 73, Item2: null }, SchedulerQueueIds: [] });
+  await view.ready();
+  const card = page.locator('app-status .task-card');
+  const stopAll = card.getByRole('button', { name: 'Stop and remove the waiting tasks', exact: true });
+  await expect(stopAll).toHaveCount(0);
+
+  api.sendServerStatus({ SchedulerQueueIds: [{ Item1: 74, Item2: '42' }] });
+  await expect(card).toContainText('One more task is waiting to run');
+  api.sendServerStatus({
+    SchedulerQueueIds: [
+      { Item1: 74, Item2: '42' },
+      { Item1: 75, Item2: '43' },
+    ],
+  });
+  await expect(card).toContainText('2 more tasks are waiting to run');
+  await stopAll.click();
+  await expect.poll(() => stopRequests.length).toBe(1);
+  await expect(stopAll).toBeDisabled();
+  await expect(view.stop).toBeDisabled();
+  await expect(view.abort).toBeDisabled();
+  await stopAll.dispatchEvent('click');
+  expect(stopRequests).toHaveLength(1);
+  expect(stopRequests[0].request().method()).toBe('POST');
+  expect(new URL(stopRequests[0].request().url()).search).toBe('');
+  expect(view.stops).toHaveLength(0);
+  expect(view.aborts).toHaveLength(0);
+
+  await stopRequests[0].fulfill({ status: 500, json: { Error: 'Could not stop the task queue' } });
+  await expect(stopAll).toBeEnabled();
+  await stopAll.click();
+  await expect.poll(() => stopRequests.length).toBe(2);
+  await stopRequests[1].fulfill({ status: 200, body: '' });
+  api.sendServerStatus({ SchedulerQueueIds: [] });
+  await expect(stopAll).toHaveCount(0);
+  await expect(card).not.toContainText('more tasks are waiting to run');
+  await expect(view.stop).toBeEnabled();
+});
