@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { getBrandingName } from '../../functions/app-name';
 
 @Component({
   selector: 'app-logo',
@@ -14,6 +15,6 @@ export default class LogoComponent {
   ngOnInit() {
     const wnd = window as any;
     this.customLogo.set(wnd.BRANDING_LOGO);
-    this.customName.set(wnd.BRANDING_NAME);
+    this.customName.set(getBrandingName());
   }
 }

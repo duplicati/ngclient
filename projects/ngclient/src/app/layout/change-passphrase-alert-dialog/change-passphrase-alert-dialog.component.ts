@@ -6,9 +6,9 @@ import { ShipButton } from '@ship-ui/core/ship-button';
 import { ShipFormField } from '@ship-ui/core/ship-form-field';
 import { ShipIcon } from '@ship-ui/core/ship-icon';
 import { defer, finalize } from 'rxjs';
+import { getAppName } from '../../core/functions/app-name';
 import { DuplicatiServer } from '../../core/openapi';
 import { AppAuthState } from '../../core/states/app-auth.state';
-import { getAppName } from '../../core/functions/app-name';
 
 @Component({
   selector: 'app-change-passphrase-alert-dialog',

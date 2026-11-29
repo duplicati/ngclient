@@ -10,10 +10,10 @@ import { ShipIcon } from '@ship-ui/core/ship-icon';
 import { debounceTime, defer, distinctUntilChanged, finalize, map, take } from 'rxjs';
 import { ConfirmDialogComponent } from '../../core/components/confirm-dialog/confirm-dialog.component';
 import StatusBarComponent from '../../core/components/status-bar/status-bar.component';
+import { getAppName } from '../../core/functions/app-name';
 import { DuplicatiServer } from '../../core/openapi';
 import { BackupsState } from '../../core/states/backups.state';
 import { ServerSettingsService } from '../../settings/server-settings.service';
-import { getAppName } from '../../core/functions/app-name';
 
 function debouncedSignal<T>(source: Signal<T>, wait: number) {
   const observable = toObservable(source).pipe(debounceTime(wait), distinctUntilChanged());

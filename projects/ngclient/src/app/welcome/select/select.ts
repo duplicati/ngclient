@@ -6,9 +6,9 @@ import { ShipCheckbox } from '@ship-ui/core/ship-checkbox';
 import { ShipDialog } from '@ship-ui/core/ship-dialog';
 import { ShipIcon } from '@ship-ui/core/ship-icon';
 import { ShipTooltip } from '@ship-ui/core/ship-tooltip';
+import { getAppName } from '../../core/functions/app-name';
 import { RemoteControlState } from '../../settings/remote-control/remote-control.state';
 import { ServerSettingsService } from '../../settings/server-settings.service';
-import { getAppName } from '../../core/functions/app-name';
 
 @Component({
   selector: 'app-select',

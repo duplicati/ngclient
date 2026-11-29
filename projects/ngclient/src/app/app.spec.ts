@@ -51,3 +51,36 @@ describe('App', () => {
     expect(mockLocalStorage.clearAllNotCurrentVersion).toHaveBeenCalled();
   });
 });
+
+describe('App page title', () => {
+  const originalTitle = document.title;
+
+  function create() {
+    TestBed.configureTestingModule({
+      imports: [App],
+      providers: [
+        { provide: LOCALSTORAGE, useValue: { clearAllNotCurrentVersion: vi.fn() } },
+        { provide: RelayconfigState, useValue: { fetchConfig: vi.fn() } },
+      ],
+    });
+    TestBed.createComponent(App).detectChanges();
+  }
+
+  afterEach(() => {
+    delete (window as { BRANDING_NAME?: unknown }).BRANDING_NAME;
+    document.title = originalTitle;
+    TestBed.resetTestingModule();
+  });
+
+  it('shows the branding name of the build', () => {
+    (window as { BRANDING_NAME?: unknown }).BRANDING_NAME = 'Acme Backup';
+    create();
+    expect(document.title).toBe('Acme Backup');
+  });
+
+  it('keeps the title of the page without a branding name', () => {
+    document.title = 'Duplicati ngclient';
+    create();
+    expect(document.title).toBe('Duplicati ngclient');
+  });
+});

@@ -10,11 +10,11 @@ import { ShipIcon } from '@ship-ui/core/ship-icon';
 import { ShipRadio } from '@ship-ui/core/ship-radio';
 import { defer, finalize } from 'rxjs';
 import { ConfirmDialogComponent } from '../../../core/components/confirm-dialog/confirm-dialog.component';
+import { getAppName } from '../../../core/functions/app-name';
 import { DuplicatiServer } from '../../../core/openapi';
 import { BytesPipe } from '../../../core/pipes/byte.pipe';
 import { SysinfoState } from '../../../core/states/sysinfo.state';
 import { PurgeFilesState } from '../purge-files.state';
-import { getAppName } from '../../../core/functions/app-name';
 
 @Component({
   selector: 'app-purge-version-scope',

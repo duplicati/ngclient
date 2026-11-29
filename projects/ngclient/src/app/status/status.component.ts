@@ -20,6 +20,7 @@ import LogsLiveComponent from '../about/logs/logs-live/logs-live.component';
 import StatusBarComponent from '../core/components/status-bar/status-bar.component';
 import { StatusBarState } from '../core/components/status-bar/status-bar.state';
 import { resolveStatusText } from '../core/constants/status-states.constant';
+import { getAppName } from '../core/functions/app-name';
 import { ActiveFile, DuplicatiServer } from '../core/openapi';
 import { BytesPipe } from '../core/pipes/byte.pipe';
 import { RelativeTimePipe } from '../core/pipes/relative-time.pipe';
@@ -29,7 +30,6 @@ import { ServerSettingsService } from '../settings/server-settings.service';
 import StatusChartComponent, { StatusChartSeries } from './status-chart/status-chart.component';
 import { StatusPageState, TelemetrySample } from './status.state';
 import { parseThrottleSpeed } from './throttle-speed';
-import { getAppName } from '../core/functions/app-name';
 
 const OPERATION_LABELS: Record<string, string> = {
   BackupOrSync: $localize`Backup`,

@@ -11,6 +11,7 @@ import { ShipSidenav } from '@ship-ui/core/ship-sidenav';
 import { ShipTooltip } from '@ship-ui/core/ship-tooltip';
 import LogoComponent from '../core/components/logo/logo.component';
 import ServiceHubComponent from '../core/components/service-hub/service-hub.component';
+import { getAppName } from '../core/functions/app-name';
 import { GetApiV1ServersettingsResponse } from '../core/openapi';
 import { AppAuthState } from '../core/states/app-auth.state';
 import { BackupsState } from '../core/states/backups.state';
@@ -22,7 +23,6 @@ import { RemoteControlState } from '../settings/remote-control/remote-control.st
 import { ServerSettingsService } from '../settings/server-settings.service';
 import { ChangePassphraseAlertDialogComponent } from './change-passphrase-alert-dialog/change-passphrase-alert-dialog.component';
 import { LayoutState, THEME_OPTIONS, ThemeMode } from './layout.state';
-import { getAppName } from '../core/functions/app-name';
 
 @Component({
   selector: 'app-layout',

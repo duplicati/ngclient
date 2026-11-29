@@ -2,10 +2,10 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { ShipDialogService } from '@ship-ui/core/ship-dialog';
 import { defer, finalize } from 'rxjs';
 import { ConfirmDialogComponent } from '../components/confirm-dialog/confirm-dialog.component';
+import { getAppName } from '../functions/app-name';
 import { DuplicatiServer, UpdatePollerStates } from '../openapi';
 import { SysinfoState } from '../states/sysinfo.state';
 import { ServerStateService } from './server-state.service';
-import { getAppName } from '../functions/app-name';
 
 /**
  * The updater states that belong to an install started from the UI

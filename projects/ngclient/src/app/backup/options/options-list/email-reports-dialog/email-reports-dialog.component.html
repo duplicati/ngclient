@@ -71,9 +71,9 @@
       <p class="hint">{{ preset.note }}</p>
     } @else {
       <p class="hint" i18n>
-        Use your email provider's SMTP server, for example smtps://smtp.example.com:465. Without one, Duplicati sends
-        straight to the recipient's mail server, and most providers reject that or mark it as spam. Separate fallback
-        servers with semicolons.
+        Use your email provider's SMTP server, for example smtps://smtp.example.com:465. Without one,
+        {{ appName }} sends straight to the recipient's mail server, and most providers reject that or mark it as spam.
+        Separate fallback servers with semicolons.
       </p>
     }
     @if (hasNoServer() && effectiveRecipient()) {
