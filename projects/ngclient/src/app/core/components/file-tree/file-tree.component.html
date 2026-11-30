@@ -109,7 +109,6 @@
               [class.indeterminate]="node.isIndeterminate"
               [class.attribute-excluded]="!!node.attributeExclusion"
               [class.partially-excluded]="node.hasExcludedDescendants === true"
-              [attr.title]="node.hasExcludedDescendants ? excludedDescendantsLabel : null"
               [class.excluded]="
                 node.attributeExclusion ||
                 node.evalState === TreeEvalEnum.Excluded ||
@@ -160,7 +159,8 @@
                 }
               </div>
 
-              <div class="text">
+              <!-- The tooltip sits here and not on the row: sh-list styles its direct [title] children as section titles -->
+              <div class="text" [attr.title]="node.hasExcludedDescendants ? excludedDescendantsLabel : null">
                 <span>{{ node.text }}</span>
                 @if (node.restoreGroupPaths) {
                   <span class="size restore-group-label" i18n>(File group)</span>
