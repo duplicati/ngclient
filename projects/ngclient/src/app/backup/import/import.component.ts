@@ -67,8 +67,7 @@ export default class ImportComponent {
     }
   });
 
-  selectedFileField = form(signal<File[]>([]));
-  selectedFile = this.selectedFileField().value;
+  selectedFile = signal<File[]>([]);
   #reader: FileReader | null = null;
   #destroyed = false;
 

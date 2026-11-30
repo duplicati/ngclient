@@ -68,8 +68,7 @@ export class RestoreFlowState implements OnDestroy {
     if (!backup || backup.IsTemporary || this.isSync()) return [];
     return (backup.AdditionalTargetURLs ?? []).filter((x) => x.UrlKey);
   });
-  destinationUrlField = form(signal<string | null>(null));
-  destinationTargetUrl = this.destinationUrlField().value;
+  destinationTargetUrl = signal<string | null>(null);
   destinationConnectionStringId = signal<number | null>(null);
   destinationTestSignal = signal<TestState>(null);
   selectFilesForm = createRestoreSelectFilesForm();

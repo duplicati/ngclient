@@ -67,12 +67,12 @@ describe('version label save sequencing', () => {
 
   it('keeps the edited label when the table changes or clears its sort column', async () => {
     const { component, save } = await setup();
-    expect(component.sortField().value()).toBe('version');
+    expect(component.sortByColumn()).toBe('version');
     component.labelsForm[0].EditedLabel().value.set('Milestone');
     component.sortByColumn.set('label');
-    expect(component.sortField().value()).toBe('label');
+    expect(component.sortByColumn()).toBe('label');
     component.sortByColumn.set(null);
-    expect(component.sortField().value()).toBeNull();
+    expect(component.sortByColumn()).toBeNull();
     component.saveLabels();
     expect(save).toHaveBeenCalledExactlyOnceWith({ body: { BackupId: '42', Version: 0, Label: 'Milestone' } });
   });

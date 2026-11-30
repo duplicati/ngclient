@@ -194,8 +194,7 @@ export default class HomeComponent {
 
   viewMode = localStorageSignal<'list' | 'details'>('viewMode', 'list');
 
-  sortField = form(signal<OrderBy | null>(this.#backupsState.orderBy()));
-  sortByColumn = this.sortField().value;
+  sortByColumn = signal<OrderBy | null>(this.#backupsState.orderBy());
   loadingId = signal<string | null>(null);
   successId = signal<string | null>(null);
 

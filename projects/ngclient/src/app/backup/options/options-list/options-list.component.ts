@@ -93,9 +93,8 @@ export class OptionsListComponent {
   showEmailReports = input(false);
   /** The id of a saved backup, so a test email can use its stored (masked) password */
   backupId = input<string | null | undefined>(null);
-  displayForm = form(signal({ showTextArea: false, showOptionNames: false }));
-  showTextArea = this.displayForm.showTextArea().value;
-  showOptionNames = this.displayForm.showOptionNames().value;
+  showTextArea = signal(false);
+  showOptionNames = signal(false);
 
   allOptionsGrouped = this.#sysInfo.allOptionsGrouped;
   allOptions = this.#sysInfo.allOptions;

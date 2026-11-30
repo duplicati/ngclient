@@ -99,9 +99,8 @@ export default class ExportComponent {
     this.#backups.backups().find((x) => x.Backup?.ID === this.#route.snapshot.params['id'])
   );
 
-  passwordVisibilityField = form(signal(false));
-  showPassword = this.passwordVisibilityField().value;
-  copiedPassword = signal(false);
+  showPassword = signal(false);
+  passwordCopied = signal(false);
   showCopyPassword = signal(false);
   calculatePasswordStrength = computed(() => {
     const form = this.exportFormSignal();
@@ -224,8 +223,6 @@ export default class ExportComponent {
     a.click();
     window.URL.revokeObjectURL(url);
   }
-  passwordCopyField = form(this.copiedPassword);
-  passwordCopied = this.passwordCopyField().value;
 
   async copyPassword() {
     const pass = this.exportForm.password().value();

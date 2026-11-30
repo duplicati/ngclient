@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { form } from '@angular/forms/signals';
 import { ShipButton } from '@ship-ui/core/ship-button';
 import { ShipDialog } from '@ship-ui/core/ship-dialog';
 import { ShipIcon } from '@ship-ui/core/ship-icon';
@@ -61,8 +60,7 @@ export default class LibrariesComponent {
   );
 
   dialogIsOpen = signal(false);
-  dialogLicenseField = form(signal<LicenseDto | null>(null));
-  dialogLicense = this.dialogLicenseField().value;
+  dialogLicense = signal<LicenseDto | null>(null);
 
   #dialogEffect = effect(() => {
     const license = this.dialogLicense();

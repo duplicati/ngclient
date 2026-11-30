@@ -91,8 +91,7 @@ export default class CommandlineComponent {
 
   finishedLoading = this.#backupState.finishedLoading;
   backupId = this.#backupState.backupId;
-  filtersField = form(signal<string[]>([]));
-  filters = this.filtersField().value;
+  filters = signal<string[]>([]);
   settings = this.#backupState.settings;
 
   #e = effect(() => {

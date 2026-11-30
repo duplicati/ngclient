@@ -6,7 +6,6 @@ import { ShipCheckbox } from '@ship-ui/core/ship-checkbox';
 import { ShipDialog } from '@ship-ui/core/ship-dialog';
 import { ShipIcon } from '@ship-ui/core/ship-icon';
 import { ShipTooltip } from '@ship-ui/core/ship-tooltip';
-import { form as signalForm } from '@angular/forms/signals';
 import { getAppName } from '../../core/functions/app-name';
 import { RemoteControlState } from '../../settings/remote-control/remote-control.state';
 import { ServerSettingsService } from '../../settings/server-settings.service';
@@ -27,11 +26,8 @@ export default class Select {
   #remoteControl = inject(RemoteControlState);
 
   hoveringConnect = signal(false);
-  skipDialogOpen = signal(false);
+  skipDialogIsOpen = signal(false);
   hasConnectionLink = signal(false);
-
-  skipDialogField = signalForm(this.skipDialogOpen);
-  skipDialogIsOpen = this.skipDialogField().value;
 
   primaryBenefits = [
     $localize`Zero-configuration cloud storage`,

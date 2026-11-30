@@ -21,9 +21,9 @@ it('opens and dismisses the skip confirmation without saving the welcome setting
   const component = TestBed.runInInjectionContext(() => new Select());
   expect(component.skipDialogIsOpen()).toBe(false);
   component.openSkipDialog();
-  expect(component.skipDialogField().value()).toBe(true);
+  expect(component.skipDialogIsOpen()).toBe(true);
   component.skipDialogIsOpen.set(false);
-  expect(component.skipDialogField().value()).toBe(false);
+  expect(component.skipDialogIsOpen()).toBe(false);
   expect(setShownWelcomePage).not.toHaveBeenCalled();
   expect(navigate).not.toHaveBeenCalled();
 });

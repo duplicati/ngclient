@@ -121,7 +121,7 @@ describe('command execution confirmation and arguments', () => {
       command: 'test',
       arguments: ['/source path', '', '/second'].join(String.fromCharCode(10)),
     });
-    component.filtersField().value.set(['*.txt', '-cache/*', '']);
+    component.filters.set(['*.txt', '-cache/*', '']);
     component.submit();
     confirm.mock.calls[0][0]();
     expect(state.mapFormsToSettings).toHaveBeenCalledExactlyOnceWith(['backup-id', 'backup-name', 'dbpath']);

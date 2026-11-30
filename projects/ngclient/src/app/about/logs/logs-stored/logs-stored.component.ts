@@ -1,4 +1,3 @@
-import { form } from '@angular/forms/signals';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -40,13 +39,10 @@ export default class LogsStoredComponent {
   noMoreItems = signal(false);
   logsIsLoading = signal(false);
   logs = signal<LogEvent[]>([]);
-  paginationField = form(
-    signal<Pagination>({
-      offsetTime: undefined,
-      pagesize: 10,
-    })
-  );
-  pagination = this.paginationField().value;
+  pagination = signal<Pagination>({
+    offsetTime: undefined,
+    pagesize: 10,
+  });
 
   paginationEffect = effect(() => {
     const _ = this.pagination();

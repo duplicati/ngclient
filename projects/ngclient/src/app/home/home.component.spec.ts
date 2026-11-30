@@ -43,11 +43,11 @@ describe('home search Signal Form', () => {
   });
   it('initializes the sort field from backup state and persists a change', () => {
     const { component, setOrderBy } = setup();
-    expect(component.sortField().value()).toBe('name');
+    expect(component.sortByColumn()).toBe('name');
     TestBed.tick();
     component.sortByColumn.set('-name');
     TestBed.tick();
-    expect(component.sortField().value()).toBe('-name');
+    expect(component.sortByColumn()).toBe('-name');
     expect(setOrderBy).toHaveBeenLastCalledWith('-name');
   });
   it('returns every backup when the query is cleared or only whitespace', async () => {

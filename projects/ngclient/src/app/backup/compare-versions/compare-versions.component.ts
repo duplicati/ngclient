@@ -136,9 +136,8 @@ export default class CompareVersionsComponent {
 
   inputForm = form(signal({ filter: '' }));
   filter = this.inputForm.filter().value;
-  hiddenTypesField = form(signal<ReadonlySet<CompareChangeType>>(new Set()));
-  hiddenTypes = this.hiddenTypesField().value;
-  limit = signal(CHANGES_PAGE_SIZE);
+  hiddenTypes = signal<ReadonlySet<CompareChangeType>>(new Set());
+  displayLimit = signal(CHANGES_PAGE_SIZE);
 
   changeCounts = computed(() => {
     const counts: Record<CompareChangeType, number> = { added: 0, modified: 0, deleted: 0 };
@@ -324,9 +323,6 @@ export default class CompareVersionsComponent {
   resetFilterLimit() {
     this.displayLimit.set(CHANGES_PAGE_SIZE);
   }
-
-  displayLimitField = form(this.limit);
-  displayLimit = this.displayLimitField().value;
 
   showMore() {
     this.displayLimit.update((x) => x + CHANGES_PAGE_SIZE);

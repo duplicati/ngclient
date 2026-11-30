@@ -55,8 +55,7 @@ export default class LoginComponent {
     const remember = this.loginForm.rememberMe().value();
     if (remember !== untracked(this.rememberMe)) this.rememberMe.set(remember);
   });
-  passwordVisibilityField = form(signal(false));
-  showPassword = this.passwordVisibilityField().value;
+  showPassword = signal(false);
   passwordInput = viewChild<ElementRef<HTMLInputElement>>('passwordInput');
   passwordEffect = effect(() => {
     if (this.failedLogin()) {
