@@ -372,6 +372,13 @@
         Save different versions with timestamp in file name
         <input type="radio" value="saveTimestamp" [formField]="handleExistingField" />
       </sh-radio>
+
+      @if (canSkipExistingFiles()) {
+        <sh-radio class="raised primary" i18n>
+          Keep existing files and restore only the missing ones
+          <input type="radio" value="skipExisting" [formField]="handleExistingField" />
+        </sh-radio>
+      }
     </app-toggle-card>
 
     <ng-container [ngTemplateOutlet]="restoreSourceCard" />

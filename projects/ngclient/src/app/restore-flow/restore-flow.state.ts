@@ -28,7 +28,11 @@ import { SysinfoState } from '../core/states/sysinfo.state';
 import { RestoreDraftsState } from '../restore/restore-drafts.state';
 import { ServerSettingsService } from '../settings/server-settings.service';
 import { createRestoreOptionsForm } from './options/options.component';
-import { resolveRestoreOptionDefaults } from './options/restore-option-defaults';
+import {
+  resolveRestoreOptionDefaults,
+  SKIP_EXISTING_FILES_OPTION,
+  supportsSkipExistingFiles,
+} from './options/restore-option-defaults';
 import { form } from '@angular/forms/signals';
 import { createRestoreSelectFilesForm } from './select-files/select-files.component';
 
@@ -227,7 +231,10 @@ export class RestoreFlowState implements OnDestroy {
           source_prefix: this.alternateRestorePathSourcePrefix(),
           connection_string_id: null,
           options: this.#getRestoreOptions(
-            this.canRegisterRestoredItems() && (optionsValue.registerRestoredItems ?? false)
+            this.canRegisterRestoredItems() && (optionsValue.registerRestoredItems ?? false),
+            optionsValue.handleExisting === 'skipExisting' &&
+              (optionsValue.restoreFrom === 'original' || optionsValue.restoreFrom === 'pickLocation') &&
+              !this.isSync()
           ),
           ...(download ? { download: true } : {}),
         },
@@ -256,7 +263,7 @@ export class RestoreFlowState implements OnDestroy {
     return [...selected, ...additional].map((x) => (x.endsWith('/') || x.endsWith('\\') ? `${x}*` : x));
   }
 
-  #getRestoreOptions(registerRestoredItems: boolean) {
+  #getRestoreOptions(registerRestoredItems: boolean, skipExistingFiles: boolean) {
     if (!this.#sysinfo.hasRestoreOptions()) return undefined;
 
     const options: Record<string, string | null> = {};
@@ -267,6 +274,9 @@ export class RestoreFlowState implements OnDestroy {
     }
 
     if (registerRestoredItems) options['register-restored-items'] = 'true';
+    if (skipExistingFiles && supportsSkipExistingFiles(this.#sysinfo.systemInfo())) {
+      options[SKIP_EXISTING_FILES_OPTION] = 'true';
+    }
 
     return Object.keys(options).length > 0 ? options : null;
   }

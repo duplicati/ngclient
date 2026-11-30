@@ -42,7 +42,7 @@ import {
 } from './postgresql-target';
 import { isOffice365DirectorySelected, office365DirectoryRestoreOptions } from './office365-directory';
 import { buildOffice365PstRestorePath, DEFAULT_PST_FILE_NAME, OFFICE365_PST_MODULE_KEY } from './office365-pst-target';
-import { RESTORE_OPTION_DEFAULTS } from './restore-option-defaults';
+import { RESTORE_OPTION_DEFAULTS, supportsSkipExistingFiles } from './restore-option-defaults';
 
 const fb = new FormBuilder();
 
@@ -61,7 +61,9 @@ export const createRestoreOptionsForm = () => {
     restoreFromPath: fb.nonNullable.control<string>(''),
     // The url key of the secondary destination to read from; empty reads the primary destination
     restoreSource: fb.nonNullable.control<string>(''),
-    handleExisting: fb.nonNullable.control<'overwrite' | 'saveTimestamp'>(RESTORE_OPTION_DEFAULTS.handleExisting),
+    handleExisting: fb.nonNullable.control<'overwrite' | 'saveTimestamp' | 'skipExisting'>(
+      RESTORE_OPTION_DEFAULTS.handleExisting
+    ),
     permissions: fb.nonNullable.control<boolean>(RESTORE_OPTION_DEFAULTS.permissions),
     includeMetadata: fb.nonNullable.control<boolean>(RESTORE_OPTION_DEFAULTS.includeMetadata),
     customRemoteIgnoreExisting: fb.nonNullable.control<boolean>(false),
@@ -150,6 +152,13 @@ export default class OptionsComponent {
   extendedData = this.#restoreFlowState.extendedDataType;
   advancedOptions = this.#restoreFlowState.advancedOptions;
   hasRestoreOptions = this.#sysinfoState.hasRestoreOptions;
+  canSkipExistingFiles = computed(
+    () =>
+      !this.isSync() &&
+      this.optionsFormSignal()?.restoreFrom !== 'download' &&
+      this.hasRestoreOptions() &&
+      supportsSkipExistingFiles(this.#sysinfoState.systemInfo())
+  );
   canRestoreToDownload = this.#sysinfoState.hasRestoreDownload;
   canRegisterRestoredItems = this.#restoreFlowState.canRegisterRestoredItems;
   /** A Sync job copies files back as they are on the destination, without backup metadata or engine options */

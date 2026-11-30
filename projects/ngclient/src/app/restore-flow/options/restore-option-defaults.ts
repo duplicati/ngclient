@@ -1,4 +1,4 @@
-import { GetApiV1ServersettingsResponse, SettingDto } from '../../core/openapi';
+import { GetApiV1ServersettingsResponse, SettingDto, SystemInfoDto } from '../../core/openapi';
 
 type RestoreSetting = Pick<SettingDto, 'Name' | 'Value'>;
 
@@ -7,6 +7,11 @@ export const RESTORE_OPTION_DEFAULTS = {
   permissions: false,
   includeMetadata: true,
 };
+
+export const SKIP_EXISTING_FILES_OPTION = 'skip-existing-files';
+
+export const supportsSkipExistingFiles = (systemInfo: SystemInfoDto | null | undefined) =>
+  systemInfo?.Options?.some((option) => option.Name === SKIP_EXISTING_FILES_OPTION) ?? false;
 
 const TRUE_VALUES = new Set(['true', '1', 'yes', 'on']);
 
