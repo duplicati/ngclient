@@ -3,7 +3,7 @@
 ### Prerequisites
 
 - Node.js 26 LTS (used by CI and publishing) - https://nodejs.org/en/download
-- Bun 1.4.4 (see `packageManager` in `package.json`) - https://bun.sh/docs/installation
+- Bun 1.4.5 (see `packageManager` in `package.json`) - https://bun.sh/docs/installation
 
 ### Dependencies
 

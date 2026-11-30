@@ -35,7 +35,7 @@ test('update checks are single flight, can retry after failure, and respect the 
   expect(requests).toHaveLength(1);
   await requests[0].fulfill({ status: 500, json: { Error: 'Cannot check updates' } });
   await page.locator('app-service-hub > button').first().click();
-  await expect(page.getByText('Cannot check updates', { exact: true })).toBeVisible();
+  await expect(page.getByRole('status').getByText('Cannot check updates', { exact: true })).toBeVisible();
   await page.locator('app-service-hub .alert-stream-modal h6 button').click();
   await expect(check).toBeEnabled();
   await check.click();

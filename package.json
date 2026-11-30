@@ -42,35 +42,35 @@
     "measure:startup": "PLAYWRIGHT_MODE=startup playwright test"
   },
   "dependencies": {
-    "@angular/common": "22.2.1",
-    "@angular/compiler": "22.2.1",
-    "@angular/core": "22.2.1",
-    "@angular/forms": "22.2.1",
-    "@angular/localize": "22.2.1",
-    "@angular/platform-browser": "22.2.1",
-    "@angular/router": "22.2.1",
-    "@ship-ui/core": "^0.23.5",
-    "jose": "^6.2.12",
-    "marked": "^16.4.2",
-    "rxjs": "~7.8.0",
-    "tslib": "^2.8.1"
+    "@angular/common": "22.3.0",
+    "@angular/compiler": "22.3.0",
+    "@angular/core": "22.3.0",
+    "@angular/forms": "22.3.0",
+    "@angular/localize": "22.3.0",
+    "@angular/platform-browser": "22.3.0",
+    "@angular/router": "22.3.0",
+    "@ship-ui/core": "^0.27.2",
+    "jose": "^6.2.18",
+    "marked": "^18.3.0",
+    "rxjs": "~7.8.2",
+    "tslib": "^2.9.1"
   },
   "devDependencies": {
-    "@angular/build": "^22.2.2",
-    "@angular/cli": "22.2.2",
-    "@angular/compiler-cli": "22.2.1",
+    "@angular/build": "^22.3.0",
+    "@angular/cli": "22.3.0",
+    "@angular/compiler-cli": "22.3.0",
     "@hey-api/openapi-ts": "^0.99.0",
     "@playwright/test": "1.65.1",
-    "@types/node": "26",
+    "@types/node": "26.6.11",
     "istanbul-lib-instrument": "^6.0.3",
-    "jsdom": "^28.0.0",
-    "prettier": "^3.7.4",
+    "jsdom": "^31.0.1",
+    "prettier": "^3.10.1",
     "typescript": "~6.0.3",
-    "vitest": "^5.0.3",
+    "vitest": "^5.1.2",
     "xml2js": "^0.6.2"
   },
-  "packageManager": "bun@1.4.4",
+  "packageManager": "bun@1.4.5",
   "patchedDependencies": {
-    "@ship-ui/core@0.23.5": "patches/@ship-ui%2Fcore@0.23.5.patch"
+    "@ship-ui/core@0.27.2": "patches/@ship-ui%2Fcore@0.27.2.patch"
   }
 }

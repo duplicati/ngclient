@@ -326,18 +326,16 @@
                     } @else {
                       @let versions = getBackupVersionCount(backup);
                       @if (versions > 0) {
-                        <sh-chip
-                          class="simple success actionable"
-                          role="link"
-                          tabindex="0"
+                        <a
+                          class="versions-link"
                           [routerLink]="['/restore', backup.Backup.ID]"
-                          (keydown.enter)="$any($event.target).click()"
                           i18n-shTooltip
-                          shTooltip="Restore from this backup"
-                          i18n>
-                          {versions, plural, =1 {1 Version} other {{{ versions }} Versions}}
-                          <sh-icon>arrow-right</sh-icon>
-                        </sh-chip>
+                          shTooltip="Restore from this backup">
+                          <sh-chip class="simple success actionable" i18n>
+                            {versions, plural, =1 {1 Version} other {{{ versions }} Versions}}
+                            <sh-icon aria-hidden="true">arrow-right</sh-icon>
+                          </sh-chip>
+                        </a>
                       } @else {
                         <sh-chip class="simple success" i18n>No version yet</sh-chip>
                       }

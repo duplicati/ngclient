@@ -179,6 +179,12 @@ sh-menu {
   }
 }
 
+.versions-link {
+  display: inline-flex;
+  width: fit-content;
+  text-decoration: none;
+}
+
 // ShipTooltip globally sets `.tooltip { display: flex }`, keep the values inline.
 // It also draws an invisible ::after hit-area over the host, which blocks text selection.
 .time-value.tooltip {
@@ -194,6 +200,8 @@ tr.running td {
 }
 
 .job-details .job-details-actions {
+  // Keep the sticky column wide enough for its controls when ShipTable clips cells.
+  min-inline-size: max-content;
   position: sticky;
   inset-inline-end: 0;
   z-index: 1;

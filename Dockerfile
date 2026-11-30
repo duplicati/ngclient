@@ -1,4 +1,4 @@
-FROM oven/bun:1.4.4 AS base
+FROM oven/bun:1.4.5 AS base
 
 # Create app directory
 WORKDIR /app
