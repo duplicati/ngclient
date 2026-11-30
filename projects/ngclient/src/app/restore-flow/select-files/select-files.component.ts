@@ -108,8 +108,69 @@ export default class SelectFilesComponent {
   #searchContext: string | null = null;
   #destroySearch = inject(DestroyRef).onDestroy(() => this.#searchSubscription?.unsubscribe());
 
-  inputForm = form(signal({ searchQuery: '', searchAllVersions: false }));
+  inputForm = form(signal({ searchQuery: '', searchAllVersions: false, missingOnly: false }));
   searchAllVersions = this.inputForm.searchAllVersions().value;
+  canListMissingFiles = computed(
+    () =>
+      !this.isSync() &&
+      (this.#sysinfo.systemInfo()?.Options?.some((x) => x.Name === 'list-missing-from-source') ?? false)
+  );
+  missingOnly = computed(() => this.inputForm.missingOnly().value() && this.canListMissingFiles());
+  #missingRequest = computed(() => {
+    if (!this.missingOnly()) return null;
+    const id = this.backupId();
+    const time = this.versionOptions().find((option) => option.Version.toString() === this.selectOption())?.Time;
+    if (!id || !time || (this.needsDatabaseRepair() && !this.loadedVersions()[`${id}+${time}`])) return null;
+    return { id, time };
+  });
+  #missingResult = signal<{ request: { id: string; time: string }; paths: string[] | null } | null>(null);
+  #currentMissingResult = computed(() => {
+    const result = this.#missingResult();
+    return result?.request === this.#missingRequest() ? result : null;
+  });
+  missingPaths = computed(() => this.#currentMissingResult()?.paths ?? []);
+  missingLoading = computed(() => !this.#currentMissingResult());
+  missingError = computed(() => this.#currentMissingResult()?.paths === null);
+  selectedMissingPaths = computed(() => (this.selectedFilesField().value() ?? '').split('\0').filter(Boolean));
+  canContinue = computed(
+    () =>
+      !this.versionOptionsLoading() &&
+      this.versionOptions().length > 0 &&
+      !this.allVersionResults() &&
+      (!this.missingOnly() || this.selectedMissingPaths().some((path) => this.missingPaths().includes(path)))
+  );
+
+  #loadMissingFiles = effect((onCleanup) => {
+    const request = this.#missingRequest();
+    if (!request) return;
+
+    untracked(() => {
+      this.clearSearch();
+      this.selectedFilesField().value.set('');
+    });
+    const subscription = defer(() =>
+      this.#dupServer.getApiV1BackupByIdFiles({
+        path: { id: request.id },
+        query: { time: request.time, filter: '*', 'prefix-only': false, 'missing-only': true },
+      })
+    ).subscribe({
+      next: (response) => {
+        const files = response['Files'] as { Path?: string | null }[] | null | undefined;
+        const paths = (files ?? []).flatMap((file) => (file.Path ? [file.Path] : []));
+        this.#missingResult.set({ request, paths });
+      },
+      error: () => this.#missingResult.set({ request, paths: null }),
+    });
+    onCleanup(() => subscription.unsubscribe());
+  });
+
+  toggleMissingPath(path: string, checked: boolean) {
+    const selected = this.selectedMissingPaths();
+    this.selectedFilesField().value.set(
+      (checked ? [...selected, path] : selected.filter((entry) => entry !== path)).join('\0')
+    );
+  }
+
   searchPage = signal(0);
   searchPages = signal(0);
   searchError = signal(false);
@@ -132,7 +193,7 @@ export default class SelectFilesComponent {
   searchResults = signal<SearchEntriesItemDto[]>([]);
   searchParentMetadata = signal<{ [path: string]: { [key: string]: string | null } }>({});
   hasSearched = signal(false);
-  isSearchMode = computed(() => this.searchQuery().length > 0 && this.hasSearched());
+  isSearchMode = computed(() => !this.missingOnly() && this.searchQuery().length > 0 && this.hasSearched());
 
   loadingEffect = effect(() => {
     const versionOptionsLoading = this.versionOptionsLoading();
@@ -363,7 +424,7 @@ export default class SelectFilesComponent {
   }
 
   next() {
-    if (this.allVersionResults()) return;
+    if (!this.canContinue()) return;
     this.#router.navigate(['options'], { relativeTo: this.#route.parent });
   }
 

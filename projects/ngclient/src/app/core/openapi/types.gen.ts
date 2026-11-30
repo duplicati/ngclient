@@ -2469,6 +2469,7 @@ export type GetApiV1BackupByIdFilesData = {
         'all-versions'?: boolean;
         'prefix-only'?: boolean;
         'folder-contents'?: boolean;
+        'missing-only'?: boolean;
     };
     url: '/api/v1/backup/{id}/files';
 };
