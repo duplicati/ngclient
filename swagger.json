@@ -1960,6 +1960,13 @@
             "schema": {
               "type": "boolean"
             }
+          },
+          {
+            "name": "missing-only",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
