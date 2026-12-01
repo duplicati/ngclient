@@ -187,6 +187,32 @@ describe('CustomRemotePermissionsDialog', () => {
     expect(element.textContent).not.toContain('restore-only');
   });
 
+  it('lists the permissions of the Entra ID directory under their own header', () => {
+    const { component, element } = setup();
+    const directory = { ...permissions[0], name: 'Directory.Read.All', area: 'Directory' };
+    showPermissions([{ ...permissions[0], area: 'Content' }, directory, permissions[3]]);
+    expect(component.contentPermissions()?.map((permission) => permission.name)).toEqual(['backup-only']);
+    expect(component.directoryPermissions()?.map((permission) => permission.name)).toEqual(['Directory.Read.All']);
+    const tables = element.querySelectorAll('table.permissions');
+    expect(tables).toHaveLength(3);
+    expect(rowNames(tables[0])).toEqual(['backup-only']);
+    expect(rowNames(tables[1])).toEqual(['Directory.Read.All']);
+    expect(rowNames(tables[2])).toEqual(['optional']);
+    expect(Array.from(element.querySelectorAll('h4')).map((header) => header.textContent)).toEqual([
+      'Microsoft Entra ID directory',
+      'Additional permissions',
+    ]);
+  });
+
+  it('shows only the directory table when no other permission is required', () => {
+    const { element } = setup();
+    showPermissions([{ ...permissions[0], name: 'Directory.Read.All', area: 'Directory' }]);
+    const tables = element.querySelectorAll('table.permissions');
+    expect(tables).toHaveLength(1);
+    expect(rowNames(tables[0])).toEqual(['Directory.Read.All']);
+    expect(element.querySelector('.empty')).toBeNull();
+  });
+
   it('omits the additional section when every returned permission is required', () => {
     const { element } = setup();
     showPermissions([permissions[0], permissions[2]]);

@@ -40,6 +40,7 @@ import {
   POSTGRESQL_RESTORE_MODULE_KEY,
   postgresqlTargetUrlFromSource,
 } from './postgresql-target';
+import { isOffice365DirectorySelected, office365DirectoryRestoreOptions } from './office365-directory';
 import { RESTORE_OPTION_DEFAULTS } from './restore-option-defaults';
 
 const fb = new FormBuilder();
@@ -56,6 +57,8 @@ export const createRestoreOptionsForm = () => {
     permissions: fb.control<boolean>(RESTORE_OPTION_DEFAULTS.permissions),
     includeMetadata: fb.control<boolean>(RESTORE_OPTION_DEFAULTS.includeMetadata),
     customRemoteIgnoreExisting: fb.control<boolean>(false),
+    directoryKeepConditionalAccessState: fb.control<boolean>(false),
+    directoryRestoreRoleAssignments: fb.control<boolean>(false),
     registerRestoredItems: fb.control<boolean>(false),
     imageFolder: fb.control<string>(''),
     imageFileName: fb.control<string>(''),
@@ -135,6 +138,13 @@ export default class OptionsComponent {
   /** The entries that were selected for restore; none means everything */
   #selectedPaths = computed(() =>
     (this.#restoreFlowState.selectFilesFormSignal()?.filesToRestore ?? '').split('\0').filter((x) => x !== '')
+  );
+
+  /** Whether a restore to a Microsoft 365 tenant may write to its Entra ID directory, which has choices of its own */
+  showDirectoryRestoreOptions = computed(
+    () =>
+      this.extendedDataType() === 'o365' &&
+      isOffice365DirectorySelected(this.#selectedPaths(), this.remoteCustomSourcePrefix())
   );
 
   /**
@@ -437,10 +447,17 @@ export default class OptionsComponent {
       const checkForExisting = this.optionsFormSignal()?.customRemoteIgnoreExisting;
 
       const queryParams = this.customDestinationUrl()?.substring(this.customDestinationUrl()!.indexOf('?'));
+      // The choices for the directory are hidden when it is not restored, and are then not sent either
+      const directoryOptions = this.showDirectoryRestoreOptions()
+        ? office365DirectoryRestoreOptions({
+            keepConditionalAccessState: this.optionsFormSignal()?.directoryKeepConditionalAccessState ?? false,
+            restoreRoleAssignments: this.optionsFormSignal()?.directoryRestoreRoleAssignments ?? false,
+          })
+        : '';
       const restorePath =
         this.extendedDataType() === 'gsuite'
           ? `@googleworkspace://${encodeURIComponent(path)}${queryParams}&google-ignore-existing=${checkForExisting ? 'true' : 'false'}`
-          : `@office365://${encodeURIComponent(path)}${queryParams}&office365-ignore-existing=${checkForExisting ? 'true' : 'false'}`;
+          : `@office365://${encodeURIComponent(path)}${queryParams}&office365-ignore-existing=${checkForExisting ? 'true' : 'false'}${directoryOptions}`;
       this.#restoreFlowState.setAlternateRestorePath(restorePath, this.remoteCustomSourcePrefix());
       // The cloud restore targets require overwrite; existing items are handled by the ignore-existing option instead
       this.optionsForm.controls.handleExisting.setValue('overwrite');
