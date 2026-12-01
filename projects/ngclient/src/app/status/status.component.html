@@ -33,7 +33,7 @@
               shButton
               class="outlined small"
               (click)="stop()"
-              [disabled]="stopPending() || abortPending()"
+              [disabled]="stopPending() || abortPending() || stopAllPending()"
               [class.loading]="stopPending()"
               i18n>
               Stop after current file
@@ -42,11 +42,23 @@
               shButton
               class="outlined small error"
               (click)="abort()"
-              [disabled]="abortPending()"
+              [disabled]="abortPending() || stopAllPending()"
               [class.loading]="abortPending()"
               i18n>
               Abort
             </button>
+            @if (waitingTaskCount() > 0) {
+              <button
+                shButton
+                type="button"
+                class="outlined small"
+                (click)="stopAll()"
+                [disabled]="stopAllPending() || stopPending() || abortPending()"
+                [class.loading]="stopAllPending()"
+                i18n>
+                Stop and remove the waiting tasks
+              </button>
+            }
           </div>
         }
       </div>
@@ -61,6 +73,15 @@
             }
           }
         </div>
+
+        @if (waitingTaskCount() > 0) {
+          <p class="sub" i18n>
+            {waitingTaskCount(), plural,
+              =1 {One more task is waiting to run, and can be removed from the queue.}
+              other {{{ waitingTaskCount() }} more tasks are waiting to run, and can be removed from the queue.}
+            }
+          </p>
+        }
 
         <div class="phase-row">
           <div>
