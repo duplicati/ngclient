@@ -26,20 +26,23 @@ export default class SystemInfoComponent {
 
   private processObject(obj: any, level: number): any {
     const children = [];
+    const isArray = Array.isArray(obj);
 
     for (const key in obj) {
-      if (typeof obj[key] === 'object') {
+      const value = obj[key];
+
+      if (typeof value === 'object') {
         children.push({
           id: key,
-          text: key,
-          children: this.processObject(obj[key], level + 1),
+          text: (isArray && entryLabel(value)) || key,
+          children: this.processObject(value, level + 1),
           level: level,
           isOpen: signal(false),
         });
       } else {
         children.push({
           id: key,
-          text: `${key}: ${obj[key]}`,
+          text: isArray ? `${value}` : `${key}: ${value}`,
           children: [],
           level: level,
           isOpen: signal(false),
@@ -49,4 +52,19 @@ export default class SystemInfoComponent {
 
     return children;
   }
+}
+
+// Properties that identify an entry in a list, in order of preference
+const LABEL_KEYS = ['Key', 'Name', 'ID', 'Id', 'Code', 'DisplayName', 'Title'];
+
+/** Returns a readable label for an array entry, or null if it has no identifying property */
+function entryLabel(entry: any): string | null {
+  if (entry === null || Array.isArray(entry)) return null;
+
+  for (const key of LABEL_KEYS) {
+    const value = entry[key];
+    if ((typeof value === 'string' || typeof value === 'number') && `${value}`.trim() !== '') return `${value}`;
+  }
+
+  return null;
 }
