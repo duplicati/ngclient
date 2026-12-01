@@ -57,8 +57,8 @@ export const createRestoreOptionsForm = () => {
     permissions: fb.nonNullable.control<boolean>(RESTORE_OPTION_DEFAULTS.permissions),
     includeMetadata: fb.nonNullable.control<boolean>(RESTORE_OPTION_DEFAULTS.includeMetadata),
     customRemoteIgnoreExisting: fb.control<boolean>(false),
-    directoryKeepConditionalAccessState: fb.control<boolean>(false),
-    directoryRestoreRoleAssignments: fb.control<boolean>(false),
+    directoryKeepConditionalAccessState: fb.nonNullable.control<boolean>(false),
+    directoryRestoreRoleAssignments: fb.nonNullable.control<boolean>(false),
     registerRestoredItems: fb.nonNullable.control<boolean>(false),
     imageFolder: fb.control<string>(''),
     imageFileName: fb.control<string>(''),
@@ -105,6 +105,12 @@ export default class OptionsComponent {
       includeMetadata: this.optionsForm.controls.includeMetadata,
       permissions: this.optionsForm.controls.permissions,
       registerRestoredItems: this.optionsForm.controls.registerRestoredItems,
+    })
+  );
+  directoryFields = compatForm(
+    signal({
+      keepConditionalAccessState: this.optionsForm.controls.directoryKeepConditionalAccessState,
+      restoreRoleAssignments: this.optionsForm.controls.directoryRestoreRoleAssignments,
     })
   );
   isSubmitting = this.#restoreFlowState.isSubmitting;

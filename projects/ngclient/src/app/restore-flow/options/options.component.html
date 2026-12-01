@@ -318,7 +318,7 @@
 
         <sh-toggle class="raised primary" i18n>
           Restore Conditional Access policies with their original state
-          <input type="checkbox" formControlName="directoryKeepConditionalAccessState" />
+          <input type="checkbox" [formField]="directoryFields.keepConditionalAccessState" />
         </sh-toggle>
 
         <p class="database-note" i18n>
@@ -329,7 +329,7 @@
 
         <sh-toggle class="raised primary" i18n>
           Restore directory role assignments
-          <input type="checkbox" formControlName="directoryRestoreRoleAssignments" />
+          <input type="checkbox" [formField]="directoryFields.restoreRoleAssignments" />
         </sh-toggle>
 
         <p class="database-note" i18n>
