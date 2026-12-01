@@ -37,8 +37,6 @@
 
           {{ getLocalizedSummary(item) }}
         </span>
-        <span class="spacer"></span>
-        <sh-icon class="toggle-indicator" [class.open]="item.id === openEntry()" aria-hidden="true">caret-down</sh-icon>
       </button>
       @let entryCopyKey = 'entry-' + item.id;
       <button
@@ -58,6 +56,7 @@
           Copy
         }
       </button>
+      <sh-icon class="toggle-indicator" [class.open]="item.id === openEntry()" aria-hidden="true">caret-down</sh-icon>
     </header>
 
     @if (item.id === openEntry()) {

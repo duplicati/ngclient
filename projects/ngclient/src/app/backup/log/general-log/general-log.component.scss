@@ -23,15 +23,29 @@
   flex-direction: column;
 
   > header {
+    // The toggle's ::after covers the whole header, so the caret after the copy button still toggles the entry
+    position: relative;
     display: flex;
     align-items: center;
     border-bottom: 1px solid var(--base-4);
     background-color: var(--base-1);
 
+    &:has(.log-entry-toggle:hover) {
+      background-color: var(--base-2);
+    }
+
     .copy-entry {
+      position: relative;
+      z-index: 1;
       flex: 0 0 auto;
-      margin: p2r(0 16 0 8);
+      margin: p2r(0 8 0 0);
       white-space: nowrap;
+    }
+
+    .toggle-indicator {
+      flex: 0 0 auto;
+      margin: p2r(0 16 0 0);
+      pointer-events: none;
     }
   }
 
@@ -43,19 +57,25 @@
     flex: 1 1 auto;
     min-width: 0;
     border: 0;
-    background-color: var(--base-1);
+    background-color: transparent;
     color: inherit;
     font: var(--paragraph-30);
     text-align: start;
     cursor: pointer;
 
-    &:hover {
-      background-color: var(--base-2);
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
     }
 
     &:focus-visible {
-      outline: 2px solid var(--base-12);
-      outline-offset: -2px;
+      outline: none;
+
+      &::after {
+        outline: 2px solid var(--base-12);
+        outline-offset: -2px;
+      }
     }
 
     .log-summary {
