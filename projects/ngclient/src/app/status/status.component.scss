@@ -119,6 +119,14 @@ sh-card {
   }
 }
 
+.task-card .card-head {
+  flex-wrap: wrap;
+
+  .card-actions {
+    flex-wrap: wrap;
+  }
+}
+
 .muted {
   color: var(--base-8);
   font: var(--paragraph-30);

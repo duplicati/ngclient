@@ -81,3 +81,18 @@ form {
   flex-wrap: wrap;
   justify-content: space-between;
 }
+
+.file-versions {
+  padding-inline-start: 2rem;
+
+  ul {
+    display: grid;
+    gap: 0.25rem;
+    list-style: none;
+    padding: 0;
+  }
+
+  .current-version {
+    font-weight: bold;
+  }
+}

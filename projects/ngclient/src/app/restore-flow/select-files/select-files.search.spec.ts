@@ -5,6 +5,7 @@ import { ShipDialogService } from '@ship-ui/core/ship-dialog';
 import { of, Subject } from 'rxjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DuplicatiServer, SearchEntriesResponseDto } from '../../core/openapi';
+import { LOCALSTORAGE } from '../../core/services/localstorage.token';
 import { ServerStateService } from '../../core/services/server-state.service';
 import { SysinfoState } from '../../core/states/sysinfo.state';
 import { RestoreFlowState } from '../restore-flow.state';
@@ -26,16 +27,18 @@ describe('restore search request and results', () => {
     TestBed.resetTestingModule();
   });
 
-  function setup() {
+  function setup(renderTemplate = false, supportsMissing = true) {
     const form = createRestoreSelectFilesForm();
     const response = new Subject<SearchEntriesResponseDto>();
+    const missing = vi.fn(() => of({ Files: [{ Path: '/source/deleted.txt' }] }));
     const search = vi.fn(() => response.asObservable());
     const flow = {
       selectFilesForm: form,
       selectFilesFormSignal: signal(form.getRawValue()),
       selectOption: signal<string | null>('0'),
       backupId: signal('42'),
-      versionOptionsLoading: signal(true),
+      versionOptionsLoading: signal(!renderTemplate),
+      recreatingDatabase: signal(false),
       waitingForBackup: signal(false),
       versionOptions: signal([
         { Version: 0, Time: '2026-10-01T12:00:00Z' },
@@ -51,20 +54,79 @@ describe('restore search request and results', () => {
         { provide: RestoreFlowState, useValue: flow },
         {
           provide: DuplicatiServer,
-          useValue: { postApiV2BackupListFolder: () => of({ Data: [] }), postApiV2BackupSearch: search },
+          useValue: {
+            postApiV2BackupListFolder: () => of({ Data: [] }),
+            postApiV2BackupSearch: search,
+            getApiV1BackupByIdFiles: missing,
+          },
         },
         { provide: ServerStateService, useValue: {} },
         { provide: ShipDialogService, useValue: {} },
-        { provide: SysinfoState, useValue: { hasV2ListOperations: () => true } },
+        LOCALSTORAGE,
+        {
+          provide: SysinfoState,
+          useValue: {
+            hasV2ListOperations: () => true,
+            filterGroups: () => [],
+            systemInfo: signal({
+              DirectorySeparator: '/',
+              Options: supportsMissing ? [{ Name: 'list-missing-from-source' }] : [],
+            }),
+          },
+        },
         { provide: Router, useValue: { navigate: vi.fn() } },
         { provide: ActivatedRoute, useValue: {} },
       ],
     });
-    TestBed.overrideComponent(SelectFilesComponent, { set: { template: '', imports: [] } });
+    if (!renderTemplate) TestBed.overrideComponent(SelectFilesComponent, { set: { template: '', imports: [] } });
     fixture = TestBed.createComponent(SelectFilesComponent);
     fixture.detectChanges();
-    return { component: fixture.componentInstance, flow, search, response };
+    return { component: fixture.componentInstance, flow, search, response, missing };
   }
+
+  it('lists and selects only missing files for the chosen version, then returns to the normal tree', () => {
+    const { component, flow, missing } = setup(true);
+    const root = fixture.nativeElement as HTMLElement;
+    const filter = root.querySelector<HTMLInputElement>('label.search-scope input')!;
+    const next = root.querySelector<HTMLButtonElement>('button[type=submit]')!;
+    expect(missing).not.toHaveBeenCalled();
+    filter.click();
+    fixture.detectChanges();
+
+    expect(missing).toHaveBeenLastCalledWith({
+      path: { id: '42' },
+      query: { time: '2026-10-01T12:00:00Z', filter: '*', 'prefix-only': false, 'missing-only': true },
+    });
+    expect(root.querySelector('app-file-tree')).toBeNull();
+    expect(root.querySelector('.version-results')?.textContent?.trim()).toBe('/source/deleted.txt');
+    expect(next.disabled).toBe(true);
+    root.querySelector<HTMLInputElement>('.version-results input')!.click();
+    fixture.detectChanges();
+    expect(flow.selectFilesForm.controls.filesToRestore.value).toBe('/source/deleted.txt');
+    expect(next.disabled).toBe(false);
+
+    missing.mockReturnValueOnce(of({ Files: [{ Path: '/source/older.txt' }] }));
+    flow.selectOption.set('7');
+    fixture.detectChanges();
+    expect(missing).toHaveBeenLastCalledWith({
+      path: { id: '42' },
+      query: { time: '2026-09-24T12:00:00Z', filter: '*', 'prefix-only': false, 'missing-only': true },
+    });
+    expect(component.missingPaths()).toEqual(['/source/older.txt']);
+    expect(next.disabled).toBe(true);
+    root.querySelector<HTMLInputElement>('label.search-scope input')!.click();
+    fixture.detectChanges();
+    expect(root.querySelector('app-file-tree')).not.toBeNull();
+    expect(missing).toHaveBeenCalledTimes(2);
+  });
+
+  it('hides the missing-files filter on older servers', () => {
+    const { missing } = setup(true, false);
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.textContent).not.toContain('Only show the files that are no longer in the source');
+    expect(root.querySelector('app-file-tree')).not.toBeNull();
+    expect(missing).not.toHaveBeenCalled();
+  });
 
   it('searches all versions without a version or time restriction', () => {
     const { component, search } = setup();

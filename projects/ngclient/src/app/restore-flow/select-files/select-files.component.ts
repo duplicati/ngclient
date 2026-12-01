@@ -28,6 +28,7 @@ import { BytesPipe } from '../../core/pipes/byte.pipe';
 import { ServerStateService } from '../../core/services/server-state.service';
 import { SysinfoState } from '../../core/states/sysinfo.state';
 import { RestoreFlowState } from '../restore-flow.state';
+import { fileVersionsFromResponse, type FileVersion } from './file-versions';
 
 const fb = new FormBuilder();
 
@@ -104,12 +105,80 @@ export default class SelectFilesComponent {
   isRepairing = computed(() => this.#activeRepairIds().length > 0);
   loadedVersions = signal<{ [key: string]: boolean }>({});
 
+  fileVersionsPath = signal<string | null>(null);
+  fileVersions = signal<FileVersion[]>([]);
+  fileVersionsLoading = signal(false);
+  fileVersionsError = signal(false);
+  #fileVersionsRequest?: Subscription;
+  #destroyFileVersions = inject(DestroyRef).onDestroy(() => this.#fileVersionsRequest?.unsubscribe());
+
   #searchSubscription?: Subscription;
   #searchContext: string | null = null;
   #destroySearch = inject(DestroyRef).onDestroy(() => this.#searchSubscription?.unsubscribe());
 
-  inputForm = form(signal({ searchQuery: '', searchAllVersions: false }));
+  inputForm = form(signal({ searchQuery: '', searchAllVersions: false, missingOnly: false }));
   searchAllVersions = this.inputForm.searchAllVersions().value;
+  canListMissingFiles = computed(
+    () =>
+      !this.isSync() &&
+      (this.#sysinfo.systemInfo()?.Options?.some((x) => x.Name === 'list-missing-from-source') ?? false)
+  );
+  missingOnly = computed(() => this.inputForm.missingOnly().value() && this.canListMissingFiles());
+  #missingRequest = computed(() => {
+    if (!this.missingOnly()) return null;
+    const id = this.backupId();
+    const time = this.versionOptions().find((option) => option.Version.toString() === this.selectOption())?.Time;
+    if (!id || !time || (this.needsDatabaseRepair() && !this.loadedVersions()[`${id}+${time}`])) return null;
+    return { id, time };
+  });
+  #missingResult = signal<{ request: { id: string; time: string }; paths: string[] | null } | null>(null);
+  #currentMissingResult = computed(() => {
+    const result = this.#missingResult();
+    return result?.request === this.#missingRequest() ? result : null;
+  });
+  missingPaths = computed(() => this.#currentMissingResult()?.paths ?? []);
+  missingLoading = computed(() => !this.#currentMissingResult());
+  missingError = computed(() => this.#currentMissingResult()?.paths === null);
+  selectedMissingPaths = computed(() => (this.selectedFilesField().value() ?? '').split('\0').filter(Boolean));
+  canContinue = computed(
+    () =>
+      !this.versionOptionsLoading() &&
+      this.versionOptions().length > 0 &&
+      !this.allVersionResults() &&
+      (!this.missingOnly() || this.selectedMissingPaths().some((path) => this.missingPaths().includes(path)))
+  );
+
+  #loadMissingFiles = effect((onCleanup) => {
+    const request = this.#missingRequest();
+    if (!request) return;
+
+    untracked(() => {
+      this.clearSearch();
+      this.selectedFilesField().value.set('');
+    });
+    const subscription = defer(() =>
+      this.#dupServer.getApiV1BackupByIdFiles({
+        path: { id: request.id },
+        query: { time: request.time, filter: '*', 'prefix-only': false, 'missing-only': true },
+      })
+    ).subscribe({
+      next: (response) => {
+        const files = response['Files'] as { Path?: string | null }[] | null | undefined;
+        const paths = (files ?? []).flatMap((file) => (file.Path ? [file.Path] : []));
+        this.#missingResult.set({ request, paths });
+      },
+      error: () => this.#missingResult.set({ request, paths: null }),
+    });
+    onCleanup(() => subscription.unsubscribe());
+  });
+
+  toggleMissingPath(path: string, checked: boolean) {
+    const selected = this.selectedMissingPaths();
+    this.selectedFilesField().value.set(
+      (checked ? [...selected, path] : selected.filter((entry) => entry !== path)).join('\0')
+    );
+  }
+
   searchPage = signal(0);
   searchPages = signal(0);
   searchError = signal(false);
@@ -132,7 +201,15 @@ export default class SelectFilesComponent {
   searchResults = signal<SearchEntriesItemDto[]>([]);
   searchParentMetadata = signal<{ [path: string]: { [key: string]: string | null } }>({});
   hasSearched = signal(false);
-  isSearchMode = computed(() => this.searchQuery().length > 0 && this.hasSearched());
+  isSearchMode = computed(() => !this.missingOnly() && this.searchQuery().length > 0 && this.hasSearched());
+
+  #closeFileVersionsOnContextChange = effect(() => {
+    this.backupId();
+    this.selectOption();
+    this.showFileTree();
+    this.isSearchMode();
+    untracked(() => this.closeFileVersions());
+  });
 
   loadingEffect = effect(() => {
     const versionOptionsLoading = this.versionOptionsLoading();
@@ -363,7 +440,7 @@ export default class SelectFilesComponent {
   }
 
   next() {
-    if (this.allVersionResults()) return;
+    if (!this.canContinue()) return;
     this.#router.navigate(['options'], { relativeTo: this.#route.parent });
   }
 
@@ -436,6 +513,79 @@ export default class SelectFilesComponent {
           this.searchResults.set([]);
         },
       });
+  }
+
+  fileVersionsLabel(path: string) {
+    return $localize`Versions for ${path}:filePath:`;
+  }
+
+  toggleFileVersions(path: string) {
+    const id = this.backupId();
+    if (!id || this.isSync()) return;
+    const alreadyOpen = this.fileVersionsPath() === path;
+    this.closeFileVersions();
+    if (alreadyOpen) return;
+
+    this.fileVersionsPath.set(path);
+    this.fileVersionsLoading.set(true);
+    this.#fileVersionsRequest = defer(() =>
+      this.#dupServer.getApiV1BackupByIdFiles({
+        path: { id: String(id) },
+        query: {
+          'all-versions': true,
+          'prefix-only': false,
+          'folder-contents': false,
+          filter: '@' + path,
+        },
+      })
+    )
+      .pipe(
+        take(1),
+        finalize(() => this.fileVersionsLoading.set(false))
+      )
+      .subscribe({
+        next: (response) => this.fileVersions.set(fileVersionsFromResponse(response, path, this.#caseSensitivePaths())),
+        error: () => this.fileVersionsError.set(true),
+      });
+  }
+
+  closeFileVersions() {
+    this.#fileVersionsRequest?.unsubscribe();
+    this.fileVersionsPath.set(null);
+    this.fileVersions.set([]);
+    this.fileVersionsError.set(false);
+  }
+
+  #caseSensitivePaths() {
+    return this.#sysinfo.systemInfo()?.CaseSensitiveFilesystem !== false;
+  }
+
+  isCurrentFileVersion(version: FileVersion) {
+    const current = this.versionOptions().find((option) => String(option.Version) === this.selectOption());
+    return current !== undefined && Date.parse(current.Time) === Date.parse(version.Time);
+  }
+
+  selectFileVersion(version: FileVersion) {
+    const path = this.fileVersionsPath();
+    if (!path || !this.fileVersions().includes(version)) return;
+
+    // A backup may have been added since the version picker was loaded.
+    const timestamp = Date.parse(version.Time);
+    const option = this.versionOptions().find((entry) => Date.parse(entry.Time) === timestamp);
+    if (!option) {
+      this.fileVersionsError.set(true);
+      return;
+    }
+
+    const selected = (this.selectedFilesField().value() ?? '').split('\0').filter(Boolean);
+    const caseSensitive = this.#caseSensitivePaths();
+    if (!selected.some((value) => (caseSensitive ? value === path : value.toLowerCase() === path.toLowerCase()))) {
+      this.selectedFilesField().value.set([...selected, path].join('\0'));
+    }
+    if (!this.isCurrentFileVersion(version)) this.abortLoading$.next(true);
+    this.selectOption.set(String(option.Version));
+    this.clearSearch();
+    this.closeFileVersions();
   }
 
   selectSearchResult(result: SearchEntriesItemDto) {

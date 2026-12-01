@@ -1513,6 +1513,27 @@
         }
       }
     },
+    "/api/v1/tasks/stop": {
+      "post": {
+        "tags": [
+          "Duplicati.Server"
+        ],
+        "parameters": [
+          {
+            "name": "abort",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/v1/task/{taskid}": {
       "get": {
         "tags": [
@@ -1935,6 +1956,13 @@
           },
           {
             "name": "folder-contents",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "missing-only",
             "in": "query",
             "schema": {
               "type": "boolean"

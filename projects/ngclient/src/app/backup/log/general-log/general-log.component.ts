@@ -584,6 +584,14 @@ export class GeneralLogComponent {
     }, 2000);
   }
 
+  /** The whole entry as text: the complete result, or the plain message with its exception */
+  entryReport(item: LogEntryEvaluated): string {
+    if (item.data !== undefined) return this.stringify(item.data);
+
+    const message = item.rawMessage ?? '';
+    return item.exception ? `${message}\n\n${this.formatException(item.exception)}` : message;
+  }
+
   formatException(exception: unknown): string {
     return typeof exception === 'string' ? exception : this.stringify(exception);
   }
