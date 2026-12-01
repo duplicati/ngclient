@@ -12,6 +12,7 @@ import {
   input,
   output,
   signal,
+  TemplateRef,
   viewChild,
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
@@ -174,6 +175,8 @@ export default class FileTreeComponent {
   // Offers "choose what to include" on folder rows, and toggles entries inside a picked folder as picks
   enableIncludePicker = input(false);
   includePick = output<string>();
+  fileRowAction = input<TemplateRef<{ $implicit: string }> | undefined>();
+  fileRowDetails = input<TemplateRef<{ $implicit: string }> | undefined>();
   // A remote source as @mount|url whose mount is the first root path, so the root lists through it
   rootRemoteSource = input<string | null>(null);
   #rootRemoteSource = computed(() => this.#parseRemotePath(this.rootRemoteSource()));
