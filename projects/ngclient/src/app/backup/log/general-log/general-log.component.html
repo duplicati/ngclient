@@ -40,6 +40,24 @@
         <span class="spacer"></span>
         <sh-icon class="toggle-indicator" [class.open]="item.id === openEntry()" aria-hidden="true">caret-down</sh-icon>
       </button>
+      @let entryCopyKey = 'entry-' + item.id;
+      <button
+        shButton
+        type="button"
+        class="small copy-entry"
+        [class.success]="copied() === entryCopyKey"
+        shTooltip="Copy the complete report to the clipboard"
+        i18n-shTooltip
+        (click)="copyToClipboard($event, entryReport(item), entryCopyKey)"
+        i18n>
+        @if (copied() === entryCopyKey) {
+          <sh-icon>check</sh-icon>
+          Copied
+        } @else {
+          <sh-icon>copy</sh-icon>
+          Copy
+        }
+      </button>
     </header>
 
     @if (item.id === openEntry()) {

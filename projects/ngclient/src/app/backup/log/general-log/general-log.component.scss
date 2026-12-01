@@ -21,14 +21,28 @@
 .log-entry {
   display: flex;
   flex-direction: column;
+
+  > header {
+    display: flex;
+    align-items: center;
+    border-bottom: 1px solid var(--base-4);
+    background-color: var(--base-1);
+
+    .copy-entry {
+      flex: 0 0 auto;
+      margin: p2r(0 16 0 8);
+      white-space: nowrap;
+    }
+  }
+
   .log-entry-toggle {
     display: flex;
     align-items: center;
     gap: p2r(8);
     padding: p2r(16);
-    width: 100%;
+    flex: 1 1 auto;
+    min-width: 0;
     border: 0;
-    border-bottom: 1px solid var(--base-4);
     background-color: var(--base-1);
     color: inherit;
     font: var(--paragraph-30);
