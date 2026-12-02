@@ -1,17 +1,17 @@
 <ng-template #restoreSourceCard>
   @if (secondaryDestinations().length) {
-    <app-toggle-card class="restore-source" [disableToggle]="true" [formGroup]="optionsForm">
+    <app-toggle-card class="restore-source" [disableToggle]="true">
       <ng-container title i18n>Where do you want to restore from?</ng-container>
 
       <sh-radio class="raised primary" i18n>
         Primary destination
-        <input type="radio" name="restoreSource" value="" formControlName="restoreSource" />
+        <input type="radio" value="" [formField]="targetFields.restoreSource" />
       </sh-radio>
 
       @for (destination of secondaryDestinations(); track destination.UrlKey) {
         <sh-radio class="raised primary">
           {{ destinationLabel(destination.TargetUrl) }}
-          <input type="radio" name="restoreSource" [value]="destination.UrlKey" formControlName="restoreSource" />
+          <input type="radio" [value]="destination.UrlKey ?? ''" [formField]="targetFields.restoreSource" />
         </sh-radio>
       }
 
@@ -50,11 +50,7 @@
         @if (canRestoreToPst()) {
           <sh-radio class="raised primary" i18n>
             Outlook data file (.pst)
-            <input
-              type="radio"
-              value="office365-pst"
-              [formField]="restoreFromField"
-              (click)="choosePstDestination()" />
+            <input type="radio" value="office365-pst" [formField]="restoreFromField" (click)="choosePstDestination()" />
           </sh-radio>
         }
       } @else if (extendedDataType() === 'gsuite') {
@@ -120,7 +116,7 @@
           [enableCreateFolder]="true"
           [resolvePaths]="true">
           <label for="path">Path</label>
-          <input type="text" id="path" formControlName="restoreFromPath" />
+          <input type="text" id="path" [formField]="targetFields.restoreFromPath" />
         </app-file-tree>
       }
 
@@ -131,7 +127,7 @@
           [sourcePrefix]="remoteCustomSourcePrefix()"
           [destinationUrl]="customDestinationUrl()">
           <label for="path">Path</label>
-          <input type="text" id="path" formControlName="restoreFromPath" />
+          <input type="text" id="path" [formField]="targetFields.restoreFromPath" />
         </app-file-tree>
       }
 
@@ -162,56 +158,45 @@
       @if (optionsFormSignal()?.restoreFrom === 'diskimage-file') {
         <app-file-tree [enableCreateFolder]="true" [resolvePaths]="true">
           <label for="imageFolder" i18n>Folder</label>
-          <input type="text" id="imageFolder" formControlName="imageFolder" />
+          <input type="text" id="imageFolder" [formField]="targetFields.imageFolder" />
         </app-file-tree>
 
         <div class="image-file">
           <sh-form-field>
             <label for="imageFileName" i18n>File name</label>
-            <input type="text" id="imageFileName" formControlName="imageFileName" />
+            <input type="text" id="imageFileName" [formField]="targetFields.imageFileName" />
           </sh-form-field>
 
           <div class="image-format" role="radiogroup" aria-label="Image format" i18n-aria-label>
             <sh-radio class="raised primary" i18n>
               Raw image (.img)
-              <input
-                type="radio"
-                name="imageFormat"
-                value="raw"
-                formControlName="imageFormat"
-                (change)="setImageFormat('raw')" />
+              <input type="radio" value="raw" [formField]="targetFields.imageFormat" (change)="setImageFormat('raw')" />
             </sh-radio>
 
             <sh-radio class="raised primary" i18n>
               VHD (.vhd)
-              <input
-                type="radio"
-                name="imageFormat"
-                value="vhd"
-                formControlName="imageFormat"
-                (change)="setImageFormat('vhd')" />
+              <input type="radio" value="vhd" [formField]="targetFields.imageFormat" (change)="setImageFormat('vhd')" />
             </sh-radio>
 
             <sh-radio class="raised primary" i18n>
               VHDX (.vhdx)
               <input
                 type="radio"
-                name="imageFormat"
                 value="vhdx"
-                formControlName="imageFormat"
+                [formField]="targetFields.imageFormat"
                 (change)="setImageFormat('vhdx')" />
             </sh-radio>
           </div>
 
           <sh-toggle class="raised primary" i18n>
             Replace the image file if it exists
-            <input type="checkbox" formControlName="imageOverwrite" />
+            <input type="checkbox" [formField]="targetFields.imageOverwrite" />
           </sh-toggle>
 
           @if (optionsFormSignal()?.imageFormat === 'raw') {
             <sh-toggle class="raised primary" i18n>
               Reserve the full size of the image file
-              <input type="checkbox" formControlName="imagePreallocate" />
+              <input type="checkbox" [formField]="targetFields.imagePreallocate" />
             </sh-toggle>
           }
 
@@ -272,7 +257,7 @@
         [enableCreateFolder]="true"
         [resolvePaths]="true">
         <label for="path">Path</label>
-        <input type="text" id="path" formControlName="restoreFromPath" />
+        <input type="text" id="path" [formField]="targetFields.restoreFromPath" />
       </app-file-tree>
 
       @if (canRestoreToDownload()) {
@@ -304,12 +289,12 @@
 
         <sh-toggle class="raised primary" i18n>
           Create the tables that are missing
-          <input type="checkbox" formControlName="databaseCreateTables" />
+          <input type="checkbox" [formField]="targetFields.databaseCreateTables" />
         </sh-toggle>
 
         <sh-toggle class="raised primary" i18n>
           Replace the rows of the tables
-          <input type="checkbox" formControlName="databaseOverwrite" />
+          <input type="checkbox" [formField]="targetFields.databaseOverwrite" />
         </sh-toggle>
 
         <p class="database-note" i18n>
@@ -318,7 +303,7 @@
       } @else {
         <sh-toggle class="raised primary" i18n>
           Replace the tables that exist in the database
-          <input type="checkbox" formControlName="databaseOverwrite" />
+          <input type="checkbox" [formField]="targetFields.databaseOverwrite" />
         </sh-toggle>
 
         <p class="database-note" i18n>
@@ -327,7 +312,7 @@
 
         <sh-toggle class="raised primary" i18n>
           Restore a version where a backup failed part-way
-          <input type="checkbox" formControlName="databaseAllowMixedVersions" />
+          <input type="checkbox" [formField]="targetFields.databaseAllowMixedVersions" />
         </sh-toggle>
 
         <p class="database-note" i18n>
@@ -342,7 +327,7 @@
 
       <sh-toggle class="raised primary" i18n>
         Ignore existing resources in the destination
-        <input type="checkbox" formControlName="customRemoteIgnoreExisting" />
+        <input type="checkbox" [formField]="targetFields.customRemoteIgnoreExisting" />
       </sh-toggle>
     </app-toggle-card>
 

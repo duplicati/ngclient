@@ -41,11 +41,7 @@ import {
   postgresqlTargetUrlFromSource,
 } from './postgresql-target';
 import { isOffice365DirectorySelected, office365DirectoryRestoreOptions } from './office365-directory';
-import {
-  buildOffice365PstRestorePath,
-  DEFAULT_PST_FILE_NAME,
-  OFFICE365_PST_MODULE_KEY,
-} from './office365-pst-target';
+import { buildOffice365PstRestorePath, DEFAULT_PST_FILE_NAME, OFFICE365_PST_MODULE_KEY } from './office365-pst-target';
 import { RESTORE_OPTION_DEFAULTS } from './restore-option-defaults';
 
 const fb = new FormBuilder();
@@ -62,27 +58,27 @@ export const createRestoreOptionsForm = () => {
       | 'diskimage-file'
       | 'office365-pst'
     >('original'),
-    restoreFromPath: fb.control<string>(''),
+    restoreFromPath: fb.nonNullable.control<string>(''),
     // The url key of the secondary destination to read from; empty reads the primary destination
-    restoreSource: fb.control<string>(''),
+    restoreSource: fb.nonNullable.control<string>(''),
     handleExisting: fb.nonNullable.control<'overwrite' | 'saveTimestamp'>(RESTORE_OPTION_DEFAULTS.handleExisting),
     permissions: fb.nonNullable.control<boolean>(RESTORE_OPTION_DEFAULTS.permissions),
     includeMetadata: fb.nonNullable.control<boolean>(RESTORE_OPTION_DEFAULTS.includeMetadata),
-    customRemoteIgnoreExisting: fb.control<boolean>(false),
+    customRemoteIgnoreExisting: fb.nonNullable.control<boolean>(false),
     directoryKeepConditionalAccessState: fb.nonNullable.control<boolean>(false),
     directoryRestoreRoleAssignments: fb.nonNullable.control<boolean>(false),
     registerRestoredItems: fb.nonNullable.control<boolean>(false),
-    imageFolder: fb.control<string>(''),
-    imageFileName: fb.control<string>(''),
-    imageFormat: fb.control<ImageFileFormat>('raw'),
-    imageOverwrite: fb.control<boolean>(false),
-    imagePreallocate: fb.control<boolean>(false),
+    imageFolder: fb.nonNullable.control<string>(''),
+    imageFileName: fb.nonNullable.control<string>(''),
+    imageFormat: fb.nonNullable.control<ImageFileFormat>('raw'),
+    imageOverwrite: fb.nonNullable.control<boolean>(false),
+    imagePreallocate: fb.nonNullable.control<boolean>(false),
     pstFolder: fb.nonNullable.control<string>(''),
     pstFileName: fb.nonNullable.control<string>(''),
     pstOverwrite: fb.nonNullable.control<boolean>(false),
-    databaseOverwrite: fb.control<boolean>(false),
-    databaseCreateTables: fb.control<boolean>(false),
-    databaseAllowMixedVersions: fb.control<boolean>(false),
+    databaseOverwrite: fb.nonNullable.control<boolean>(false),
+    databaseCreateTables: fb.nonNullable.control<boolean>(false),
+    databaseAllowMixedVersions: fb.nonNullable.control<boolean>(false),
   });
 };
 
@@ -127,6 +123,21 @@ export default class OptionsComponent {
       pstFolder: this.optionsForm.controls.pstFolder,
       pstFileName: this.optionsForm.controls.pstFileName,
       pstOverwrite: this.optionsForm.controls.pstOverwrite,
+    })
+  );
+  targetFields = compatForm(
+    signal({
+      restoreFromPath: this.optionsForm.controls.restoreFromPath,
+      restoreSource: this.optionsForm.controls.restoreSource,
+      customRemoteIgnoreExisting: this.optionsForm.controls.customRemoteIgnoreExisting,
+      imageFolder: this.optionsForm.controls.imageFolder,
+      imageFileName: this.optionsForm.controls.imageFileName,
+      imageFormat: this.optionsForm.controls.imageFormat,
+      imageOverwrite: this.optionsForm.controls.imageOverwrite,
+      imagePreallocate: this.optionsForm.controls.imagePreallocate,
+      databaseOverwrite: this.optionsForm.controls.databaseOverwrite,
+      databaseCreateTables: this.optionsForm.controls.databaseCreateTables,
+      databaseAllowMixedVersions: this.optionsForm.controls.databaseAllowMixedVersions,
     })
   );
   directoryFields = compatForm(

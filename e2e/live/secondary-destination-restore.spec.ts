@@ -91,7 +91,7 @@ test('restores a version from a secondary destination chosen in the restore opti
   await page.locator('sh-radio').filter({ hasText: 'Secondary destination' }).click();
   await page.locator('sh-radio').filter({ hasText: 'Pick location' }).click();
   await page.getByRole('button', { name: 'Manually type path', exact: true }).click();
-  await page.locator('[formcontrolname=restoreFromPath]').fill(output);
+  await page.locator('#path').fill(output);
   const copied = page.waitForResponse((response) => new URL(response.url()).pathname.endsWith('/copytotemp'));
   await page.getByRole('button', { name: 'Submit', exact: true }).click();
   const copyResponse = await copied;
@@ -147,7 +147,7 @@ test('lists and restores the version present at a secondary destination picked o
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.locator('sh-radio').filter({ hasText: 'Pick location' }).click();
   await page.getByRole('button', { name: 'Manually type path', exact: true }).click();
-  await page.locator('[formcontrolname=restoreFromPath]').fill(output);
+  await page.locator('#path').fill(output);
   await page.getByRole('button', { name: 'Submit', exact: true }).click();
   await expectOlderCopyRestored(page, output, filename);
 });
