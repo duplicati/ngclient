@@ -23,7 +23,8 @@
       </div>
     }
     @case ('success') {
-      @let result = visiblePermissions()!;
+      @let result = contentPermissions()!;
+      @let directory = directoryPermissions()!;
       @let additional = additionalPermissions()!;
 
       <ng-template #permissionsTable let-items="items">
@@ -56,7 +57,14 @@
         </table>
       </ng-template>
 
-      <ng-container *ngTemplateOutlet="permissionsTable; context: { items: result }" />
+      @if (result.length > 0 || directory.length === 0) {
+        <ng-container *ngTemplateOutlet="permissionsTable; context: { items: result }" />
+      }
+
+      @if (directory.length > 0) {
+        <h4 i18n>Microsoft Entra ID directory</h4>
+        <ng-container *ngTemplateOutlet="permissionsTable; context: { items: directory }" />
+      }
 
       @if (additional.length > 0) {
         <h4 i18n>Additional permissions</h4>

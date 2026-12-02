@@ -10,13 +10,19 @@ import OptionsComponent, { createRestoreOptionsForm } from './options.component'
 describe('Restore options for a cloud restore target', () => {
   afterEach(() => TestBed.resetTestingModule());
 
-  function setup(type: 'o365' | 'gsuite', sourceUrl: string) {
+  function setup(
+    type: 'o365' | 'gsuite',
+    sourceUrl: string,
+    filesToRestore = '/source/groups/group-1/file',
+    choices: Partial<ReturnType<ReturnType<typeof createRestoreOptionsForm>['getRawValue']>> = {}
+  ) {
     const optionsForm = createRestoreOptionsForm();
     // The hidden "handle existing" choice may be left at its file restore default
     optionsForm.patchValue({
       restoreFrom: 'same-custom',
       restoreFromPath: 'groups/group-1/',
       handleExisting: 'saveTimestamp',
+      ...choices,
     });
     const submit = vi.fn();
     const setAlternateRestorePath = vi.fn();
@@ -33,7 +39,7 @@ describe('Restore options for a cloud restore target', () => {
             advancedOptions: signal([]),
             canRegisterRestoredItems: signal(false),
             backup: signal({ Backup: { ID: '1', Sources: [`@/source|${sourceUrl}`] } }),
-            selectFilesFormSignal: signal({ filesToRestore: '/source/groups/group-1/file' }),
+            selectFilesFormSignal: signal({ filesToRestore }),
             submit,
             setAlternateRestorePath,
           },
@@ -64,5 +70,64 @@ describe('Restore options for a cloud restore target', () => {
     expect(setAlternateRestorePath.mock.calls[0][0]).toMatch(new RegExp(`^${restorePrefix}`));
     expect(optionsForm.controls.handleExisting.value).toBe('overwrite');
     expect(submit).toHaveBeenCalledTimes(1);
+  });
+
+  const directoryChoices = { directoryKeepConditionalAccessState: true, directoryRestoreRoleAssignments: true };
+  const office365Url = 'office365://?office365-tenant-id=t';
+
+  it('sends the directory choices when the Entra ID directory is restored', () => {
+    const { component, setAlternateRestorePath } = setup(
+      'o365',
+      office365Url,
+      '/source/directory/users/user-1/user.json',
+      directoryChoices
+    );
+
+    expect(component.showDirectoryRestoreOptions()).toBe(true);
+    component.submit();
+
+    const path = setAlternateRestorePath.mock.calls[0][0] as string;
+    expect(path).toContain('&office365-directory-keep-conditional-access-state=true');
+    expect(path).toContain('&office365-directory-restore-role-assignments=true');
+  });
+
+  it('leaves out the directory choices that are off', () => {
+    const { component, setAlternateRestorePath } = setup('o365', office365Url, '/source/directory/', {
+      directoryRestoreRoleAssignments: true,
+    });
+
+    component.submit();
+
+    const path = setAlternateRestorePath.mock.calls[0][0] as string;
+    expect(path).not.toContain('office365-directory-keep-conditional-access-state');
+    expect(path).toContain('&office365-directory-restore-role-assignments=true');
+  });
+
+  it('does not send directory choices when the directory is not restored', () => {
+    const { component, setAlternateRestorePath } = setup(
+      'o365',
+      office365Url,
+      '/source/groups/group-1/file',
+      directoryChoices
+    );
+
+    expect(component.showDirectoryRestoreOptions()).toBe(false);
+    component.submit();
+
+    expect(setAlternateRestorePath.mock.calls[0][0]).not.toContain('office365-directory');
+  });
+
+  it('does not offer directory choices for Google Workspace', () => {
+    const { component, setAlternateRestorePath } = setup(
+      'gsuite',
+      'googleworkspace://?google-domain=d',
+      '',
+      directoryChoices
+    );
+
+    expect(component.showDirectoryRestoreOptions()).toBe(false);
+    component.submit();
+
+    expect(setAlternateRestorePath.mock.calls[0][0]).not.toContain('office365-directory');
   });
 });

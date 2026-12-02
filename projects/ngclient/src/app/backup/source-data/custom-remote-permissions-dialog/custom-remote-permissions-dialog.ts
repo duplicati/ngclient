@@ -5,6 +5,7 @@ import { ShipIcon } from '@ship-ui/core/ship-icon';
 import {
   CustomRemoteModule,
   CustomRemotePermissionStatus,
+  OFFICE365_DIRECTORY_PERMISSION_AREA,
   WebModulesService,
 } from '../../../core/services/webmodules.service';
 
@@ -45,6 +46,16 @@ export class CustomRemotePermissionsDialog {
     const mode = this.data()?.mode ?? 'backup';
     return permissions.filter((p) => (mode === 'backup' ? p.requiredForBackup : p.requiredForRestore));
   });
+
+  /** The visible permissions for the content of the tenant or account, which is all of them for most modules. */
+  contentPermissions = computed(
+    () => this.visiblePermissions()?.filter((p) => p.area !== OFFICE365_DIRECTORY_PERMISSION_AREA) ?? null
+  );
+
+  /** The visible permissions for the Microsoft Entra ID directory, listed under a separate header. */
+  directoryPermissions = computed(
+    () => this.visiblePermissions()?.filter((p) => p.area === OFFICE365_DIRECTORY_PERMISSION_AREA) ?? null
+  );
 
   /** Permissions that are not required for either operation, listed under a separate header. */
   additionalPermissions = computed(() => {
