@@ -14,11 +14,13 @@ import {
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ShipButton } from '@ship-ui/core/ship-button';
-import { ShipDialogService } from '@ship-ui/core/ship-dialog';
+import { ShipChip } from '@ship-ui/core/ship-chip';
+import { ShipDialog, ShipDialogService } from '@ship-ui/core/ship-dialog';
 import { ShipFormField } from '@ship-ui/core/ship-form-field';
 import { ShipIcon } from '@ship-ui/core/ship-icon';
 import { ShipProgressBar } from '@ship-ui/core/ship-progress-bar';
 import { ShipSelect } from '@ship-ui/core/ship-select';
+import { ShipTooltip } from '@ship-ui/core/ship-tooltip';
 import { defer, finalize, Subject, Subscription, take, takeUntil } from 'rxjs';
 import { NullableTextControl } from '../../backup/general/nullable-text-control';
 import FileTreeComponent, { BackupSettings } from '../../core/components/file-tree/file-tree.component';
@@ -50,10 +52,13 @@ export const createRestoreSelectFilesForm = () => {
     BytesPipe,
     FileTreeComponent,
     ShipButton,
+    ShipChip,
+    ShipDialog,
     ShipFormField,
     ShipIcon,
     ShipSelect,
     ShipProgressBar,
+    ShipTooltip,
   ],
   templateUrl: './select-files.component.html',
   styleUrl: './select-files.component.scss',
@@ -109,6 +114,19 @@ export default class SelectFilesComponent {
   fileVersions = signal<FileVersion[]>([]);
   fileVersionsLoading = signal(false);
   fileVersionsError = signal(false);
+  fileVersionsDialogOpen = computed(() => this.fileVersionsPath() !== null);
+  fileVersionsDialogOptions = { maxWidth: '760px', width: '100%' };
+  fileVersionsChangedOnly = signal(false);
+  fileVersionsModifiedCount = computed(() => this.fileVersions().filter((x) => x.Change === 'modified').length);
+  visibleFileVersions = computed(() =>
+    this.fileVersionsChangedOnly()
+      ? this.fileVersions().filter((x) => x.Change !== 'unchanged' || this.isCurrentFileVersion(x))
+      : this.fileVersions()
+  );
+  fileVersionsName = computed(() => {
+    const path = this.fileVersionsPath() ?? '';
+    return path.split(/[\\/]/).filter(Boolean).pop() ?? path;
+  });
   #fileVersionsRequest?: Subscription;
   #destroyFileVersions = inject(DestroyRef).onDestroy(() => this.#fileVersionsRequest?.unsubscribe());
 
@@ -515,16 +533,20 @@ export default class SelectFilesComponent {
       });
   }
 
+  fileVersionsTooltip = $localize`Show versions`;
+
   fileVersionsLabel(path: string) {
     return $localize`Versions for ${path}:filePath:`;
   }
 
-  toggleFileVersions(path: string) {
+  fileVersionSelectLabel(version: FileVersion) {
+    return `${version.Version}: ${this.#datePipe.transform(version.Time, 'medium')}`;
+  }
+
+  openFileVersions(path: string) {
     const id = this.backupId();
     if (!id || this.isSync()) return;
-    const alreadyOpen = this.fileVersionsPath() === path;
     this.closeFileVersions();
-    if (alreadyOpen) return;
 
     this.fileVersionsPath.set(path);
     this.fileVersionsLoading.set(true);
@@ -554,6 +576,7 @@ export default class SelectFilesComponent {
     this.fileVersionsPath.set(null);
     this.fileVersions.set([]);
     this.fileVersionsError.set(false);
+    this.fileVersionsChangedOnly.set(false);
   }
 
   #caseSensitivePaths() {

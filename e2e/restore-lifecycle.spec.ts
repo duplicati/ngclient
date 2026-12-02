@@ -329,25 +329,33 @@ test('lists a file’s versions and preserves the selection when choosing an old
   await expect(folder.getByRole('button', { name: /^Versions for/ })).toHaveCount(0);
 
   const newOnly = page.getByRole('button', { name: 'Versions for /archive/new?*.txt', exact: true });
+  await expect(newOnly).not.toContainText('Versions');
   await newOnly.click();
-  let rows = tree.locator('.file-versions li');
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('heading', { name: 'Versions of new?*.txt', exact: true })).toBeVisible();
+  const rows = dialog.locator('tbody tr');
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toContainText('18 Bytes');
-  await newOnly.click();
+  await expect(tree.locator('.file-versions')).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
 
   const keep = tree.getByRole('treeitem', { name: 'unselected.txt', exact: true });
   await keep.click();
   const report = tree.getByRole('treeitem', { name: 'report.txt', exact: true });
   await report.getByRole('button', { name: /^Versions for/ }).press('Enter');
   await expect(report).toHaveAttribute('aria-checked', 'false');
-  rows = tree.locator('.file-versions li');
   await expect(rows).toHaveCount(3);
   await expect(rows.nth(0)).toContainText('40 Bytes');
+  await expect(rows.nth(0)).toContainText('Modified');
   await expect(rows.nth(1)).toContainText('25 Bytes');
+  await expect(rows.nth(1)).toContainText('Modified');
   await expect(rows.nth(2)).toContainText('10 Bytes');
-  await expect(rows.nth(0).getByRole('button')).toHaveAttribute('aria-current', 'true');
+  await expect(rows.nth(2)).toContainText('Oldest version');
+  await expect(rows.nth(0)).toHaveAttribute('aria-current', 'true');
   await expect(rows.nth(1).getByRole('button')).toHaveAccessibleName(/^1:/);
   await rows.nth(1).getByRole('button').click();
+  await expect(dialog).toHaveCount(0);
 
   await expect(report).toHaveAttribute('aria-checked', 'true');
   await expect(keep).toHaveAttribute('aria-checked', 'true');
