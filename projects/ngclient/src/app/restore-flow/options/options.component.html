@@ -309,6 +309,35 @@
         <input type="checkbox" formControlName="customRemoteIgnoreExisting" />
       </sh-toggle>
     </app-toggle-card>
+
+    @if (showDirectoryRestoreOptions()) {
+      <app-toggle-card [disableToggle]="true">
+        <ng-container title i18n>Microsoft Entra ID directory</ng-container>
+
+        <p class="database-note" i18n>These settings apply if the restore includes the directory of the tenant.</p>
+
+        <sh-toggle class="raised primary" i18n>
+          Restore Conditional Access policies with their original state
+          <input type="checkbox" [formField]="directoryFields.keepConditionalAccessState" />
+        </sh-toggle>
+
+        <p class="database-note" i18n>
+          Without this, a policy that has to be created or brought back from the deleted items is left in report-only
+          mode, and a policy that still exists keeps its current state. A policy that refers to accounts or locations
+          that have since changed can lock every user out of the tenant.
+        </p>
+
+        <sh-toggle class="raised primary" i18n>
+          Restore directory role assignments
+          <input type="checkbox" [formField]="directoryFields.restoreRoleAssignments" />
+        </sh-toggle>
+
+        <p class="database-note" i18n>
+          Without this, role assignments, eligible role assignments and scoped role members of administrative units are
+          not created, as they grant privileges that may have been removed on purpose since the backup was made.
+        </p>
+      </app-toggle-card>
+    }
   } @else if (!isDiskTarget()) {
     <app-toggle-card [disableToggle]="true">
       <ng-container title i18n>How do you want to handle existing files?</ng-container>

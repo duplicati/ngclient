@@ -109,7 +109,15 @@ export type CustomRemotePermissionStatus = {
   requiredForBackup: boolean;
   requiredForRestore: boolean;
   enabled: boolean;
+  /**
+   * What the permission gives access to. Microsoft 365 reports `Directory` for the permissions of the
+   * Microsoft Entra ID directory; servers that do not back up the directory leave it out.
+   */
+  area?: string;
 };
+
+/** The area the office365 `CheckPermissions` operation reports for the permissions of the Entra ID directory */
+export const OFFICE365_DIRECTORY_PERMISSION_AREA = 'Directory';
 
 export function isOffice365LegacySiteCounts(sites: Office365SiteCountsResponse): sites is Office365LegacySiteCounts {
   return !('personalLicensedUser' in sites);
