@@ -490,6 +490,8 @@ export type ListFileVersionsItemDto = {
     IsDirectory: boolean;
     IsSymlink: boolean;
     LastModified: string;
+    Hash?: string | null;
+    MetadataHash?: string | null;
 };
 
 export type ListFileVersionsOutputDto = {
