@@ -46,6 +46,17 @@
             [formField]="restoreFromField"
             (click)="chooseCustomRemoteDestination()" />
         </sh-radio>
+
+        @if (canRestoreToPst()) {
+          <sh-radio class="raised primary" i18n>
+            Outlook data file (.pst)
+            <input
+              type="radio"
+              value="office365-pst"
+              [formField]="restoreFromField"
+              (click)="choosePstDestination()" />
+          </sh-radio>
+        }
       } @else if (extendedDataType() === 'gsuite') {
         <sh-radio class="raised primary" i18n>
           Same Google Workspace Account
@@ -212,6 +223,31 @@
         </div>
       }
 
+      @if (isPstTarget()) {
+        <app-file-tree [enableCreateFolder]="true" [resolvePaths]="true">
+          <label for="pstFolder" i18n>Folder</label>
+          <input type="text" id="pstFolder" [formField]="pstFields.pstFolder" />
+        </app-file-tree>
+
+        <div class="image-file">
+          <sh-form-field>
+            <label for="pstFileName" i18n>File name</label>
+            <input type="text" id="pstFileName" [formField]="pstFields.pstFileName" />
+          </sh-form-field>
+
+          <sh-toggle class="raised primary" i18n>
+            Replace the Outlook data file if it exists
+            <input type="checkbox" [formField]="pstFields.pstOverwrite" />
+          </sh-toggle>
+
+          <p class="image-note" i18n>
+            The mail, calendars, contacts and tasks of the selected mailboxes are written to one Outlook data file,
+            which Outlook can open without a Microsoft 365 tenant. Other items, such as files and chats, are skipped.
+            With more than one mailbox selected, each gets a folder of its own in the file.
+          </p>
+        </div>
+      }
+
       @if (canCheckPermissions()) {
         <div class="check-permissions">
           <button shButton type="button" class="raised" (click)="checkPermissions()" i18n>
@@ -309,7 +345,7 @@
         <input type="checkbox" formControlName="customRemoteIgnoreExisting" />
       </sh-toggle>
     </app-toggle-card>
-  } @else if (!isDiskTarget()) {
+  } @else if (!isDiskTarget() && !isPstTarget()) {
     <app-toggle-card [disableToggle]="true">
       <ng-container title i18n>How do you want to handle existing files?</ng-container>
 
