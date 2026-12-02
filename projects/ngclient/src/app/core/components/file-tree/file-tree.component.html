@@ -177,7 +177,7 @@
                 @let lastModified = treeNodeLastModified(node);
                 @if (lastModified) {
                   <span class="modified" [attr.title]="treeNodeLastModifiedTitle(lastModified)">
-                    {{ lastModified | date: 'short' }}
+                    {{ lastModified | uiDate: 'short' }}
                   </span>
                 }
               </div>

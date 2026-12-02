@@ -1,6 +1,7 @@
+import { UiDatePipe } from '../../core/pipes/ui-date.pipe';
 import { disabled, form, FormField } from '@angular/forms/signals';
 import { NullableTextControl } from '../general/nullable-text-control';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -59,7 +60,7 @@ const CHANGE_TYPES: { type: CompareChangeType; label: string; marker: string }[]
     ShipIcon,
     ShipProgressBar,
     ShipSelect,
-    DatePipe,
+    UiDatePipe,
     DecimalPipe,
   ],
   templateUrl: './compare-versions.component.html',

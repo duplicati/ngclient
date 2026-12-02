@@ -128,7 +128,7 @@
             <div class="label" i18n>ETA</div>
             <div class="value">
               @if (estimatedCompletion(); as eta) {
-                {{ eta | date: 'shortTime' }}
+                {{ eta | uiDate: 'shortTime' }}
               } @else {
                 –
               }
@@ -145,7 +145,7 @@
             <div class="task-name" i18n>No task is running</div>
             @if (nextBackup(); as next) {
               <p class="muted" i18n>
-                Next scheduled: {{ next.name }} {{ next.time | date: 'medium' }} ({{
+                Next scheduled: {{ next.name }} {{ next.time | uiDate: 'medium' }} ({{
                   next.time | relativeTime: false : now()
                 }})
               </p>
@@ -253,7 +253,7 @@
                 <strong class="name">{{ splitPath(file.filename).name }}</strong>
               </span>
               <span class="meta">{{ file.filesize | bytes }}</span>
-              <span class="meta">{{ file.timestamp | date: 'mediumTime' }}</span>
+              <span class="meta">{{ file.timestamp | uiDate: 'mediumTime' }}</span>
             </div>
           }
         </div>

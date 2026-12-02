@@ -1,4 +1,5 @@
-import { DatePipe, JsonPipe } from '@angular/common';
+import { UiDatePipe } from '../../../core/pipes/ui-date.pipe';
+import { JsonPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { ShipButton } from '@ship-ui/core/ship-button';
@@ -31,7 +32,7 @@ type RemoteLogEntryEvaluated = {
 
 @Component({
   selector: 'app-remote-log',
-  imports: [JsonPipe, ShipProgressBar, ShipIcon, DatePipe, ShipButton],
+  imports: [JsonPipe, ShipProgressBar, ShipIcon, UiDatePipe, ShipButton],
   templateUrl: './remote-log.component.html',
   styleUrl: './remote-log.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

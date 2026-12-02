@@ -1,5 +1,5 @@
+import { UiDatePipe } from '../../../core/pipes/ui-date.pipe';
 import { form, FormField } from '@angular/forms/signals';
-import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, linkedSignal, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -22,7 +22,7 @@ import { PurgeFilesState } from '../purge-files.state';
     FormField,
     NullableTextControl,
     FormsModule,
-    DatePipe,
+    UiDatePipe,
     FileTreeComponent,
     ShipButton,
     ShipFormField,

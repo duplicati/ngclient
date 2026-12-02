@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { UiDatePipe } from '../../core/pipes/ui-date.pipe';
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { form, FormField, maxLength } from '@angular/forms/signals';
@@ -33,7 +33,7 @@ import { getMcpAgentInstructions, MCP_AGENT_OPTIONS, McpAgentId } from './mcp-ag
 @Component({
   selector: 'app-mcp-tokens',
   imports: [
-    DatePipe,
+    UiDatePipe,
     FormsModule,
     FormField,
     NullableTextControl,

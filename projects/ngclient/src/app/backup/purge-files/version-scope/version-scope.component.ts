@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { UiDatePipe } from '../../../core/pipes/ui-date.pipe';
 import { ChangeDetectionStrategy, Component, inject, linkedSignal, signal } from '@angular/core';
 import { disabled, form, FormField } from '@angular/forms/signals';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -18,7 +18,7 @@ import { PurgeFilesState } from '../purge-files.state';
 
 @Component({
   selector: 'app-purge-version-scope',
-  imports: [DatePipe, ShipAlert, ShipButton, ShipCheckbox, ShipIcon, ShipRadio, BytesPipe, FormField],
+  imports: [UiDatePipe, ShipAlert, ShipButton, ShipCheckbox, ShipIcon, ShipRadio, BytesPipe, FormField],
   templateUrl: './version-scope.component.html',
   styleUrl: './version-scope.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

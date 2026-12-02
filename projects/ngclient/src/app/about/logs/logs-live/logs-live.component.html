@@ -27,7 +27,7 @@
 
     @for (row of logs(); track row['ID']) {
       <tr (click)="toggleRow(row['ID'])">
-        <td>{{ row['When'] | date: 'medium' }}</td>
+        <td>{{ row['When'] | uiDate: 'medium' }}</td>
         <td>{{ subStringMessage(row['Message']) }}</td>
         <td class="sticky-end">
           <button shButton class="outlined small" [class.rotated-icon]="row['ID'] === openRowId()" type="button">

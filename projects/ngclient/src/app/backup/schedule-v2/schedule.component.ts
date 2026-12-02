@@ -1,3 +1,4 @@
+import { DateTimePreference } from '../../core/services/date-time-preference';
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, LOCALE_ID } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { form, FormField } from '@angular/forms/signals';
@@ -109,6 +110,9 @@ export default class ScheduleComponent {
   scheduleTypeField = form(linkedSignal<string>(() => this.scheduleType()));
   scheduleOptions = SCHEDULE_DEFAULT_OPTIONS;
 
+  useIsoDates = computed(() => this.#dateTimePreference.format() === 'iso');
+  #dateTimePreference = inject(DateTimePreference);
+
   scheduleSummary = computed(() => {
     if (!this.scheduleForm.autoRun().value()) {
       return {
@@ -117,11 +121,12 @@ export default class ScheduleComponent {
     }
 
     const allowedDays = this.scheduleForm.runAgain.allowedDays().value();
+    const time = this.scheduleForm.nextTime.time().value();
 
     return {
       autoRun: true as const,
       date: this.scheduleForm.nextTime.date().value(),
-      time: this.scheduleForm.nextTime.time().value(),
+      time: this.useIsoDates() && time?.length === 5 ? time + ':00' : time,
       repeatValue: this.scheduleForm.runAgain.repeatValue().value(),
       repeatUnit: this.scheduleForm.runAgain.repeatUnit().value(),
       allowedDays: formatAllowedDays(this.#locale, {

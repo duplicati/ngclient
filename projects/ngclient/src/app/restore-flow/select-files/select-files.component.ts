@@ -1,6 +1,7 @@
+import { UiDatePipe } from '../../core/pipes/ui-date.pipe';
 import { form, FormField } from '@angular/forms/signals';
 import { compatForm } from '@angular/forms/signals/compat';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -45,7 +46,7 @@ export const createRestoreSelectFilesForm = () => {
     FormField,
     NullableTextControl,
     ReactiveFormsModule,
-    DatePipe,
+    UiDatePipe,
     DecimalPipe,
     BytesPipe,
     FileTreeComponent,
@@ -58,7 +59,7 @@ export const createRestoreSelectFilesForm = () => {
   templateUrl: './select-files.component.html',
   styleUrl: './select-files.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [DatePipe],
+  providers: [UiDatePipe],
 })
 export default class SelectFilesComponent {
   #dupServer = inject(DuplicatiServer);
@@ -67,7 +68,7 @@ export default class SelectFilesComponent {
   #sysinfo = inject(SysinfoState);
   #router = inject(Router);
   #route = inject(ActivatedRoute);
-  #datePipe = inject(DatePipe);
+  #datePipe = inject(UiDatePipe);
   #dialog = inject(ShipDialogService);
 
   // Prevent effects from hammering the API

@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { UiDatePipe } from '../../core/pipes/ui-date.pipe';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ShipButton } from '@ship-ui/core/ship-button';
@@ -23,7 +23,7 @@ import { RemoteLogComponent } from './remote-log/remote-log.component';
     BytesPipe,
     DurationFormatPipe,
     LastRunPipe,
-    DatePipe,
+    UiDatePipe,
     StatusBarComponent,
     ShipIcon,
     ShipButton,

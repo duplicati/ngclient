@@ -17,7 +17,7 @@
           <h3>
             <span i18n>
               Version {{ fileset.FilesetID }} at
-              <span class="time">{{ fileset.FilesetTime | relativeTime: true }}</span>
+              <span class="time">{{ (fileset.FilesetTime | uiDate: 'short') ?? 'N/A' }}</span>
             </span>
           </h3>
 

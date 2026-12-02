@@ -22,7 +22,7 @@
     </sh-radio>
 
     <sh-radio class="primary raised" i18n>
-      Active version ({{ selectedVersionItem()?.Time | date: 'medium' }})
+      Active version ({{ selectedVersionItem()?.Time | uiDate: 'medium' }})
       <input type="radio" value="current" [formField]="versionScopeField" />
     </sh-radio>
 
@@ -43,7 +43,7 @@
             (keydown.space)="$event.stopPropagation()"
             (change)="toggleVersion(version.Version, specificVersionsForm[version.Version]!().value())" />
           <span class="version">
-            {{ version.Version }}: {{ version.Time | date: 'medium' }}
+            {{ version.Version }}: {{ version.Time | uiDate: 'medium' }}
             @if (version.FileSizes) {
               ({{ version.FileSizes | bytes }})
             }

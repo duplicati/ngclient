@@ -1,3 +1,4 @@
+import { DateTimeFormatSettings } from './date-time-format-settings';
 import { disabled, form, FormField, max, min } from '@angular/forms/signals';
 import {
   ChangeDetectionStrategy,
@@ -93,6 +94,7 @@ type TimeTypes = (typeof TIME_OPTIONS)[number]['value'];
   selector: 'app-settings',
   imports: [
     FormField,
+    DateTimeFormatSettings,
     NullableTextControl,
     FormsModule,
     ReactiveFormsModule,

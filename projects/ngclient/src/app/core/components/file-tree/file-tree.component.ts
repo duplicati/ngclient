@@ -1,5 +1,6 @@
+import { UiDatePipe } from '../../pipes/ui-date.pipe';
 import { NullableTextControl } from '../../../backup/general/nullable-text-control';
-import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -127,11 +128,11 @@ const LOAD_MORE_ID_SUFFIX = '\0load-more';
     FormField,
     NullableTextControl,
     BytesPipe,
-    DatePipe,
+    UiDatePipe,
     ShipAlert,
     ShipTooltip,
   ],
-  providers: [DatePipe],
+  providers: [UiDatePipe],
   templateUrl: './file-tree.component.html',
   styleUrl: './file-tree.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -145,7 +146,7 @@ export default class FileTreeComponent {
   #dupServer = inject(DuplicatiServer);
   #listing = inject(FileTreeListingService);
   #sysInfo = inject(SysinfoState);
-  #datePipe = inject(DatePipe);
+  #datePipe = inject(UiDatePipe);
   #dialog = inject(ShipDialogService);
   #fileTreeState = inject(FileTreeState);
   #injector = inject(Injector);

@@ -43,7 +43,7 @@
         {{ nextBackup().backup?.Backup?.Name }} -
         <sh-icon>clock</sh-icon>
         {{ nextBackup().time | relativeTime }} at
-        {{ nextBackup().time | date: 'shortTime' }}
+        {{ nextBackup().time | uiDate: 'shortTime' }}
       </div>
     } @else if (!backupId() && !serverState()?.ActiveTask) {
       <div class="label" i18n>No scheduled tasks</div>

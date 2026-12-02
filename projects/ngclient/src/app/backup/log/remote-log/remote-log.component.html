@@ -18,7 +18,7 @@
 @for (item of resource.value(); track $index) {
   <article class="log-entry">
     <header (click)="toggleOpenEntry(item.id)">
-      <h3>{{ item.timestamp | date: 'medium' }}: {{ item.operation }} {{ item.path }}</h3>
+      <h3>{{ item.timestamp | uiDate: 'medium' }}: {{ item.operation }} {{ item.path }}</h3>
 
       <div class="actions">
         <sh-icon class="toggle-indicator" [class.open]="item.id === openEntry()">caret-down</sh-icon>
