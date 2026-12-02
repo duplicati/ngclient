@@ -296,6 +296,23 @@ test('options Back is a native link and Enter returns without starting a restore
   expect(restores).toHaveLength(0);
 });
 
+test('hides file versions when the server does not advertise the capability', async ({ page, serverApi }) => {
+  const requests: string[] = [];
+  await page.route('**/api/v1/backup/42/files?**', (route) => {
+    const url = new URL(route.request().url());
+    if (url.searchParams.has('all-versions')) requests.push(url.href);
+    return route.fulfill({ json: {} });
+  });
+  await openRestore(page, serverApi.loginRequests, '/', '/archive/', ['v2:backup:list-versions'], true);
+  const tree = page.getByRole('tree', { name: 'Files and folders', exact: true });
+  const report = tree.getByRole('treeitem', { name: 'report.txt', exact: true });
+  await expect(report).toBeVisible();
+  await expect(tree.getByRole('button', { name: /^Versions for/ })).toHaveCount(0);
+  await report.click();
+  await expect(report).toHaveAttribute('aria-checked', 'true');
+  expect(requests).toEqual([]);
+});
+
 test('lists a file’s versions and preserves the selection when choosing an older restore version', async ({
   page,
   serverApi,
@@ -323,7 +340,7 @@ test('lists a file’s versions and preserves the selection when choosing an old
       },
     });
   });
-  const { restores } = await openRestore(page, serverApi.loginRequests, '/', source, [], true);
+  const { restores } = await openRestore(page, serverApi.loginRequests, '/', source, ['v1:backup:file-versions'], true);
   const tree = page.getByRole('tree', { name: 'Files and folders', exact: true });
   const folder = tree.getByRole('treeitem', { name: 'photos', exact: true });
   await expect(folder.getByRole('button', { name: /^Versions for/ })).toHaveCount(0);

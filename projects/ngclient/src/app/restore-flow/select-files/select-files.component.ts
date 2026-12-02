@@ -105,6 +105,7 @@ export default class SelectFilesComponent {
   isRepairing = computed(() => this.#activeRepairIds().length > 0);
   loadedVersions = signal<{ [key: string]: boolean }>({});
 
+  canShowFileVersions = computed(() => !this.isSync() && this.#sysinfo.hasFileVersions());
   fileVersionsPath = signal<string | null>(null);
   fileVersions = signal<FileVersion[]>([]);
   fileVersionsLoading = signal(false);
@@ -208,6 +209,7 @@ export default class SelectFilesComponent {
     this.selectOption();
     this.showFileTree();
     this.isSearchMode();
+    this.canShowFileVersions();
     untracked(() => this.closeFileVersions());
   });
 
@@ -521,7 +523,7 @@ export default class SelectFilesComponent {
 
   toggleFileVersions(path: string) {
     const id = this.backupId();
-    if (!id || this.isSync()) return;
+    if (!id || !this.canShowFileVersions()) return;
     const alreadyOpen = this.fileVersionsPath() === path;
     this.closeFileVersions();
     if (alreadyOpen) return;

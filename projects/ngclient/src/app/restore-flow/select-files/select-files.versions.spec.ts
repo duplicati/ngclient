@@ -57,7 +57,7 @@ describe('restore version list', () => {
         { provide: DuplicatiServer, useValue: { postApiV2BackupListFolder: listFolder } },
         { provide: ServerStateService, useValue: {} },
         { provide: ShipDialogService, useValue: {} },
-        { provide: SysinfoState, useValue: { hasV2ListOperations: () => true } },
+        { provide: SysinfoState, useValue: { hasFileVersions: () => false, hasV2ListOperations: () => true } },
         { provide: Router, useValue: { navigate: vi.fn() } },
         { provide: ActivatedRoute, useValue: {} },
       ],

@@ -197,8 +197,8 @@
           [searchMode]="isSearchMode()"
           [searchResults]="searchResults()"
           [searchParentMetadata]="searchParentMetadata()"
-          [fileRowAction]="isSync() ? undefined : fileVersionsAction"
-          [fileRowDetails]="isSync() ? undefined : fileVersionsDetails"
+          [fileRowAction]="canShowFileVersions() ? fileVersionsAction : undefined"
+          [fileRowDetails]="canShowFileVersions() ? fileVersionsDetails : undefined"
           (hasExtendedData)="extendedDataType.set($event)">
           <label for="path" i18n>Path</label>
           <input type="text" id="path" appNullableText [formField]="selectedFilesField" />
