@@ -11,6 +11,7 @@ import {
   DestinationConfigEntry,
   DestinationFormValues,
   DoubleSlashConfig,
+  encodePathPreservingSlashes,
   fromSearchParams,
   fromUrlObj,
   getSimplePath,
@@ -178,6 +179,48 @@ export function applyPastedS3Endpoint(
   if (parts.path) form.custom['path'] = parts.path;
   applyS3ChunkEncodingDefault(parts.server, form);
   return true;
+}
+
+const NEXTCLOUD_KEY = 'nextcloud';
+const NEXTCLOUD_DAV_PATH = '/remote.php/dav/files/';
+const NEXTCLOUD_CUSTOM_FIELDS = ['server', 'port', 'installationPath', 'userId', 'path'] as const;
+
+function parseNextcloudPath(pathname: string) {
+  const marker = pathname.indexOf(NEXTCLOUD_DAV_PATH);
+  if (marker < 0) return null;
+
+  const [user, ...folder] = pathname.slice(marker + NEXTCLOUD_DAV_PATH.length).split('/');
+  if (!user) return null;
+  try {
+    return {
+      installationPath: decodeURIComponent(pathname.slice(1, marker)),
+      userId: decodeURIComponent(user),
+      path: folder.map(decodeURIComponent).join('/'),
+    };
+  } catch {
+    return null;
+  }
+}
+
+function onNextcloudServerPaste(text: string, form: DestinationFormValues) {
+  try {
+    const url = new URL(text.trim());
+    if (!['https:', 'http:'].includes(url.protocol)) return false;
+    const path = parseNextcloudPath(url.pathname);
+    if (!path) return false;
+
+    const username = form.dynamic['auth-username'];
+    Object.assign(form.custom, path, {
+      server: url.hostname,
+      port: url.port,
+      userId: username && username !== path.userId ? path.userId : '',
+    });
+    form.dynamic['auth-username'] = username || path.userId;
+    form.dynamic['use-ssl'] = url.protocol === 'https:' ? 'true' : 'false';
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 const onS3ServerPaste = (text: string, form: DestinationFormValues) => applyPastedS3Endpoint(text, form);
@@ -1695,6 +1738,127 @@ export const DESTINATION_CONFIG: DestinationConfig = [
           ...fromSearchParams(destinationType, urlObj),
         };
       },
+    },
+  },
+
+  {
+    key: 'webdav',
+    customKey: NEXTCLOUD_KEY,
+    backupDestinationOnly: true,
+    displayName: $localize`Nextcloud / ownCloud`,
+    description: $localize`Store backups in Nextcloud or ownCloud Server using WebDAV.`,
+    sourceDescription: null,
+    icon: 'assets/dest-icons/webdav.png',
+    searchTerms: 'nextcloud owncloud',
+    customFields: {
+      server: {
+        type: 'Hostname',
+        name: 'server',
+        shortDescription: $localize`Server`,
+        longDescription: $localize`Enter the server name or paste the WebDAV URL from the Files settings.`,
+        formElement: (defaultValue?: string) => fb.control<string>(defaultValue ?? ''),
+        isMandatory: true,
+        onPaste: onNextcloudServerPaste,
+      },
+      port: {
+        type: 'Integer',
+        name: 'port',
+        shortDescription: $localize`Port`,
+        formElement: (defaultValue?: string) => fb.control<string>(defaultValue ?? ''),
+      },
+      path: {
+        type: 'Path',
+        name: 'path',
+        shortDescription: $localize`Folder`,
+        formElement: (defaultValue?: string) => fb.control<string>(defaultValue ?? ''),
+      },
+      userId: {
+        type: 'String',
+        name: 'userId',
+        shortDescription: $localize`WebDAV user ID (optional)`,
+        longDescription: $localize`Use the user ID from the WebDAV URL if it differs from your login name.`,
+        formElement: (defaultValue?: string) => fb.control<string>(defaultValue ?? ''),
+      },
+      installationPath: {
+        type: 'String',
+        name: 'installationPath',
+        shortDescription: $localize`Installation path (optional)`,
+        longDescription: $localize`Enter the path before remote.php if the server is installed in a subfolder.`,
+        formElement: (defaultValue?: string) => fb.control<string>(defaultValue ?? ''),
+      },
+    },
+    dynamicFields: [
+      { name: 'use-ssl', shortDescription: $localize`Use SSL` },
+      { name: 'auth-username', shortDescription: $localize`Username`, isMandatory: true },
+      {
+        name: 'auth-password',
+        shortDescription: $localize`Password`,
+        longDescription: $localize`Use an app password if your account uses two-factor authentication.`,
+        isMandatory: true,
+      },
+    ],
+    advancedFields: [{ type: 'FileTree', name: 'debug-propfind-file', accepts: '.txt,.log' }],
+    mapper: {
+      to: (fields) => {
+        const { server, port, path, installationPath, userId } = fields.custom;
+        const username = fields.dynamic['auth-username'];
+        const args = [...Object.entries(fields.advanced), ...Object.entries(fields.dynamic)];
+        if (!server || !username) {
+          // Keep the provider selected and the entered fields editable before a URL can be built.
+          return (
+            NEXTCLOUD_KEY +
+            '://' +
+            toSearchParams([
+              ...args,
+              ...NEXTCLOUD_CUSTOM_FIELDS.filter((key) => fields.custom[key]).map((key): [string, unknown] => [
+                `nextcloud-${key}`,
+                fields.custom[key],
+              ]),
+            ])
+          );
+        }
+
+        const prefix = encodePathPreservingSlashes((installationPath ?? '').replace(/^\/+|\/+$/g, ''));
+        const folder = encodePathPreservingSlashes((path ?? '').replace(/^\/+/, ''));
+        return (
+          buildUrl('webdav', server, port, null, []) +
+          (prefix ? `/${prefix}` : '') +
+          NEXTCLOUD_DAV_PATH +
+          encodeURIComponent(userId || username) +
+          '/' +
+          folder +
+          toSearchParams(args)
+        );
+      },
+      from: (_destinationType, urlObj, plainPath) => {
+        const { advanced, dynamic } = fromSearchParams(NEXTCLOUD_KEY, urlObj);
+        if (plainPath.startsWith(NEXTCLOUD_KEY + '://')) {
+          const custom = Object.fromEntries(
+            NEXTCLOUD_CUSTOM_FIELDS.map((key) => {
+              const draftKey = `nextcloud-${key}`;
+              const value = advanced[draftKey] ?? '';
+              delete advanced[draftKey];
+              return [key, value];
+            })
+          );
+          return { destinationType: NEXTCLOUD_KEY, custom, advanced, dynamic };
+        }
+
+        const { server, port } = fromUrlObj(new UrlLike(plainPath));
+        const path = parseNextcloudPath(urlObj.pathname)!;
+        const username =
+          dynamic['auth-username'] ?? (urlObj.username ? decodeURIComponent(urlObj.username) : path.userId);
+        dynamic['auth-username'] = username;
+        return {
+          destinationType: NEXTCLOUD_KEY,
+          custom: { ...path, server, port, userId: username === path.userId ? '' : path.userId },
+          advanced,
+          dynamic,
+        };
+      },
+      default: () => NEXTCLOUD_KEY + '://?use-ssl=true',
+      intercept: (urlObj) =>
+        ['webdav:', 'webdavs:'].includes(urlObj.protocol) && parseNextcloudPath(urlObj.pathname) !== null,
     },
   },
 

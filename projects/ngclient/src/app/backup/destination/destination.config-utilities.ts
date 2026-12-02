@@ -142,6 +142,7 @@ export type DestinationConfigEntry = {
   icon: string;
   isNonFree?: boolean;
   customKey?: string;
+  backupDestinationOnly?: boolean;
   oauthField?: string;
   searchTerms?: string;
   sortOrder?: number;
