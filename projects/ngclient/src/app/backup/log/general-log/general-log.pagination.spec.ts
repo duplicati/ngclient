@@ -60,17 +60,17 @@ describe('job execution log cursor pagination', () => {
   });
   it('uses the oldest displayed ID, preserves gaps and allows returning to the latest logs', async () => {
     const { fixture, component, load } = await setup();
-    expect(component.resource.value()).toHaveLength(100);
+    expect(component.resource.value()?.entries).toHaveLength(100);
     expect(button(fixture, 'Newer entries').disabled).toBe(true);
     button(fixture, 'Older entries').click();
     await settle(fixture);
     expect(load.mock.lastCall?.[0].query?.offset).toBe(1307);
-    expect(component.resource.value()?.map((row) => row.id)).toEqual([1300, 1293]);
+    expect(component.resource.value()?.entries?.map((row) => row.id)).toEqual([1300, 1293]);
     expect(button(fixture, 'Older entries').disabled).toBe(true);
     button(fixture, 'Newer entries').click();
     await settle(fixture);
     expect(load.mock.lastCall?.[0].query?.offset).toBeUndefined();
-    expect(component.resource.value()).toHaveLength(100);
+    expect(component.resource.value()?.entries).toHaveLength(100);
     expect(button(fixture, 'Newer entries').disabled).toBe(true);
   });
   it('prevents duplicate navigation while the next page is pending', async () => {
@@ -104,7 +104,7 @@ describe('job execution log cursor pagination', () => {
     button(fixture, 'Retry').click();
     await settle(fixture);
     expect(load.mock.lastCall?.[0].query?.offset).toBe(1307);
-    expect(component.resource.value()).toHaveLength(2);
+    expect(component.resource.value()?.entries).toHaveLength(2);
   });
   it('resets the cursor when the backup ID changes', async () => {
     const { fixture, load } = await setup();

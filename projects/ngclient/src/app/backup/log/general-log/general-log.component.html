@@ -8,7 +8,7 @@
     type="button"
     class="small download-log"
     (click)="downloadLog()"
-    [disabled]="!resource.hasValue() || resource.value().length === 0"
+    [disabled]="!resource.hasValue() || resource.value().entries.length === 0"
     i18n>
     <sh-icon>download-simple</sh-icon>
     Download
@@ -22,23 +22,43 @@
   </div>
 }
 
-@for (item of resource.hasValue() ? resource.value() : []; track item.id) {
+@if (resource.hasValue() && resource.value().unavailable; as reason) {
+  <p class="log-availability" role="status">
+    @switch (reason) {
+      @case ('missing') {
+        <span i18n>This backup has no local database yet. Only server log entries are shown.</span>
+      }
+      @case ('locked') {
+        <span i18n>A running task is using the backup database. Only server log entries are shown.</span>
+      }
+      @default {
+        <span i18n>The backup log is unavailable. Only server log entries are shown.</span>
+      }
+    }
+  </p>
+}
+
+@for (item of resource.hasValue() ? resource.value().entries : []; track item.key) {
   <article class="log-entry">
     <header>
       <button
         type="button"
         class="log-entry-toggle"
-        [attr.aria-expanded]="item.id === openEntry()"
+        [attr.aria-expanded]="item.key === openEntry()"
         (click)="toggleOpenEntry(item)">
         <span class="status" [class]="getStatusClass(item)"></span>
         <span>{{ item.timestamp | uiDate: 'medium' }}</span>
         <span class="log-summary">
-          {{ item.data?.MainOperation || item.type }}
-
-          {{ getLocalizedSummary(item) }}
+          @if (item.isServerLog) {
+            <small i18n>Server log</small>
+            {{ item.rawMessage }}
+          } @else {
+            {{ item.data?.MainOperation || item.type }}
+            {{ getLocalizedSummary(item) }}
+          }
         </span>
       </button>
-      @let entryCopyKey = 'entry-' + item.id;
+      @let entryCopyKey = 'entry-' + item.key;
       <button
         shButton
         type="button"
@@ -56,10 +76,10 @@
           Copy
         }
       </button>
-      <sh-icon class="toggle-indicator" [class.open]="item.id === openEntry()" aria-hidden="true">caret-down</sh-icon>
+      <sh-icon class="toggle-indicator" [class.open]="item.key === openEntry()" aria-hidden="true">caret-down</sh-icon>
     </header>
 
-    @if (item.id === openEntry()) {
+    @if (item.key === openEntry()) {
       <section class="log-content">
         @if (item.rawMessage !== undefined) {
           <div class="raw-log">
@@ -419,7 +439,7 @@
               </details>
             }
 
-            <details name="details" [open]="item.id === openEntry() && openSection() === 'warnings'">
+            <details name="details" [open]="item.key === openEntry() && openSection() === 'warnings'">
               <summary i18n>
                 <sh-icon>warning-circle</sh-icon>
                 Warnings {{ item.data?.WarningsActualLength }}
@@ -438,7 +458,7 @@
               </div>
             </details>
 
-            <details name="details" [open]="item.id === openEntry() && openSection() === 'errors'">
+            <details name="details" [open]="item.key === openEntry() && openSection() === 'errors'">
               <summary i18n>
                 <sh-icon>warning</sh-icon>
                 Errors {{ item.data?.ErrorsActualLength }}
@@ -489,7 +509,7 @@
   </article>
 }
 
-@if (resource.hasValue() && !resource.isLoading() && resource.value()?.length === 0) {
+@if (resource.hasValue() && !resource.isLoading() && resource.value()?.entries.length === 0) {
   <p class="log-empty" i18n>No log entries on this page.</p>
 }
 

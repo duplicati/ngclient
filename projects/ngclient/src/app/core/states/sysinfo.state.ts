@@ -25,6 +25,8 @@ export class SysinfoState {
 
   hasFileVersions = computed(() => (this.systemInfo()?.APIExtensions ?? []).includes('v1:backup:file-versions'));
 
+  hasCombinedBackupLog = computed(() => (this.systemInfo()?.APIExtensions ?? []).includes('v1:backup:combined-log'));
+
   filterGroups = signal<FilterGroups | null>(null);
   backendModules = computed(() => {
     // KEEP - for debugging to find a field by type
