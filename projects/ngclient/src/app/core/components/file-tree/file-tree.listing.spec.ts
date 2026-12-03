@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DuplicatiServer } from '../../openapi';
 import { FileTreeState } from '../../states/file-tree.state';
 import { SysinfoState } from '../../states/sysinfo.state';
+import { appendPathToUrl } from './file-tree-path-utils';
 import FileTreeComponent from './file-tree.component';
 
 describe('file tree listing contracts', () => {
@@ -172,6 +173,78 @@ describe('file tree listing contracts', () => {
         Limit: 100,
       },
     });
+  });
+
+  it('creates a folder on a browsed backend destination and selects it', () => {
+    const list = vi.fn(() =>
+      of({ Data: { Items: [{ Path: '/folder/', Metadata: null }], Offset: 0, HasMore: false } })
+    );
+    const create = vi.fn(() => of({}));
+    const component = setup(
+      { postApiV2DestinationList: list, postApiV1RemoteoperationCreate: create },
+      {
+        customRemoteMode: 'backend',
+        enableCreateFolder: true,
+        createFolderBasePath: 'archive',
+        backupId: '42',
+        connectionStringId: 7,
+        destinationUrl: 'sftp://example/archive?auth-username=me',
+        destinationType: 'Backend',
+      }
+    );
+    expect(component.canCreateFolder()).toBe(true);
+    // Nothing is picked, so the folder is created in the root of the destination
+    expect(component.canCreateFolderInCurrentPath()).toBe(true);
+
+    component.openCreateFolderDialog();
+    component.createFolderPath.set('new folder');
+    expect(component.createFolderDisplayPath()).toBe('archive/new folder');
+    component.closeCreateFolderDialog(true);
+
+    expect(create).toHaveBeenCalledExactlyOnceWith({
+      body: { path: 'sftp://example/archive/new%20folder?auth-username=me', backupId: '42', connectionStringId: 7 },
+    });
+    expect(component.createFolderDialogOpen()).toBe(false);
+    expect(component.currentPath()).toBe('/new folder/');
+    expect(component.treeNodes()).toContainEqual(
+      expect.objectContaining({ id: '/new folder/', text: 'new folder', cls: 'folder', parentPath: '/' })
+    );
+
+    component.currentPath.set('/folder/');
+    component.openCreateFolderDialog();
+    component.createFolderPath.set('sub');
+    component.closeCreateFolderDialog(true);
+    expect(create).toHaveBeenLastCalledWith({
+      body: { path: 'sftp://example/archive/folder/sub?auth-username=me', backupId: '42', connectionStringId: 7 },
+    });
+    expect(list).toHaveBeenLastCalledWith({ body: expect.objectContaining({ Path: '/folder/' }) });
+    expect(component.treeNodes()).toContainEqual(
+      expect.objectContaining({ id: '/folder/sub/', parentPath: '/folder/' })
+    );
+  });
+
+  it('does not offer folder creation when browsing a source provider', () => {
+    const component = setup(
+      { postApiV2DestinationList: vi.fn(() => of({ Data: { Items: [], Offset: 0, HasMore: false } })) },
+      {
+        customRemoteMode: 'backend',
+        enableCreateFolder: true,
+        destinationUrl: 'sftp://example/archive',
+        destinationType: 'SourceProvider',
+      }
+    );
+    expect(component.canCreateFolder()).toBe(false);
+  });
+
+  it.each([
+    ['sftp://example/archive', '/a b/', 'sftp://example/archive/a%20b'],
+    ['sftp://example/archive/?x=1#frag', '/sub/deep/', 'sftp://example/archive/sub/deep?x=1#frag'],
+    ['s3://', '/bucket/', 's3://bucket'],
+    ['s3://?region=eu', '/bucket/', 's3://bucket?region=eu'],
+    ['file:///', '/data/', 'file:///data'],
+    ['sftp://example', '/', 'sftp://example'],
+  ])('appends %s + %s', (url, path, expected) => {
+    expect(appendPathToUrl(url, path)).toBe(expected);
   });
 
   it('keeps the last-modified time from the v2 restore listing and hides placeholder dates', () => {

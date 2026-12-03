@@ -19,6 +19,8 @@ export class BrowsePathDialog {
     connectionStringId: number | null;
     sourcePrefix?: string | null;
     destinationType?: RemoteDestinationType;
+    // The path already set on the destination URL, which the tree is browsed relative to
+    basePath?: string | null;
   }>();
   closed = output<string | null>();
 
