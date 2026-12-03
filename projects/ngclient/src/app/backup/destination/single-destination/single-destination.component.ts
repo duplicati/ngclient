@@ -858,6 +858,10 @@ export class SingleDestinationComponent {
   }
 
   #openBrowseDialog(fieldGroup: 'custom' | 'dynamic' | 'advanced', fieldName: string) {
+    // The tree lists folders relative to the current target URL, so the picked
+    // path must be appended to the path that was already configured.
+    const basePath = (this.destinationForm()[fieldGroup][fieldName] ?? '') as string;
+
     const dialogRef = this.#dialogService.open(BrowsePathDialog, {
       maxWidth: '700px',
       maxHeight: '80vh',
@@ -869,12 +873,9 @@ export class SingleDestinationComponent {
         connectionStringId: this.#resolveConnectionStringId(),
         sourcePrefix: this.sourcePrefix(),
         destinationType: this.remoteType(),
+        basePath,
       },
     });
-
-    // The tree lists folders relative to the current target URL, so the picked
-    // path must be appended to the path that was already configured.
-    const basePath = (this.destinationForm()[fieldGroup][fieldName] ?? '') as string;
 
     dialogRef.closed.subscribe((destination) => {
       if (!destination) return;
