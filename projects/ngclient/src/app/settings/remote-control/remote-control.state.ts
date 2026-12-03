@@ -1,3 +1,5 @@
+import { DateTimePreference } from '../../core/services/date-time-preference';
+import { formatDate } from '@angular/common';
 import { computed, effect, inject, Injectable, signal } from '@angular/core';
 import { defer } from 'rxjs';
 import { form } from '@angular/forms/signals';
@@ -29,6 +31,7 @@ type Timeout = ReturnType<typeof setTimeout>;
 })
 export class RemoteControlState {
   #window = inject(WINDOW);
+  #dateTimePreference = inject(DateTimePreference);
   #dialog = inject(ShipDialogService);
   #dupServer = inject(DuplicatiServer);
   #sysinfo = inject(SysinfoState);
@@ -61,8 +64,13 @@ export class RemoteControlState {
     const state = this.state();
     const pausedUntil = this.pausedUntil();
 
-    if (state === 'connecting' && pausedUntil)
-      return $localize`Console connection is paused by the console until ${pausedUntil.toLocaleString()}`;
+    if (state === 'connecting' && pausedUntil) {
+      const date =
+        this.#dateTimePreference.format() === 'iso'
+          ? formatDate(pausedUntil, 'yyyy-MM-dd HH:mm:ss', 'en-US')
+          : pausedUntil.toLocaleString();
+      return $localize`Console connection is paused by the console until ${date}`;
+    }
     if (state === 'connecting') return $localize`Console connection is enabled but not connected`;
     if (state === 'connected') return $localize`Connected to console`;
     if (state === 'registering') return $localize`Registering machine...`;

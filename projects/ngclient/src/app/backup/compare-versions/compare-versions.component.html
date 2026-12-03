@@ -34,7 +34,7 @@
 
       <ng-template let-option>
         <div class="version-option">
-          {{ option.Version }}: {{ option.Time | date: 'medium' }}
+          {{ option.Version }}: {{ option.Time | uiDate: 'medium' }}
           @if (option.Label) {
             <span class="label">{{ option.Label }}</span>
           }
@@ -65,7 +65,7 @@
 
       <ng-template let-option>
         <div class="version-option">
-          {{ option.Version }}: {{ option.Time | date: 'medium' }}
+          {{ option.Version }}: {{ option.Time | uiDate: 'medium' }}
           @if (option.Label) {
             <span class="label">{{ option.Label }}</span>
           }
@@ -91,8 +91,8 @@
 @if (compared(); as cmp) {
   <section class="comparison" aria-live="polite">
     <h4 i18n>
-      Version {{ cmp.base.Version }} ({{ cmp.base.Time | date: 'medium' }}) to version {{ cmp.target.Version }} ({{
-        cmp.target.Time | date: 'medium'
+      Version {{ cmp.base.Version }} ({{ cmp.base.Time | uiDate: 'medium' }}) to version {{ cmp.target.Version }} ({{
+        cmp.target.Time | uiDate: 'medium'
       }})
     </h4>
 

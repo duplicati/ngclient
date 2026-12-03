@@ -1,17 +1,17 @@
-import { DatePipe } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { DateTimePreference } from '../services/date-time-preference';
 import { relativeTimeMagnitude } from './relative-time-magnitude';
 import { RelativeTimePipe } from './relative-time.pipe';
 
 describe('RelativeTimePipe', () => {
-  const datePipe = { transform: vi.fn() };
+  const preference = { formatDate: vi.fn() };
   let pipe: RelativeTimePipe;
 
   beforeEach(() => {
     vi.clearAllMocks();
     TestBed.configureTestingModule({
-      providers: [RelativeTimePipe, { provide: DatePipe, useValue: datePipe }],
+      providers: [RelativeTimePipe, { provide: DateTimePreference, useValue: preference }],
     });
     pipe = TestBed.inject(RelativeTimePipe);
   });
@@ -22,10 +22,10 @@ describe('RelativeTimePipe', () => {
 
   it('formats the actual date when requested', () => {
     const value = new Date('2026-06-14T08:50:00Z');
-    datePipe.transform.mockReturnValue('6/14/26, 8:50 AM');
+    preference.formatDate.mockReturnValue('6/14/26, 8:50 AM');
 
     expect(pipe.transform(value, true)).toBe('6/14/26, 8:50 AM');
-    expect(datePipe.transform).toHaveBeenCalledWith(value, 'short');
+    expect(preference.formatDate).toHaveBeenCalledWith(value, 'short');
   });
 
   it('converts a basic ISO timestamp before calculating relative time', () => {

@@ -23,11 +23,11 @@
           } @else {
             <span i18n>Last completed backup:</span>
           }
-          {{ (_backup.Backup | lastRun) | date: 'short' }}
-          @if ((_backup.Backup | lastRun: 'duration')) {
+          {{ _backup.Backup | lastRun | uiDate: 'short' }}
+          @if (_backup.Backup | lastRun: 'duration') {
             -
             <ng-container i18n>took</ng-container>
-            {{ (_backup.Backup | lastRun: 'duration') | durationFormat }}
+            {{ _backup.Backup | lastRun: 'duration' | durationFormat }}
           } @else {
             <ng-container i18n>N/A</ng-container>
           }

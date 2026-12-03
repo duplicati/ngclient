@@ -25,7 +25,7 @@
 
       <ng-template let-option>
         <div class="custom-option">
-          {{ option.Version }}: {{ option.Time | date: 'medium' }}
+          {{ option.Version }}: {{ option.Time | uiDate: 'medium' }}
           @if (option.FileSizes) {
             ({{ option.FileSizes | bytes }})
           }

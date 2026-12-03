@@ -40,7 +40,7 @@
           </sh-checkbox>
         </td>
         <td>{{ version.Version }}</td>
-        <td>{{ version.Time | relativeTime: true }}</td>
+        <td>{{ (version.Time | uiDate: 'short') ?? 'N/A' }}</td>
         <td>{{ version.Time | relativeTime: false }}</td>
         <td>{{ version.FileSizes | bytes }}</td>
         <td>{{ version.FileCount }}</td>

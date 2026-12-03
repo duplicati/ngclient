@@ -1,4 +1,5 @@
-import { DatePipe, JsonPipe, NgTemplateOutlet } from '@angular/common';
+import { UiDatePipe } from '../../../core/pipes/ui-date.pipe';
+import { JsonPipe, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -143,7 +144,7 @@ function parseLogLines(result: { Messages?: string[] | null; Warnings?: string[]
     ShipIcon,
     ShipTooltip,
     BytesPipe,
-    DatePipe,
+    UiDatePipe,
     DurationFormatPipe,
     JsonPipe,
     NgTemplateOutlet,

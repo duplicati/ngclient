@@ -1,6 +1,6 @@
-import { DatePipe } from '@angular/common';
 import { inject, LOCALE_ID, Pipe, type PipeTransform } from '@angular/core';
 import { getIntlDisplayLocale } from '../locales/intl-display-locale';
+import { DateTimePreference } from '../services/date-time-preference';
 import { relativeTimeMagnitude } from './relative-time-magnitude';
 
 @Pipe({
@@ -9,7 +9,7 @@ import { relativeTimeMagnitude } from './relative-time-magnitude';
 })
 export class RelativeTimePipe implements PipeTransform {
   #format = new Intl.RelativeTimeFormat(getIntlDisplayLocale(inject(LOCALE_ID)));
-  #datePipe = inject(DatePipe);
+  #dateTimePreference = inject(DateTimePreference);
 
   // Convert Basic ISO 8601 timestamp to Extended ISO 8601 format that Date can parse
   private convertTimestamp(input: string): string {
@@ -29,7 +29,7 @@ export class RelativeTimePipe implements PipeTransform {
     if (!value) return 'N/A';
 
     if (forceActualDate) {
-      return this.#datePipe.transform(value, 'short');
+      return this.#dateTimePreference.formatDate(value, 'short');
     }
 
     if (typeof value === 'string') {

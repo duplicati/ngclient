@@ -18,7 +18,7 @@
 
       <ng-template let-option>
         <div class="custom-option">
-          {{ option.Version }}: {{ option.Time | date: 'medium' }}
+          {{ option.Version }}: {{ option.Time | uiDate: 'medium' }}
           @if (option.FileCount != null && option.FileSizes) {
             <span i18n>
               {option.FileCount, plural,
@@ -144,7 +144,7 @@
               <li>
                 <div>
                   <strong>{{ result.Path }}</strong>
-                  <span i18n>Version {{ result.Version }}: {{ result.Time | date: 'medium' }}</span>
+                  <span i18n>Version {{ result.Version }}: {{ result.Time | uiDate: 'medium' }}</span>
                   @if (!result.IsDirectory) {
                     <span>{{ result.Size | bytes }}</span>
                   }
@@ -288,9 +288,9 @@
                   [attr.aria-current]="current ? 'true' : null"
                   (click)="selectFileVersion(version)">
                   <td class="number">{{ version.Version }}</td>
-                  <td>{{ version.Time | date: 'medium' }}</td>
+                  <td>{{ version.Time | uiDate: 'medium' }}</td>
                   @if (fileVersionsHaveLastModified()) {
-                    <td>{{ version.LastModified | date: 'medium' }}</td>
+                    <td>{{ version.LastModified | uiDate: 'medium' }}</td>
                   }
                   <td class="number">{{ version.Size | bytes: true : true }}</td>
                   <td>

@@ -31,7 +31,7 @@
         [attr.aria-expanded]="item.id === openEntry()"
         (click)="toggleOpenEntry(item)">
         <span class="status" [class]="getStatusClass(item)"></span>
-        <span>{{ item.timestamp | date: 'medium' }}</span>
+        <span>{{ item.timestamp | uiDate: 'medium' }}</span>
         <span class="log-summary">
           {{ item.data?.MainOperation || item.type }}
 
@@ -83,8 +83,8 @@
             </ng-container>
 
             <ng-container content>
-              <p i18n>Start: {{ item.data?.BeginTime | date: 'medium' }}</p>
-              <p i18n>End: {{ item.data?.EndTime | date: 'medium' }}</p>
+              <p i18n>Start: {{ item.data?.BeginTime | uiDate: 'medium' }}</p>
+              <p i18n>End: {{ item.data?.EndTime | uiDate: 'medium' }}</p>
               <p i18n>Duration: {{ item.data?.Duration | durationFormat }}</p>
             </ng-container>
           </sh-toggle-card>
@@ -169,8 +169,8 @@
                 </summary>
 
                 <div class="content">
-                  <p i18n>Start: {{ item.data?.TestResults?.BeginTime | date: 'medium' }}</p>
-                  <p i18n>End: {{ item.data?.TestResults?.EndTime | date: 'medium' }}</p>
+                  <p i18n>Start: {{ item.data?.TestResults?.BeginTime | uiDate: 'medium' }}</p>
+                  <p i18n>End: {{ item.data?.TestResults?.EndTime | uiDate: 'medium' }}</p>
                   <p i18n>Duration: {{ item.data?.TestResults?.Duration | durationFormat }}</p>
                   <p i18n>Verifications: {{ item.data?.TestResults?.VerificationsActualLength }}</p>
                   <sh-divider />
@@ -190,8 +190,8 @@
                 </summary>
 
                 <div class="content">
-                  <p i18n>Start: {{ item.data?.CompactResults?.BeginTime | date: 'medium' }}</p>
-                  <p i18n>End: {{ item.data?.CompactResults?.EndTime | date: 'medium' }}</p>
+                  <p i18n>Start: {{ item.data?.CompactResults?.BeginTime | uiDate: 'medium' }}</p>
+                  <p i18n>End: {{ item.data?.CompactResults?.EndTime | uiDate: 'medium' }}</p>
                   <p i18n>Duration: {{ item.data?.CompactResults?.Duration | durationFormat }}</p>
                   <sh-divider />
                   <p i18n>
@@ -228,8 +228,8 @@
                 </summary>
 
                 <div class="content">
-                  <p i18n>Start: {{ restoreTest.BeginTime | date: 'medium' }}</p>
-                  <p i18n>End: {{ restoreTest.EndTime | date: 'medium' }}</p>
+                  <p i18n>Start: {{ restoreTest.BeginTime | uiDate: 'medium' }}</p>
+                  <p i18n>End: {{ restoreTest.EndTime | uiDate: 'medium' }}</p>
                   <p i18n>Duration: {{ restoreTest.Duration | durationFormat }}</p>
                   <sh-divider />
                   <ng-container
@@ -254,8 +254,8 @@
                   </summary>
 
                   <div class="content">
-                    <p i18n>Start: {{ syncResult.BeginTime | date: 'medium' }}</p>
-                    <p i18n>End: {{ syncResult.EndTime | date: 'medium' }}</p>
+                    <p i18n>Start: {{ syncResult.BeginTime | uiDate: 'medium' }}</p>
+                    <p i18n>End: {{ syncResult.EndTime | uiDate: 'medium' }}</p>
                     <p i18n>Duration: {{ syncResult.Duration | durationFormat }}</p>
 
                     <sh-divider />
@@ -368,8 +368,8 @@
                 </summary>
 
                 <div class="content">
-                  <p i18n>Start: {{ item.data?.LockResults?.BeginTime | date: 'medium' }}</p>
-                  <p i18n>End: {{ item.data?.LockResults?.EndTime | date: 'medium' }}</p>
+                  <p i18n>Start: {{ item.data?.LockResults?.BeginTime | uiDate: 'medium' }}</p>
+                  <p i18n>End: {{ item.data?.LockResults?.EndTime | uiDate: 'medium' }}</p>
                   <p i18n>Duration: {{ item.data?.LockResults?.Duration | durationFormat }}</p>
                   <sh-divider />
                   <p i18n>Volumes read: {{ item.data?.LockResults?.VolumesRead }}</p>

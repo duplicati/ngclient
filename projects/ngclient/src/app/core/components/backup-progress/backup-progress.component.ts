@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { UiDatePipe } from '../../pipes/ui-date.pipe';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { ShipTooltip } from '@ship-ui/core/ship-tooltip';
 import { ShipButton } from '@ship-ui/core/ship-button';
@@ -12,7 +12,7 @@ import { StatusBarState } from '../status-bar/status-bar.state';
 
 @Component({
   selector: 'app-backup-progress',
-  imports: [RelativeTimePipe, DatePipe, ShipIcon, ShipButton, ShipSpinner, ShipProgressBar, ShipTooltip],
+  imports: [RelativeTimePipe, UiDatePipe, ShipIcon, ShipButton, ShipSpinner, ShipProgressBar, ShipTooltip],
   templateUrl: './backup-progress.component.html',
   styleUrl: './backup-progress.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

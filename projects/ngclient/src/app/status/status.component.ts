@@ -1,4 +1,5 @@
-import { DatePipe, DecimalPipe, PercentPipe } from '@angular/common';
+import { UiDatePipe } from '../core/pipes/ui-date.pipe';
+import { DecimalPipe, PercentPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -71,7 +72,7 @@ const OPERATION_CLASSES: Record<string, string> = {
     ShipIcon,
     BytesPipe,
     RelativeTimePipe,
-    DatePipe,
+    UiDatePipe,
     DecimalPipe,
     PercentPipe,
     LogsLiveComponent,

@@ -1,3 +1,4 @@
+import { UiDatePipe } from '../../core/pipes/ui-date.pipe';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -20,12 +21,11 @@ import { ConfirmDialogComponent } from '../../core/components/confirm-dialog/con
 
 import { DuplicatiServer, ListBrokenFilesFilesetItem } from '../../core/openapi';
 import { BytesPipe } from '../../core/pipes/byte.pipe';
-import { RelativeTimePipe } from '../../core/pipes/relative-time.pipe';
 import { BackupsState } from '../../core/states/backups.state';
 
 @Component({
   selector: 'app-broken-files',
-  imports: [ShipButton, ShipCard, ShipProgressBar, BytesPipe, RelativeTimePipe, RouterLink],
+  imports: [UiDatePipe, ShipButton, ShipCard, ShipProgressBar, BytesPipe, RouterLink],
   templateUrl: './broken-files.component.html',
   styleUrl: './broken-files.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

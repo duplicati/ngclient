@@ -281,6 +281,27 @@
 
   <section>
     <div class="left">
+      <h3 i18n>Date and time format</h3>
+      <p i18n>
+        Choose whether dates and times follow the selected language or are shown as ISO 8601, such as 2026-12-31
+        23:59:59. The setting is stored in this browser only.
+      </p>
+    </div>
+
+    <div class="right">
+      <sh-select
+        [options]="dateTimeFormatOptions"
+        value="value"
+        label="label"
+        [isClearable]="false"
+        (selectedOptionsChange)="updateDateTimeFormat($event)">
+        <input type="text" appNullableText [formField]="dateTimeFormatField" />
+      </sh-select>
+    </div>
+  </section>
+
+  <section>
+    <div class="left">
       <h3 i18n>File tree sorting</h3>
       <p i18n>Configure how files and folders are sorted in the file tree.</p>
     </div>

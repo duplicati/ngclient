@@ -32,7 +32,11 @@
       <dl>
         <div>
           <dt i18n>First run</dt>
-          <dd i18n>{{ summary.date }} at {{ summary.time }}</dd>
+          @if (useIsoDates()) {
+            <dd>{{ summary.date }} {{ summary.time }}</dd>
+          } @else {
+            <dd i18n>{{ summary.date }} at {{ summary.time }}</dd>
+          }
         </div>
         <div>
           <dt i18n>Repeats</dt>

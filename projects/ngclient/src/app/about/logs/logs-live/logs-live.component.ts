@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { UiDatePipe } from '../../../core/pipes/ui-date.pipe';
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
 import { ShipButton } from '@ship-ui/core/ship-button';
 import { ShipIcon } from '@ship-ui/core/ship-icon';
@@ -10,7 +10,7 @@ import { LogsLiveState } from './logs-live.state';
 
 @Component({
   selector: 'app-logs-live',
-  imports: [ShipTable, ShipIcon, ShipList, DatePipe, ShipButton],
+  imports: [ShipTable, ShipIcon, ShipList, UiDatePipe, ShipButton],
   templateUrl: './logs-live.component.html',
   styleUrl: './logs-live.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -50,6 +50,7 @@ import {
 
 import { ConfirmDialogComponent } from '../core/components/confirm-dialog/confirm-dialog.component';
 import { FileTreeState } from '../core/states/file-tree.state';
+import { DateTimeFormat, DateTimePreference } from '../core/services/date-time-preference';
 import { IdleLogoutState } from '../core/states/idle-logout.state';
 import { toIdleLogoutMinutes, toIdleLogoutOptions } from './idle-logout-settings';
 import { RelayconfigState } from '../core/states/relayconfig.state';
@@ -466,6 +467,22 @@ export default class SettingsComponent {
     if (minutes === null || minutes === this.idleLogoutMinutes()) return;
 
     this.#idleLogout.setIdleLogoutMinutes(minutes);
+  }
+
+  #dateTimePreference = inject(DateTimePreference);
+  dateTimeFormat = this.#dateTimePreference.format;
+  dateTimeFormatField = form(linkedSignal<string>(() => this.dateTimeFormat()));
+  dateTimeFormatOptions: { value: DateTimeFormat; label: string }[] = [
+    { value: 'language', label: $localize`Language default` },
+    { value: 'iso', label: $localize`ISO 8601` },
+  ];
+
+  updateDateTimeFormat(selected: unknown[]) {
+    const value = (selected[0] as { value?: string } | undefined)?.value;
+    const option = this.dateTimeFormatOptions.find((x) => x.value === value);
+    if (!option || option.value === this.dateTimeFormat()) return;
+
+    this.#dateTimePreference.set(option.value);
   }
 
   languageOptions = signal([...LANGUAGES].sort((a, b) => a.label.localeCompare(b.label)));

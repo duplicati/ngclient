@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { UiDatePipe } from '../../../core/pipes/ui-date.pipe';
 import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ShipButton } from '@ship-ui/core/ship-button';
@@ -24,7 +24,7 @@ type Pagination = {
 
 @Component({
   selector: 'app-logs-stored',
-  imports: [ShipTable, DatePipe, ShipIcon, ShipButton],
+  imports: [ShipTable, UiDatePipe, ShipIcon, ShipButton],
   templateUrl: './logs-stored.component.html',
   styleUrl: './logs-stored.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

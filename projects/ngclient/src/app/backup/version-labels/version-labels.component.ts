@@ -1,3 +1,4 @@
+import { UiDatePipe } from '../../core/pipes/ui-date.pipe';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { disabled, form, FormField } from '@angular/forms/signals';
@@ -23,7 +24,17 @@ type OrderBy = 'version' | 'size' | 'files' | 'label';
 
 @Component({
   selector: 'app-version-labels',
-  imports: [FormField, ShipButton, ShipProgressBar, ShipTable, BytesPipe, RelativeTimePipe, RouterLink, ShipFormField],
+  imports: [
+    UiDatePipe,
+    FormField,
+    ShipButton,
+    ShipProgressBar,
+    ShipTable,
+    BytesPipe,
+    RelativeTimePipe,
+    RouterLink,
+    ShipFormField,
+  ],
   templateUrl: './version-labels.component.html',
   styleUrl: './version-labels.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
