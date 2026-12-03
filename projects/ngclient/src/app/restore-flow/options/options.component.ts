@@ -41,6 +41,7 @@ import {
   postgresqlTargetUrlFromSource,
 } from './postgresql-target';
 import { isOffice365DirectorySelected, office365DirectoryRestoreOptions } from './office365-directory';
+import { buildOffice365PstRestorePath, DEFAULT_PST_FILE_NAME, OFFICE365_PST_MODULE_KEY } from './office365-pst-target';
 import { RESTORE_OPTION_DEFAULTS } from './restore-option-defaults';
 
 const fb = new FormBuilder();
@@ -48,26 +49,36 @@ const fb = new FormBuilder();
 export const createRestoreOptionsForm = () => {
   return fb.group({
     restoreFrom: fb.nonNullable.control<
-      'original' | 'pickLocation' | 'download' | 'same-custom' | 'other-custom' | 'diskimage' | 'diskimage-file'
+      | 'original'
+      | 'pickLocation'
+      | 'download'
+      | 'same-custom'
+      | 'other-custom'
+      | 'diskimage'
+      | 'diskimage-file'
+      | 'office365-pst'
     >('original'),
-    restoreFromPath: fb.control<string>(''),
+    restoreFromPath: fb.nonNullable.control<string>(''),
     // The url key of the secondary destination to read from; empty reads the primary destination
-    restoreSource: fb.control<string>(''),
+    restoreSource: fb.nonNullable.control<string>(''),
     handleExisting: fb.nonNullable.control<'overwrite' | 'saveTimestamp'>(RESTORE_OPTION_DEFAULTS.handleExisting),
     permissions: fb.nonNullable.control<boolean>(RESTORE_OPTION_DEFAULTS.permissions),
     includeMetadata: fb.nonNullable.control<boolean>(RESTORE_OPTION_DEFAULTS.includeMetadata),
-    customRemoteIgnoreExisting: fb.control<boolean>(false),
+    customRemoteIgnoreExisting: fb.nonNullable.control<boolean>(false),
     directoryKeepConditionalAccessState: fb.nonNullable.control<boolean>(false),
     directoryRestoreRoleAssignments: fb.nonNullable.control<boolean>(false),
     registerRestoredItems: fb.nonNullable.control<boolean>(false),
-    imageFolder: fb.control<string>(''),
-    imageFileName: fb.control<string>(''),
-    imageFormat: fb.control<ImageFileFormat>('raw'),
-    imageOverwrite: fb.control<boolean>(false),
-    imagePreallocate: fb.control<boolean>(false),
-    databaseOverwrite: fb.control<boolean>(false),
-    databaseCreateTables: fb.control<boolean>(false),
-    databaseAllowMixedVersions: fb.control<boolean>(false),
+    imageFolder: fb.nonNullable.control<string>(''),
+    imageFileName: fb.nonNullable.control<string>(''),
+    imageFormat: fb.nonNullable.control<ImageFileFormat>('raw'),
+    imageOverwrite: fb.nonNullable.control<boolean>(false),
+    imagePreallocate: fb.nonNullable.control<boolean>(false),
+    pstFolder: fb.nonNullable.control<string>(''),
+    pstFileName: fb.nonNullable.control<string>(''),
+    pstOverwrite: fb.nonNullable.control<boolean>(false),
+    databaseOverwrite: fb.nonNullable.control<boolean>(false),
+    databaseCreateTables: fb.nonNullable.control<boolean>(false),
+    databaseAllowMixedVersions: fb.nonNullable.control<boolean>(false),
   });
 };
 
@@ -107,6 +118,28 @@ export default class OptionsComponent {
       registerRestoredItems: this.optionsForm.controls.registerRestoredItems,
     })
   );
+  pstFields = compatForm(
+    signal({
+      pstFolder: this.optionsForm.controls.pstFolder,
+      pstFileName: this.optionsForm.controls.pstFileName,
+      pstOverwrite: this.optionsForm.controls.pstOverwrite,
+    })
+  );
+  targetFields = compatForm(
+    signal({
+      restoreFromPath: this.optionsForm.controls.restoreFromPath,
+      restoreSource: this.optionsForm.controls.restoreSource,
+      customRemoteIgnoreExisting: this.optionsForm.controls.customRemoteIgnoreExisting,
+      imageFolder: this.optionsForm.controls.imageFolder,
+      imageFileName: this.optionsForm.controls.imageFileName,
+      imageFormat: this.optionsForm.controls.imageFormat,
+      imageOverwrite: this.optionsForm.controls.imageOverwrite,
+      imagePreallocate: this.optionsForm.controls.imagePreallocate,
+      databaseOverwrite: this.optionsForm.controls.databaseOverwrite,
+      databaseCreateTables: this.optionsForm.controls.databaseCreateTables,
+      databaseAllowMixedVersions: this.optionsForm.controls.databaseAllowMixedVersions,
+    })
+  );
   directoryFields = compatForm(
     signal({
       keepConditionalAccessState: this.optionsForm.controls.directoryKeepConditionalAccessState,
@@ -136,6 +169,14 @@ export default class OptionsComponent {
   canRestoreToImageFile = computed(() =>
     this.#sysinfoState.restoreDestinationProviderModules().some((x) => x.Key === IMAGE_FILE_MODULE_KEY)
   );
+
+  /** Whether the server can restore Microsoft 365 mailboxes to an Outlook data file */
+  canRestoreToPst = computed(() =>
+    this.#sysinfoState.restoreDestinationProviderModules().some((x) => x.Key === OFFICE365_PST_MODULE_KEY)
+  );
+
+  /** Whether the restore writes an Outlook data file */
+  isPstTarget = computed(() => this.optionsFormSignal()?.restoreFrom === 'office365-pst');
 
   /** Whether the server can restore to a PostgreSQL database */
   canRestoreToDatabase = computed(() =>
@@ -339,6 +380,12 @@ export default class OptionsComponent {
     }
   }
 
+  /** Selects the Outlook data file target, suggesting a file name */
+  choosePstDestination() {
+    const controls = this.optionsForm.controls;
+    if (!controls.pstFileName.value.trim()) controls.pstFileName.setValue(DEFAULT_PST_FILE_NAME);
+  }
+
   /** Gives the file name the extension of the chosen format, as the server picks the format by extension */
   setImageFormat(format: ImageFileFormat) {
     const controls = this.optionsForm.controls;
@@ -363,7 +410,10 @@ export default class OptionsComponent {
       this.optionsForm.controls.handleExisting.setValue('overwrite');
     }
 
-    if (this.extendedDataType() == null && (mode === 'same-custom' || mode === 'other-custom')) {
+    if (
+      this.extendedDataType() == null &&
+      (mode === 'same-custom' || mode === 'other-custom' || mode === 'office365-pst')
+    ) {
       this.optionsForm.controls.restoreFrom.setValue('original');
       this.optionsForm.controls.handleExisting.setValue('saveTimestamp');
     }
@@ -398,6 +448,7 @@ export default class OptionsComponent {
 
     const restoreToTargetDisk = this.optionsFormSignal()?.restoreFrom === 'diskimage';
     const restoreToImageFile = this.optionsFormSignal()?.restoreFrom === 'diskimage-file';
+    const restoreToPst = this.optionsFormSignal()?.restoreFrom === 'office365-pst';
 
     if (restoreToCustomRemote && this.isDatabaseBackup()) {
       const value = this.optionsFormSignal();
@@ -525,6 +576,35 @@ export default class OptionsComponent {
       // An existing image file is only replaced when allowed
       this.optionsForm.controls.handleExisting.setValue(value?.imageOverwrite ? 'overwrite' : 'saveTimestamp');
       this.#restoreFlowState.setAlternateRestorePath(result.path, null);
+      this.optionsForm.controls.includeMetadata.setValue(true);
+      this.optionsForm.controls.permissions.setValue(true);
+    } else if (restoreToPst) {
+      const value = this.optionsFormSignal();
+      const result = buildOffice365PstRestorePath(value?.pstFolder, value?.pstFileName);
+
+      if ('error' in result) {
+        const messages = {
+          'missing-folder': $localize`Please choose the folder to write the Outlook data file to.`,
+          'missing-name': $localize`Please enter a name for the Outlook data file.`,
+          'invalid-name': $localize`The Outlook data file name cannot contain a folder separator. Choose the folder in the folder list.`,
+          'invalid-path': $localize`The Outlook data file path cannot contain the characters ? or #.`,
+        };
+
+        this.#dialog.open(ConfirmDialogComponent, {
+          data: {
+            title: $localize`No Outlook data file specified`,
+            message: messages[result.error],
+            confirmText: $localize`OK`,
+            cancelText: undefined,
+          },
+        });
+        return;
+      }
+
+      // An existing Outlook data file is only replaced when allowed
+      this.optionsForm.controls.handleExisting.setValue(value?.pstOverwrite ? 'overwrite' : 'saveTimestamp');
+      this.#restoreFlowState.setAlternateRestorePath(result.path, null);
+      // The mailbox state of each item, such as its folder and read state, is in the metadata
       this.optionsForm.controls.includeMetadata.setValue(true);
       this.optionsForm.controls.permissions.setValue(true);
     } else {

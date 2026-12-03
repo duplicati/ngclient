@@ -13,6 +13,7 @@ import {
   output,
   signal,
   TemplateRef,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
@@ -870,8 +871,13 @@ export default class FileTreeComponent {
     const input = this.#inputRef();
 
     if (input) {
-      input.value = this.currentPath();
-      input.dispatchEvent(new Event('input'));
+      const path = this.currentPath();
+      // The listeners run here and read signals of their own, such as those of a field bound with [formField].
+      // Tracking them would run this again when the field changes, and put the path back over what was typed.
+      untracked(() => {
+        input.value = path;
+        input.dispatchEvent(new Event('input'));
+      });
     }
   });
 
@@ -892,7 +898,10 @@ export default class FileTreeComponent {
     input.addEventListener(
       'inputValueChanged',
       (event: InputValueChangedEvent) => {
-        this.currentPath.set(event.detail.value);
+        const value = event.detail.value;
+        if (value === untracked(this.currentPath)) return;
+        // A field bound with [formField] writes its value while the template renders, where a signal cannot be set
+        queueMicrotask(() => this.currentPath.set(value));
       },
       { signal: this.inputValueChangeAbortController.signal }
     );
@@ -1516,7 +1525,10 @@ export default class FileTreeComponent {
         return Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.get!.call(this);
       },
       set(newVal) {
-        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(this, newVal);
+        const descriptor = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!;
+        // A field bound with [formField] writes back what was typed, which is not a change of the path
+        if (descriptor.get!.call(this) === newVal) return newVal;
+        descriptor.set!.call(this, newVal);
 
         this.dispatchEvent(
           new CustomEvent('inputValueChanged', {
