@@ -82,13 +82,13 @@ export class DestinationConfigState {
   sourceProviderOptions = computed(() => {
     const modules = this.#sysinfo.sourceProviderModules();
     const entries = this.#mapModulesToConfigEntries(modules.length ? modules : this.#sysinfo.backendModules());
-    return this.#mapConfigEntriesToOptions(entries);
+    return this.#mapConfigEntriesToOptions(entries.filter((entry) => !entry.backupDestinationOnly));
   });
 
   restoreDestinationOptions = computed(() => {
     const modules = this.#sysinfo.restoreDestinationProviderModules();
     const entries = this.#mapModulesToConfigEntries(modules.length ? modules : this.#sysinfo.backendModules());
-    return this.#mapConfigEntriesToOptions(entries);
+    return this.#mapConfigEntriesToOptions(entries.filter((entry) => !entry.backupDestinationOnly));
   });
 
   destinationTypeOptions = this.backendDestinationOptions;
