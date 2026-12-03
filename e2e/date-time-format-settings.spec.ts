@@ -1,6 +1,7 @@
+import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures/authenticated';
 
-test('formats stored log timestamps using the browser preference', async ({ authenticatedPage: page }) => {
+test('formats stored log timestamps using the browser preference', async ({ authenticatedPage: page, serverApi }) => {
   await page.route('**/api/v1/logdata/log**', (route) =>
     route.fulfill({
       json: [{ BackupID: 1, Timestamp: Date.parse('2026-07-09T23:06:05Z') / 1000, Message: 'Fixture log entry' }],
@@ -15,15 +16,28 @@ test('formats stored log timestamps using the browser preference', async ({ auth
     return page.getByRole('row').filter({ hasText: 'Fixture log entry' }).first();
   }
 
+  async function openFormatSetting(page: Page) {
+    await page.getByRole('link', { name: 'Settings', exact: true }).click();
+    return page
+      .locator('section')
+      .filter({ has: page.getByRole('heading', { name: 'Date and time format' }) })
+      .locator('sh-select');
+  }
+
   await expect(await openStoredLogs()).toContainText('Jul 9, 2026');
-  await page.getByRole('link', { name: 'Settings', exact: true }).click();
-  const format = page.getByRole('combobox', { name: 'Date and time format' });
-  await expect(format).toHaveValue('language');
-  await format.selectOption('iso');
+
+  let select = await openFormatSetting(page);
+  await expect(select.locator('input')).toHaveValue('language');
+  await select.click();
+  await page.getByRole('option', { name: 'ISO 8601', exact: true }).click();
+  await expect(select.locator('input')).toHaveValue('iso');
+  expect(await page.evaluate(() => localStorage.getItem('v1:duplicati:dateTimeFormat'))).toBe('"iso"');
+  expect(serverApi.settingsRequests).toHaveLength(0);
   await expect(await openStoredLogs()).toContainText('2026-07-09 23:06:05');
 
-  await page.getByRole('link', { name: 'Settings', exact: true }).click();
-  await expect(format).toHaveValue('iso');
-  await format.selectOption('language');
+  select = await openFormatSetting(page);
+  await expect(select.locator('input')).toHaveValue('iso');
+  await select.click();
+  await page.getByRole('option', { name: 'Language default', exact: true }).click();
   await expect(await openStoredLogs()).toContainText('Jul 9, 2026');
 });

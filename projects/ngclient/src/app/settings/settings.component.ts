@@ -1,4 +1,3 @@
-import { DateTimeFormatSettings } from './date-time-format-settings';
 import { disabled, form, FormField, max, min } from '@angular/forms/signals';
 import {
   ChangeDetectionStrategy,
@@ -51,6 +50,7 @@ import {
 
 import { ConfirmDialogComponent } from '../core/components/confirm-dialog/confirm-dialog.component';
 import { FileTreeState } from '../core/states/file-tree.state';
+import { DateTimeFormat, DateTimePreference } from '../core/services/date-time-preference';
 import { IdleLogoutState } from '../core/states/idle-logout.state';
 import { toIdleLogoutMinutes, toIdleLogoutOptions } from './idle-logout-settings';
 import { RelayconfigState } from '../core/states/relayconfig.state';
@@ -94,7 +94,6 @@ type TimeTypes = (typeof TIME_OPTIONS)[number]['value'];
   selector: 'app-settings',
   imports: [
     FormField,
-    DateTimeFormatSettings,
     NullableTextControl,
     FormsModule,
     ReactiveFormsModule,
@@ -210,22 +209,30 @@ export default class SettingsComponent {
   }
 
   allowRemoteAccess = signal(false); // if true then send 'any' if false then send 'loopback'
+  allowRemoteAccessField = form(this.allowRemoteAccess);
   allowedHostnamesForm = form(signal({ hostnames: '' }));
   loadedAllowedHostnames = signal<string>('');
   updatingRemoteAccess = signal(false);
   updatingAllowedHosts = signal(false);
   updatingConsoleControl = signal(false);
   consoleControlDisabled = signal(false);
+  consoleControlField = form(linkedSignal(() => !this.consoleControlDisabled()));
 
   updatingReducedReporting = signal(false);
   reducedReporting = this.#serverSettingsService.reducedReporting;
+  reducedReportingField = form(
+    linkedSignal(() => this.reducedReporting().active),
+    (field) => disabled(field, () => this.updatingReducedReporting() || !this.reducedReporting().canDisable)
+  );
   reducedReportingTooltip = computed(() =>
     this.reducedReporting().console
       ? $localize`Reduced reporting is enforced by the console for this machine and cannot be switched off here.`
       : $localize`When switched on, every report leaving this machine carries log message ids, counters and dates only: no message text, file names or error messages. Bug reports cannot be created while it is on.`
   );
   hideConsoleConnectionStatus = this.#serverSettingsService.isConsoleConnectionStatusHidden;
+  consoleStatusVisibilityField = form(linkedSignal(() => !this.hideConsoleConnectionStatus()));
   isControllerIpcEnabled = this.#serverSettingsService.isControllerIpcEnabled;
+  controllerIpcField = form(linkedSignal(() => this.isControllerIpcEnabled()));
   fileTreeFoldersFirst = this.#fileTreeState.foldersFirst;
   fileTreeCaseSensitiveSort = this.#fileTreeState.caseSensitiveSort;
   fileTreeSortingForm = form(
@@ -282,6 +289,7 @@ export default class SettingsComponent {
 
   updatingDisableTrayIconLogin = signal(false);
   disableTrayIconLogin = signal(false);
+  disableTrayIconLoginField = form(this.disableTrayIconLogin);
 
   saveDisableTrayIconLogin($event: boolean) {
     const newValue = $event;
@@ -317,6 +325,10 @@ export default class SettingsComponent {
 
   isFileWatcherDisabled = this.#serverSettingsService.isFileWatcherDisabled;
   updatingFileWatcherState = signal(false);
+  fileWatcherField = form(
+    linkedSignal(() => !this.isFileWatcherDisabled()),
+    (field) => disabled(field, () => this.updatingFileWatcherState())
+  );
 
   saveFileWatcherState($event: boolean) {
     this.updatingFileWatcherState.set(true);
@@ -447,7 +459,7 @@ export default class SettingsComponent {
 
   #idleLogout = inject(IdleLogoutState);
   idleLogoutMinutes = this.#idleLogout.idleLogoutMinutes;
-  idleLogoutCtrl = computed(() => String(this.idleLogoutMinutes()));
+  idleLogoutField = form(linkedSignal(() => String(this.idleLogoutMinutes())));
   idleLogoutOptions = computed(() => toIdleLogoutOptions(this.idleLogoutMinutes()));
 
   updateIdleLogout(selected: unknown[]) {
@@ -455,6 +467,22 @@ export default class SettingsComponent {
     if (minutes === null || minutes === this.idleLogoutMinutes()) return;
 
     this.#idleLogout.setIdleLogoutMinutes(minutes);
+  }
+
+  #dateTimePreference = inject(DateTimePreference);
+  dateTimeFormat = this.#dateTimePreference.format;
+  dateTimeFormatField = form(linkedSignal<string>(() => this.dateTimeFormat()));
+  dateTimeFormatOptions: { value: DateTimeFormat; label: string }[] = [
+    { value: 'language', label: $localize`Language default` },
+    { value: 'iso', label: $localize`ISO 8601` },
+  ];
+
+  updateDateTimeFormat(selected: unknown[]) {
+    const value = (selected[0] as { value?: string } | undefined)?.value;
+    const option = this.dateTimeFormatOptions.find((x) => x.value === value);
+    if (!option || option.value === this.dateTimeFormat()) return;
+
+    this.#dateTimePreference.set(option.value);
   }
 
   languageOptions = signal([...LANGUAGES].sort((a, b) => a.label.localeCompare(b.label)));

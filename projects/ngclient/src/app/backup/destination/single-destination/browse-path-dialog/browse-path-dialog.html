@@ -11,6 +11,8 @@
     [sourcePrefix]="sourcePrefix()"
     [destinationType]="destinationType()"
     [onlySelectFolder]="true"
+    [enableCreateFolder]="true"
+    [createFolderBasePath]="data()?.basePath"
     [selectFiles]="false">
     <input type="text" appNullableText id="path" i18n-placeholder placeholder="Path" [formField]="inputForm.path" />
   </app-file-tree>

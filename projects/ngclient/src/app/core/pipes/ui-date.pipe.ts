@@ -1,29 +1,39 @@
-import { DATE_PIPE_DEFAULT_OPTIONS, DATE_PIPE_DEFAULT_TIMEZONE, DatePipe } from '@angular/common';
-import { inject, LOCALE_ID, Pipe, PipeTransform } from '@angular/core';
-import { DateTimePreference } from '../services/date-time-preference';
+import { inject, Pipe, PipeTransform } from '@angular/core';
+import { DateTimeFormat, DateTimePreference, NamedDateFormat } from '../services/date-time-preference';
 
-type NamedFormat = 'short' | 'medium' | 'shortTime' | 'mediumTime' | 'mediumDate';
-const ISO_FORMAT = {
-  short: 'yyyy-MM-dd HH:mm:ss',
-  medium: 'yyyy-MM-dd HH:mm:ss',
-  shortTime: 'HH:mm:ss',
-  mediumTime: 'HH:mm:ss',
-  mediumDate: 'yyyy-MM-dd',
-} satisfies Record<NamedFormat, string>;
+type DateValue = Date | string | number | null | undefined;
 
+/**
+ * Shows a date or time in the format the user chose. The pipe is impure so that a view
+ * that stays open follows a change of the setting, so the last result is kept to avoid
+ * formatting the same value again on every change detection.
+ */
 @Pipe({ name: 'uiDate', pure: false })
 export class UiDatePipe implements PipeTransform {
   #preference = inject(DateTimePreference);
-  #datePipe = new DatePipe(
-    inject(LOCALE_ID),
-    inject(DATE_PIPE_DEFAULT_TIMEZONE, { optional: true }),
-    inject(DATE_PIPE_DEFAULT_OPTIONS, { optional: true })
-  );
+  #last: {
+    value: DateValue;
+    format: NamedDateFormat;
+    timezone: string | undefined;
+    preference: DateTimeFormat;
+    result: string | null;
+  } | null = null;
 
-  transform(value: Date | string | number | null | undefined, format: NamedFormat, timezone?: string): string | null {
-    if (value == null) return null;
-    return this.#preference.format() === 'iso'
-      ? this.#datePipe.transform(value, ISO_FORMAT[format], timezone, 'en-US')
-      : this.#datePipe.transform(value, format, timezone);
+  transform(value: DateValue, format: NamedDateFormat, timezone?: string): string | null {
+    const preference = this.#preference.format();
+    const last = this.#last;
+    if (
+      last &&
+      last.value === value &&
+      last.format === format &&
+      last.timezone === timezone &&
+      last.preference === preference
+    ) {
+      return last.result;
+    }
+
+    const result = this.#preference.formatDate(value, format, timezone);
+    this.#last = { value, format, timezone, preference, result };
+    return result;
   }
 }

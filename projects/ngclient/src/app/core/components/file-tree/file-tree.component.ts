@@ -44,7 +44,7 @@ import { FileTreeState } from '../../states/file-tree.state';
 import { SysinfoState } from '../../states/sysinfo.state';
 import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.component';
 import { evaluateFileTreeFilters } from './file-tree-filter-matcher';
-import { isFolderPath } from './file-tree-path-utils';
+import { appendPathToUrl, isFolderPath } from './file-tree-path-utils';
 import { findIncludePickContaining, findIncludePicks, toggleInIncludePick } from './include-pick';
 import { BackupSettings, PagedListResult, FileTreeListingService } from './file-tree-listing.service';
 import { TREE_NODE_BADGES, TreeNodeBadge, treeNodeBadgeForKind } from './tree-node-badges';
@@ -169,6 +169,8 @@ export default class FileTreeComponent {
   pathRefreshTrigger = input(false);
   showHiddenNodes = input(false);
   enableCreateFolder = input(false);
+  // The path the browsed destination URL already points to, shown in front of the folder to be created
+  createFolderBasePath = input<string | null | undefined>(null);
   hideShortcuts = input(false);
   resolvePaths = input(false);
   customRemoteMode = input<'gsuite' | 'o365' | 'diskimage' | 'backend' | null>(null);
@@ -196,6 +198,7 @@ export default class FileTreeComponent {
 
   _showHiddenNodes = signal(false);
   showHiddenField = form(this._showHiddenNodes);
+  #host = inject<ElementRef<HTMLElement>>(ElementRef);
   maximized = signal(false);
   maximizeLabels = {
     maximize: $localize`Maximize file tree`,
@@ -1124,10 +1127,16 @@ export default class FileTreeComponent {
 
   // Escape restores the maximized tree; swallow the event so an enclosing dialog does not close as well.
   onDocumentEscape(event: Event) {
-    if (!this.maximized() || this.createFolderDialogOpen()) return;
+    if (!this.maximized() || this.createFolderDialogOpen() || this.#hasDialogOnTop()) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     this.maximized.set(false);
+  }
+
+  // A dialog opened from the tree, such as one from a row action, is shown above it and takes the Escape
+  #hasDialogOnTop() {
+    const host = this.#host.nativeElement;
+    return [...host.ownerDocument.querySelectorAll('dialog[open]')].some((dialog) => !dialog.contains(host));
   }
 
   rememberTreeFocus(node: FileTreeNode) {
@@ -1372,6 +1381,20 @@ export default class FileTreeComponent {
     this.#getPath(node, node.parentPath || ROOTPATH, node.loadMoreOffset ?? null);
   }
 
+  // Folders can be created on the local filesystem, and on a backend destination being browsed
+  canCreateFolder = computed(() => {
+    if (!this.enableCreateFolder() || this.searchMode()) return false;
+    const mode = this.customRemoteMode();
+    return mode === null || (mode === 'backend' && this.destinationType() === 'Backend' && !!this.destinationUrl());
+  });
+
+  // A backend destination is browsed from its own root, so a folder can be created without picking one first
+  canCreateFolderInCurrentPath = computed(() =>
+    this.customRemoteMode() === 'backend'
+      ? !this.currentPath() || this.isCurrentPathFolder()
+      : this.isCurrentPathFolder()
+  );
+
   openCreateFolderDialog() {
     this.createFolderPath.set(null);
     this.createFolderDialogOpen.set(true);
@@ -1386,47 +1409,94 @@ export default class FileTreeComponent {
     return parentPath + folderName;
   });
 
-  closeCreateFolderDialog(save: boolean) {
-    if (save && this.createFolderPath()?.length && this.isCurrentPathFolder()) {
-      const path = this.createFolderPath()?.trim();
-      if (path) {
-        const currentPath = this.currentPath();
-        const fullPath = this.#appendDirSep(this.createFolderFullPath());
+  // A backend destination is browsed relative to its URL, so show the path that the URL already has
+  createFolderDisplayPath = computed(() => {
+    const fullPath = this.createFolderFullPath();
+    const basePath = this.customRemoteMode() === 'backend' ? this.createFolderBasePath() : null;
+    if (!basePath) return fullPath;
+    return basePath.replace(/\/+$/, '') + '/' + fullPath.replace(/^\/+/, '');
+  });
 
-        defer(() =>
-          this.#dupServer.postApiV1RemoteoperationCreate({
-            body: {
+  closeCreateFolderDialog(save: boolean) {
+    const path = save && this.canCreateFolderInCurrentPath() ? this.createFolderPath()?.trim() : null;
+    if (!path) {
+      this.createFolderDialogOpen.set(false);
+      return false;
+    }
+
+    const isBackend = this.customRemoteMode() === 'backend';
+    const currentPath = this.currentPath();
+    const fullPath = this.#appendDirSep(this.createFolderFullPath());
+
+    defer(() =>
+      this.#dupServer.postApiV1RemoteoperationCreate({
+        body: isBackend
+          ? {
+              path: appendPathToUrl(this.destinationUrl() ?? '', fullPath),
+              backupId: this.backupId() || null,
+              connectionStringId: this.connectionStringId() ?? null,
+            }
+          : {
               path: 'file://' + fullPath,
             },
-          })
-        ).subscribe({
-          next: () => {
-            this.currentPath.set(fullPath);
-            this.#getPath(null, currentPath);
-            setTimeout(() => {
-              this.#findActiveNodeAndScrollTo();
-            }, 500);
-            this.createFolderDialogOpen.set(false);
-          },
-          error: (err) => {
-            const m = err?.message?.match(/user-information\s*:\s*(.*?)(?:\s*,|$)/i);
-            const message = m ? m[1] : err?.message || $localize`An error occurred while trying to create the folder.`;
+      })
+    ).subscribe({
+      next: () => {
+        if (isBackend) {
+          this.#showCreatedBackendFolder(currentPath || ROOTPATH, fullPath);
+        } else {
+          this.currentPath.set(fullPath);
+          this.#getPath(null, currentPath);
+        }
+        setTimeout(() => {
+          this.#findActiveNodeAndScrollTo();
+        }, 500);
+        this.createFolderDialogOpen.set(false);
+      },
+      error: (err) => {
+        const m = err?.message?.match(/user-information\s*:\s*(.*?)(?:\s*,|$)/i);
+        const message = m ? m[1] : err?.message || $localize`An error occurred while trying to create the folder.`;
 
-            this.#dialog.open(ConfirmDialogComponent, {
-              data: {
-                title: $localize`Cannot create folder`,
-                message: message,
-                confirmText: $localize`OK`,
-                cancelText: undefined,
-              },
-            });
+        this.#dialog.open(ConfirmDialogComponent, {
+          data: {
+            title: $localize`Cannot create folder`,
+            message: message,
+            confirmText: $localize`OK`,
+            cancelText: undefined,
           },
         });
-      }
-    } else {
-      this.createFolderDialogOpen.set(false);
-    }
+      },
+    });
     return false;
+  }
+
+  // Selects the new folder. It is added directly, as a listing is paged and some backends
+  // do not list a folder until it has content.
+  #showCreatedBackendFolder(parentPath: string, fullPath: string) {
+    const parentNode = this.treeNodes().find((x) => x.id === parentPath) ?? null;
+    const name = fullPath.slice(parentPath.length).replace(/\/+$/, '');
+
+    if (!name.includes('/')) {
+      this.treeNodes.update((nodes) =>
+        nodes.some((x) => x.id === fullPath)
+          ? nodes
+          : [
+              ...nodes,
+              {
+                text: name,
+                id: fullPath,
+                cls: 'folder',
+                leaf: parentNode !== null,
+                resolvedpath: fullPath,
+                hidden: false,
+                parentPath,
+              } as any as TreeNode,
+            ]
+      );
+    }
+
+    this.currentPath.set(fullPath);
+    this.#getPath(parentNode as FileTreeNode | null, parentPath);
   }
 
   #findActiveNodeAndScrollTo() {

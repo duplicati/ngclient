@@ -4,16 +4,17 @@ import { LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DateTimePreference } from '../services/date-time-preference';
+import { LOCALSTORAGE } from '../services/localstorage.token';
 import { UiDatePipe } from './ui-date.pipe';
 
 describe('UiDatePipe', () => {
   const timestamp = '2026-07-09T23:06:05Z';
-  const storageKey = 'v1:duplicati:date-time-format';
+  const storageKey = 'v1:duplicati:dateTimeFormat';
 
   beforeEach(() => {
     localStorage.removeItem(storageKey);
     registerLocaleData(localeFr);
-    TestBed.configureTestingModule({ providers: [UiDatePipe, { provide: LOCALE_ID, useValue: 'fr' }] });
+    TestBed.configureTestingModule({ providers: [UiDatePipe, LOCALSTORAGE, { provide: LOCALE_ID, useValue: 'fr' }] });
   });
   afterEach(() => localStorage.removeItem(storageKey));
 
@@ -35,5 +36,16 @@ describe('UiDatePipe', () => {
     TestBed.inject(DateTimePreference).set('iso');
     expect(pipe.transform(timestamp, 'medium', '+0200')).toBe('2026-07-10 01:06:05');
     expect(pipe.transform(null, 'medium', 'UTC')).toBeNull();
+  });
+
+  it('follows a change of the preference for a value it has shown before', () => {
+    const pipe = TestBed.inject(UiDatePipe);
+    const preference = TestBed.inject(DateTimePreference);
+    preference.set('iso');
+    expect(pipe.transform(timestamp, 'mediumDate', 'UTC')).toBe('2026-07-09');
+    preference.set('language');
+    expect(pipe.transform(timestamp, 'mediumDate', 'UTC')).toBe(
+      new DatePipe('fr').transform(timestamp, 'mediumDate', 'UTC')
+    );
   });
 });

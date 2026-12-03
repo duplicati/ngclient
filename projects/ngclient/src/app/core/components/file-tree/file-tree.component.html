@@ -233,12 +233,12 @@
       </sh-toggle>
     }
 
-    @if (enableCreateFolder() && customRemoteMode() === null && !searchMode()) {
+    @if (canCreateFolder()) {
       <button
         shButton
         type="button"
         (click)="openCreateFolderDialog()"
-        [disabled]="!isCurrentPathFolder()"
+        [disabled]="!canCreateFolderInCurrentPath()"
         class="small create-folder"
         i18n>
         Create folder
@@ -271,7 +271,7 @@
       <div class="wrap-box">
         <p i18n>Will be created as:</p>
         <div class="box">
-          <pre>{{ createFolderFullPath() }}</pre>
+          <pre>{{ createFolderDisplayPath() }}</pre>
         </div>
       </div>
 

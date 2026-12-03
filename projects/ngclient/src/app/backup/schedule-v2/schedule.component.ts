@@ -110,8 +110,8 @@ export default class ScheduleComponent {
   scheduleTypeField = form(linkedSignal<string>(() => this.scheduleType()));
   scheduleOptions = SCHEDULE_DEFAULT_OPTIONS;
 
-  useIsoDates = computed(() => this.#dateTimePreference.format() === 'iso');
   #dateTimePreference = inject(DateTimePreference);
+  useIsoDates = computed(() => this.#dateTimePreference.format() === 'iso');
 
   scheduleSummary = computed(() => {
     if (!this.scheduleForm.autoRun().value()) {

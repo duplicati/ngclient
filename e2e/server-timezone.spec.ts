@@ -78,10 +78,9 @@ test.describe('saving time zones', () => {
     const select = timezoneSelect(page);
     await select.locator('sh-form-field').click();
     await select.locator('input').fill('Europe/Copenhagen');
-    const options = page.getByRole('listbox').getByRole('option');
-    await expect(options).toHaveCount(1);
+    await expect(page.getByRole('option')).toHaveCount(1);
     expect(serverApi.settingsRequests).toHaveLength(0);
-    await options.getByText('(UTC+01:00) Central European Time', { exact: true }).click();
+    await page.getByRole('option', { name: '(UTC+01:00) Central European Time', exact: true }).click();
     await expect.poll(() => serverApi.settingsRequests.length).toBe(1);
     expect(serverApi.settingsRequests[0].request().postDataJSON()).toEqual({ 'server-timezone': 'Europe/Copenhagen' });
     await serverApi.settingsRequests[0].fulfill({ status: 200, json: {} });

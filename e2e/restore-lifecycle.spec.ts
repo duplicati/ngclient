@@ -329,25 +329,33 @@ test('lists a file’s versions and preserves the selection when choosing an old
   await expect(folder.getByRole('button', { name: /^Versions for/ })).toHaveCount(0);
 
   const newOnly = page.getByRole('button', { name: 'Versions for /archive/new?*.txt', exact: true });
+  await expect(newOnly).not.toContainText('Versions');
   await newOnly.click();
-  let rows = tree.locator('.file-versions li');
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('heading', { name: 'Versions of new?*.txt', exact: true })).toBeVisible();
+  const rows = dialog.locator('tbody tr');
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toContainText('18 Bytes');
-  await newOnly.click();
+  await expect(tree.locator('.file-versions')).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
 
   const keep = tree.getByRole('treeitem', { name: 'unselected.txt', exact: true });
   await keep.click();
   const report = tree.getByRole('treeitem', { name: 'report.txt', exact: true });
   await report.getByRole('button', { name: /^Versions for/ }).press('Enter');
   await expect(report).toHaveAttribute('aria-checked', 'false');
-  rows = tree.locator('.file-versions li');
   await expect(rows).toHaveCount(3);
   await expect(rows.nth(0)).toContainText('40 Bytes');
+  await expect(rows.nth(0)).toContainText('Modified');
   await expect(rows.nth(1)).toContainText('25 Bytes');
+  await expect(rows.nth(1)).toContainText('Modified');
   await expect(rows.nth(2)).toContainText('10 Bytes');
-  await expect(rows.nth(0).getByRole('button')).toHaveAttribute('aria-current', 'true');
+  await expect(rows.nth(2)).toContainText('Oldest version');
+  await expect(rows.nth(0)).toHaveAttribute('aria-current', 'true');
   await expect(rows.nth(1).getByRole('button')).toHaveAccessibleName(/^1:/);
   await rows.nth(1).getByRole('button').click();
+  await expect(dialog).toHaveCount(0);
 
   await expect(report).toHaveAttribute('aria-checked', 'true');
   await expect(keep).toHaveAttribute('aria-checked', 'true');
@@ -362,4 +370,66 @@ test('lists a file’s versions and preserves the selection when choosing an old
     paths: [source + 'unselected.txt', source + 'report.txt'],
   });
   await restores[0].fulfill({ json: { ID: taskId } });
+});
+
+test('marks file versions from the content hashes when the server reports them', async ({ page, serverApi }) => {
+  const source = '/archive/';
+  const bodies: unknown[] = [];
+  await page.route('**/api/v2/backup/list-versions', (route) => {
+    const body = route.request().postDataJSON();
+    bodies.push(body);
+    const item = (Version: number, Time: string, Hash: string, MetadataHash: string) => ({
+      Version,
+      Time,
+      Path: body.Paths[0],
+      Size: 40,
+      IsDirectory: false,
+      IsSymlink: false,
+      LastModified: Time,
+      Hash,
+      MetadataHash,
+    });
+    return route.fulfill({
+      json: {
+        Success: true,
+        Error: null,
+        StatusCode: null,
+        // Every version has the same size, and the server lists the oldest first
+        Data: [item(2, oldest, 'a', 'm1'), item(1, older, 'b', 'm1'), item(0, newest, 'b', 'm2')],
+        PageInfo: { Page: 0, PageSize: 1000, Total: 3, Pages: 1 },
+      },
+    });
+  });
+  await openRestore(page, serverApi.loginRequests, '/', source, ['v2:backup:list-versions'], true);
+  const tree = page.getByRole('tree', { name: 'Files and folders', exact: true });
+  const maximize = page.getByRole('button', { name: 'Maximize file tree', exact: true });
+  await maximize.click();
+  await tree
+    .getByRole('treeitem', { name: 'report.txt', exact: true })
+    .getByRole('button', { name: /^Versions for/ })
+    .click();
+
+  const dialog = page.getByRole('dialog');
+  const rows = dialog.locator('tbody tr');
+  await expect(rows).toHaveCount(3);
+
+  // Escape closes the dialog on top, and only the next one restores the maximized tree
+  const restore = page.getByRole('button', { name: 'Restore file tree size', exact: true });
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(restore).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(maximize).toHaveAttribute('aria-pressed', 'false');
+
+  await tree
+    .getByRole('treeitem', { name: 'report.txt', exact: true })
+    .getByRole('button', { name: /^Versions for/ })
+    .click();
+  await expect(rows).toHaveCount(3);
+  await expect(dialog.getByRole('columnheader', { name: 'Last modified', exact: true })).toBeVisible();
+  await expect(rows.nth(0)).toContainText('Metadata only');
+  await expect(rows.nth(1)).toContainText('Modified');
+  await expect(rows.nth(2)).toContainText('Oldest version');
+  await expect(dialog).not.toContainText('comparing the file size');
+  expect(bodies.at(-1)).toEqual({ BackupId: '42', Paths: [source + 'report.txt'], PageSize: 1000, Page: 0 });
 });
