@@ -66,6 +66,8 @@ describe('restore search request and results', () => {
         {
           provide: SysinfoState,
           useValue: {
+            hasFileVersions: () => false,
+            hasV2ListVersions: () => false,
             hasV2ListOperations: () => true,
             filterGroups: () => [],
             systemInfo: signal({

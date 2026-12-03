@@ -13,6 +13,17 @@ describe('SysinfoState server capabilities', () => {
 
   it.each([
     [undefined, false],
+    [['v2:backup:list-versions'], false],
+    [['v1:backup:file-versions'], true],
+  ])('requires the dedicated file versions capability: %j', (extensions, expected) => {
+    const state = setup();
+    expect(state.hasFileVersions()).toBe(false);
+    state.systemInfo.set({ APIExtensions: extensions } as SystemInfoDto);
+    expect(state.hasFileVersions()).toBe(expected);
+  });
+
+  it.each([
+    [undefined, false],
     [[], false],
     [['v1:ipc:controller'], false],
     [['v1:ipc:controller', 'v2:mcp:server'], true],
