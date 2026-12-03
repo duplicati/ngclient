@@ -868,8 +868,13 @@ export default class FileTreeComponent {
     const input = this.#inputRef();
 
     if (input) {
-      input.value = this.currentPath();
-      input.dispatchEvent(new Event('input'));
+      const path = this.currentPath();
+      // The listeners run here and read signals of their own, such as those of a field bound with [formField].
+      // Tracking them would run this again when the field changes, and put the path back over what was typed.
+      untracked(() => {
+        input.value = path;
+        input.dispatchEvent(new Event('input'));
+      });
     }
   });
 
