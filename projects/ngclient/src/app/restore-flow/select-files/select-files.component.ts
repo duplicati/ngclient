@@ -14,21 +14,28 @@ import {
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ShipButton } from '@ship-ui/core/ship-button';
-import { ShipDialogService } from '@ship-ui/core/ship-dialog';
+import { ShipChip } from '@ship-ui/core/ship-chip';
+import { ShipDialog, ShipDialogService } from '@ship-ui/core/ship-dialog';
 import { ShipFormField } from '@ship-ui/core/ship-form-field';
 import { ShipIcon } from '@ship-ui/core/ship-icon';
 import { ShipProgressBar } from '@ship-ui/core/ship-progress-bar';
 import { ShipSelect } from '@ship-ui/core/ship-select';
-import { defer, finalize, Subject, Subscription, take, takeUntil } from 'rxjs';
+import { ShipTooltip } from '@ship-ui/core/ship-tooltip';
+import { defer, EMPTY, expand, finalize, map, Observable, Subject, Subscription, take, takeUntil, toArray } from 'rxjs';
 import { NullableTextControl } from '../../backup/general/nullable-text-control';
 import FileTreeComponent, { BackupSettings } from '../../core/components/file-tree/file-tree.component';
 import { ConfirmDialogComponent } from '../../core/components/confirm-dialog/confirm-dialog.component';
-import { DuplicatiServer, SearchEntriesItemDto, TreeNodeDto } from '../../core/openapi';
+import { DuplicatiServer, ListFileVersionsItemDto, SearchEntriesItemDto, TreeNodeDto } from '../../core/openapi';
 import { BytesPipe } from '../../core/pipes/byte.pipe';
 import { ServerStateService } from '../../core/services/server-state.service';
 import { SysinfoState } from '../../core/states/sysinfo.state';
 import { RestoreFlowState } from '../restore-flow.state';
-import { fileVersionsFromResponse, type FileVersion } from './file-versions';
+import {
+  fileVersionsFromList,
+  fileVersionsFromResponse,
+  fileVersionsHaveHashes,
+  type FileVersion,
+} from './file-versions';
 
 const fb = new FormBuilder();
 
@@ -50,10 +57,13 @@ export const createRestoreSelectFilesForm = () => {
     BytesPipe,
     FileTreeComponent,
     ShipButton,
+    ShipChip,
+    ShipDialog,
     ShipFormField,
     ShipIcon,
     ShipSelect,
     ShipProgressBar,
+    ShipTooltip,
   ],
   templateUrl: './select-files.component.html',
   styleUrl: './select-files.component.scss',
@@ -109,6 +119,22 @@ export default class SelectFilesComponent {
   fileVersions = signal<FileVersion[]>([]);
   fileVersionsLoading = signal(false);
   fileVersionsError = signal(false);
+  fileVersionsDialogOpen = computed(() => this.fileVersionsPath() !== null);
+  fileVersionsDialogOptions = { maxWidth: '900px', width: '100%' };
+  fileVersionsChangedOnly = signal(false);
+  fileVersionsModifiedCount = computed(() => this.fileVersions().filter((x) => x.Change === 'modified').length);
+  // Without hashes from the server, a change is only detected from the file size
+  fileVersionsBySize = computed(() => !fileVersionsHaveHashes(this.fileVersions()));
+  fileVersionsHaveLastModified = computed(() => this.fileVersions().some((x) => !!x.LastModified));
+  visibleFileVersions = computed(() =>
+    this.fileVersionsChangedOnly()
+      ? this.fileVersions().filter((x) => x.Change !== 'unchanged' || this.isCurrentFileVersion(x))
+      : this.fileVersions()
+  );
+  fileVersionsName = computed(() => {
+    const path = this.fileVersionsPath() ?? '';
+    return path.split(/[\\/]/).filter(Boolean).pop() ?? path;
+  });
   #fileVersionsRequest?: Subscription;
   #destroyFileVersions = inject(DestroyRef).onDestroy(() => this.#fileVersionsRequest?.unsubscribe());
 
@@ -515,38 +541,71 @@ export default class SelectFilesComponent {
       });
   }
 
+  fileVersionsTooltip = $localize`Show versions`;
+  fileVersionsMetadataTooltip = $localize`The contents are the same, but details such as the timestamps or permissions changed`;
+
   fileVersionsLabel(path: string) {
     return $localize`Versions for ${path}:filePath:`;
   }
 
-  toggleFileVersions(path: string) {
+  fileVersionSelectLabel(version: FileVersion) {
+    return `${version.Version}: ${this.#datePipe.transform(version.Time, 'medium')}`;
+  }
+
+  openFileVersions(path: string) {
     const id = this.backupId();
     if (!id || this.isSync()) return;
-    const alreadyOpen = this.fileVersionsPath() === path;
     this.closeFileVersions();
-    if (alreadyOpen) return;
 
     this.fileVersionsPath.set(path);
     this.fileVersionsLoading.set(true);
-    this.#fileVersionsRequest = defer(() =>
-      this.#dupServer.getApiV1BackupByIdFiles({
-        path: { id: String(id) },
-        query: {
-          'all-versions': true,
-          'prefix-only': false,
-          'folder-contents': false,
-          filter: '@' + path,
-        },
-      })
-    )
-      .pipe(
+    const caseSensitive = this.#caseSensitivePaths();
+    const versions$ = this.#sysinfo.hasV2ListVersions()
+      ? this.#listFileVersions(String(id), path).pipe(map((items) => fileVersionsFromList(items, path, caseSensitive)))
+      : defer(() =>
+          this.#dupServer.getApiV1BackupByIdFiles({
+            path: { id: String(id) },
+            query: {
+              'all-versions': true,
+              'prefix-only': false,
+              'folder-contents': false,
+              filter: '@' + path,
+            },
+          })
+        ).pipe(
+          take(1),
+          map((response) => fileVersionsFromResponse(response, path, caseSensitive))
+        );
+
+    this.#fileVersionsRequest = versions$.pipe(finalize(() => this.fileVersionsLoading.set(false))).subscribe({
+      next: (versions) => this.fileVersions.set(versions),
+      error: () => this.fileVersionsError.set(true),
+    });
+  }
+
+  // Reports the content hashes on a server that has them, and the last modified time of each version
+  #listFileVersions(backupId: string, path: string): Observable<ListFileVersionsItemDto[]> {
+    const pageSize = 1000;
+    const fetchPage = (page: number) =>
+      defer(() =>
+        this.#dupServer.postApiV2BackupListVersions({
+          body: { BackupId: backupId, Paths: [path], PageSize: pageSize, Page: page },
+        })
+      ).pipe(
         take(1),
-        finalize(() => this.fileVersionsLoading.set(false))
-      )
-      .subscribe({
-        next: (response) => this.fileVersions.set(fileVersionsFromResponse(response, path, this.#caseSensitivePaths())),
-        error: () => this.fileVersionsError.set(true),
-      });
+        map((response) => {
+          if (!response.Success) throw new Error(response.Error ?? 'Failed to list the file versions');
+          return { page, items: response.Data ?? [] };
+        })
+      );
+
+    return fetchPage(0).pipe(
+      // A full page may have more versions after it
+      expand(({ page, items }) => (items.length < pageSize ? EMPTY : fetchPage(page + 1))),
+      map(({ items }) => items),
+      toArray(),
+      map((pages) => pages.flat())
+    );
   }
 
   closeFileVersions() {
@@ -554,6 +613,7 @@ export default class SelectFilesComponent {
     this.fileVersionsPath.set(null);
     this.fileVersions.set([]);
     this.fileVersionsError.set(false);
+    this.fileVersionsChangedOnly.set(false);
   }
 
   #caseSensitivePaths() {

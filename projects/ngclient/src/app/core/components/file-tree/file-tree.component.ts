@@ -195,6 +195,7 @@ export default class FileTreeComponent {
 
   _showHiddenNodes = signal(false);
   showHiddenField = form(this._showHiddenNodes);
+  #host = inject<ElementRef<HTMLElement>>(ElementRef);
   maximized = signal(false);
   maximizeLabels = {
     maximize: $localize`Maximize file tree`,
@@ -1123,10 +1124,16 @@ export default class FileTreeComponent {
 
   // Escape restores the maximized tree; swallow the event so an enclosing dialog does not close as well.
   onDocumentEscape(event: Event) {
-    if (!this.maximized() || this.createFolderDialogOpen()) return;
+    if (!this.maximized() || this.createFolderDialogOpen() || this.#hasDialogOnTop()) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     this.maximized.set(false);
+  }
+
+  // A dialog opened from the tree, such as one from a row action, is shown above it and takes the Escape
+  #hasDialogOnTop() {
+    const host = this.#host.nativeElement;
+    return [...host.ownerDocument.querySelectorAll('dialog[open]')].some((dialog) => !dialog.contains(host));
   }
 
   rememberTreeFocus(node: FileTreeNode) {
