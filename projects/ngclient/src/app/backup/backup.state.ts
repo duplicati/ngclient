@@ -313,8 +313,10 @@ export class BackupState {
           isDraft: this.isDraft(),
           targets: this.targetUrls().map((target) => ({ ...target })),
         };
+        const { backupId, isDraft } = context;
+        const createsBackup = backupId === 'new' || !backupId || isDraft;
         this.#saveContext = context;
-        if (context.isDraft) backup.Backup.Metadata = this.backupMetadata() ? { ...this.backupMetadata() } : null;
+        if (isDraft) backup.Backup.Metadata = this.backupMetadata() ? { ...this.backupMetadata() } : null;
 
         return this.#saveConnectionStringIfNeeded(context.targets).pipe(
           switchMap((csIds) => {
@@ -329,7 +331,8 @@ export class BackupState {
               ...(target.interval !== undefined ? { Interval: target.interval } : {}),
               ...(target.options !== undefined ? { Options: target.options } : {}),
             }));
-            if (additional.length) backup.Backup.AdditionalTargetURLs = additional;
+            // An omitted list preserves existing secondary destinations on the server.
+            if (additional.length || !createsBackup) backup.Backup.AdditionalTargetURLs = additional;
 
             // Retain IDs for retry if saving the backup fails, without applying an old
             // destination's result to a replacement or a different editor.
@@ -345,12 +348,12 @@ export class BackupState {
             }
 
             return defer(() =>
-              context.backupId === 'new' || !context.backupId || context.isDraft
+              createsBackup
                 ? this.#dupServer.postApiV1Backups({
                     body: backup,
                     ...(backup.Backup.DBPath ? { query: { existingdb: true } } : {}),
                   })
-                : this.#dupServer.putApiV1BackupById({ path: { id: context.backupId }, body: backup })
+                : this.#dupServer.putApiV1BackupById({ path: { id: backupId }, body: backup })
             );
           }),
           catchError((error) => (this.#isCurrentSave(context) ? throwError(() => error) : EMPTY)),

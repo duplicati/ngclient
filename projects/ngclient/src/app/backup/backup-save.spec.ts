@@ -240,6 +240,33 @@ describe('backup save lifecycle', () => {
     expect(create.mock.calls[1][0].body.Backup.ConnectionStringID).toBe(8);
     expect(status()).toBe('success');
   });
+  it('sends an empty additional destinations list after removing the last one from an existing backup', () => {
+    state.backupId.set('42');
+    state.addTargetUrl('file:///secondary', null, 'secondary');
+    update.mockReturnValue(of({}));
+
+    state.submit(true);
+    expect(update.mock.calls[0][0].body.Backup.AdditionalTargetURLs).toEqual([
+      { TargetUrl: 'file:///secondary', UrlKey: 'secondary' },
+    ]);
+
+    state.removeTargetUrl(1);
+    state.submit(true);
+    expect(update.mock.calls[1][0].body.Backup.AdditionalTargetURLs).toEqual([]);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it.each([false, true])('creates a backup without secondary destinations (draft: %s)', (draft) => {
+    if (draft) {
+      state.backupId.set('draft');
+      state.isDraft.set(true);
+    }
+    state.submit(true);
+    expect(create.mock.calls[0][0].body.Backup.TargetURL).toBe('file:///backup');
+    expect(create.mock.calls[0][0].body.Backup.AdditionalTargetURLs).toBeUndefined();
+    expect(update).not.toHaveBeenCalled();
+  });
+
   it('keeps draft metadata and additional destinations in the submitted snapshot', () => {
     state.backupId.set('draft' as 'string');
     state.isDraft.set(true);
