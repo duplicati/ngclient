@@ -226,6 +226,7 @@ export default class SettingsComponent {
   hideConsoleConnectionStatus = this.#serverSettingsService.isConsoleConnectionStatusHidden;
   consoleStatusVisibilityField = form(linkedSignal(() => !this.hideConsoleConnectionStatus()));
   isControllerIpcEnabled = this.#serverSettingsService.isControllerIpcEnabled;
+  controllerIpcField = form(linkedSignal(() => this.isControllerIpcEnabled()));
   fileTreeFoldersFirst = this.#fileTreeState.foldersFirst;
   fileTreeCaseSensitiveSort = this.#fileTreeState.caseSensitiveSort;
   fileTreeSortingForm = form(
