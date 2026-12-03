@@ -5392,6 +5392,14 @@
           "LastModified": {
             "type": "string",
             "format": "date-time"
+          },
+          "Hash": {
+            "type": "string",
+            "nullable": true
+          },
+          "MetadataHash": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false

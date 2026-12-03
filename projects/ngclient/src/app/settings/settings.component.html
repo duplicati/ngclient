@@ -43,34 +43,40 @@
         </div>
 
         <div class="right multiple">
-          <sh-toggle
-            class="primary raised"
-            [checked]="!consoleControlDisabled()"
-            (checkedChange)="toggleConsoleControl($event)">
+          <sh-toggle class="primary raised">
+            <input
+              id="disable-console-control"
+              type="checkbox"
+              [formField]="consoleControlField"
+              (keydown.space)="$event.stopPropagation()"
+              (change)="toggleConsoleControl(consoleControlField().value())" />
             @if (consoleControlDisabled()) {
-              <label i18n>
+              <label for="disable-console-control" i18n>
                 Remote control disabled
                 <sh-icon suffix [shTooltip]="remoteControlTooltip()">info</sh-icon>
               </label>
             } @else {
-              <label i18n>
+              <label for="disable-console-control" i18n>
                 Remote control enabled
                 <sh-icon suffix [shTooltip]="remoteControlTooltip()">info</sh-icon>
               </label>
             }
           </sh-toggle>
 
-          <sh-toggle
-            class="primary raised"
-            [checked]="!hideConsoleConnectionStatus()"
-            (checkedChange)="saveHideConsoleConnectionStatus($event)">
+          <sh-toggle class="primary raised">
+            <input
+              id="hide-console-connection-status"
+              type="checkbox"
+              [formField]="consoleStatusVisibilityField"
+              (keydown.space)="$event.stopPropagation()"
+              (change)="saveHideConsoleConnectionStatus(consoleStatusVisibilityField().value())" />
             @if (hideConsoleConnectionStatus()) {
-              <label i18n>
+              <label for="hide-console-connection-status" i18n>
                 Console connection status is hidden
                 <sh-icon suffix [shTooltip]="connectionStatusIndicatorTooltip()">info</sh-icon>
               </label>
             } @else {
-              <label i18n>
+              <label for="hide-console-connection-status" i18n>
                 Console connection status is visible
                 <sh-icon suffix [shTooltip]="connectionStatusIndicatorTooltip()">info</sh-icon>
               </label>
@@ -86,14 +92,17 @@
         </div>
 
         <div class="right">
-          <sh-toggle
-            class="primary raised"
-            [checked]="!hideConsoleConnectionStatus()"
-            (checkedChange)="saveHideConsoleConnectionStatus($event)">
+          <sh-toggle class="primary raised">
+            <input
+              id="hide-console-connection-status"
+              type="checkbox"
+              [formField]="consoleStatusVisibilityField"
+              (keydown.space)="$event.stopPropagation()"
+              (change)="saveHideConsoleConnectionStatus(consoleStatusVisibilityField().value())" />
             @if (hideConsoleConnectionStatus()) {
-              <label i18n>Console connection status is hidden</label>
+              <label for="hide-console-connection-status" i18n>Console connection status is hidden</label>
             } @else {
-              <label i18n>Console connection status is visible</label>
+              <label for="hide-console-connection-status" i18n>Console connection status is visible</label>
             }
           </sh-toggle>
         </div>
@@ -246,7 +255,7 @@
         label="label"
         [isClearable]="false"
         (selectedOptionsChange)="updateIdleLogout($event)">
-        <input type="text" [ngModel]="idleLogoutCtrl()" [ngModelOptions]="{ standalone: true }" />
+        <input type="text" appNullableText [formField]="idleLogoutField" />
       </sh-select>
     </div>
   </section>
@@ -344,8 +353,14 @@
     </div>
 
     <div class="right remote-access-form">
-      <sh-toggle class="primary raised" [checked]="allowRemoteAccess()" (checkedChange)="updateRemoteAccess($event)">
-        <label i18n>Allow remote access</label>
+      <sh-toggle class="primary raised">
+        <input
+          id="allow-remote-access"
+          type="checkbox"
+          [formField]="allowRemoteAccessField"
+          (keydown.space)="$event.stopPropagation()"
+          (change)="updateRemoteAccess(allowRemoteAccess())" />
+        <label for="allow-remote-access" i18n>Allow remote access</label>
       </sh-toggle>
 
       @if (allowRemoteAccess()) {
@@ -399,14 +414,17 @@
     </div>
 
     <div class="right">
-      <sh-toggle
-        class="primary raised"
-        [checked]="disableTrayIconLogin()"
-        (checkedChange)="saveDisableTrayIconLogin($event)">
+      <sh-toggle class="primary raised">
+        <input
+          type="checkbox"
+          id="disable-tray-icon-login"
+          [formField]="disableTrayIconLoginField"
+          (keydown.space)="$event.stopPropagation()"
+          (change)="saveDisableTrayIconLogin(disableTrayIconLogin())" />
         @if (disableTrayIconLogin()) {
-          <label i18n>Tray icon automatic log-in is disabled</label>
+          <label for="disable-tray-icon-login" i18n>Tray icon automatic log-in is disabled</label>
         } @else {
-          <label i18n>Tray icon automatic log-in is enabled</label>
+          <label for="disable-tray-icon-login" i18n>Tray icon automatic log-in is enabled</label>
         }
       </sh-toggle>
     </div>
@@ -606,17 +624,19 @@
 
     <div class="right">
       <div class="info-holder">
-        <sh-toggle
-          class="primary raised"
-          [checked]="reducedReporting().active"
-          [disabled]="updatingReducedReporting() || !reducedReporting().canDisable"
-          (checkedChange)="toggleReducedReporting($event)">
+        <sh-toggle class="primary raised">
+          <input
+            id="reduced-reporting"
+            type="checkbox"
+            [formField]="reducedReportingField"
+            (keydown.space)="$event.stopPropagation()"
+            (change)="toggleReducedReporting(reducedReportingField().value())" />
           @if (reducedReporting().console) {
-            <label i18n>Reduced reporting enforced by the console</label>
+            <label for="reduced-reporting" i18n>Reduced reporting enforced by the console</label>
           } @else if (reducedReporting().active) {
-            <label i18n>Reduced reporting enabled</label>
+            <label for="reduced-reporting" i18n>Reduced reporting enabled</label>
           } @else {
-            <label i18n>Reduced reporting disabled</label>
+            <label for="reduced-reporting" i18n>Reduced reporting disabled</label>
           }
         </sh-toggle>
         <sh-icon suffix [shTooltip]="reducedReportingTooltip()">info</sh-icon>
@@ -676,29 +696,34 @@
       <div class="right multiple">
         @if (hasIpcController()) {
           <p>Backup process isolation</p>
-          <sh-toggle
-            class="primary raised"
-            [checked]="isControllerIpcEnabled()"
-            (checkedChange)="saveControllerIpcState($event)">
+          <sh-toggle class="primary raised">
+            <input
+              id="use-out-of-process-controller"
+              type="checkbox"
+              [formField]="controllerIpcField"
+              (keydown.space)="$event.stopPropagation()"
+              (change)="saveControllerIpcState(controllerIpcField().value())" />
             @if (isControllerIpcEnabled()) {
-              <label i18n>Operations run in an isolated process</label>
+              <label for="use-out-of-process-controller" i18n>Operations run in an isolated process</label>
             } @else {
-              <label i18n>Operations run inside the server process</label>
+              <label for="use-out-of-process-controller" i18n>Operations run inside the server process</label>
             }
           </sh-toggle>
         }
 
         @if (hasFileWatcher()) {
           <p i18n>File system watcher</p>
-          <sh-toggle
-            class="primary raised"
-            [checked]="!isFileWatcherDisabled()"
-            [disabled]="updatingFileWatcherState()"
-            (checkedChange)="saveFileWatcherState($event)">
+          <sh-toggle class="primary raised">
+            <input
+              id="file-watcher"
+              type="checkbox"
+              [formField]="fileWatcherField"
+              (keydown.space)="$event.stopPropagation()"
+              (change)="saveFileWatcherState(fileWatcherField().value())" />
             @if (isFileWatcherDisabled()) {
-              <label i18n>The file watcher is disabled for all backups</label>
+              <label for="file-watcher" i18n>The file watcher is disabled for all backups</label>
             } @else {
-              <label i18n>Backups can track changed files with the file watcher</label>
+              <label for="file-watcher" i18n>Backups can track changed files with the file watcher</label>
             }
           </sh-toggle>
         }

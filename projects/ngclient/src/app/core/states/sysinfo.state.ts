@@ -106,6 +106,8 @@ export class SysinfoState {
     return apiExtensions.includes('v2:backup:list-filesets') && apiExtensions.includes('v2:backup:list-folder');
   });
 
+  hasV2ListVersions = computed(() => (this.systemInfo()?.APIExtensions ?? []).includes('v2:backup:list-versions'));
+
   hasV2DeleteVersions = computed(() => {
     const apiExtensions = this.systemInfo()?.APIExtensions ?? [];
     return apiExtensions.includes('v2:backup:delete-versions');

@@ -208,22 +208,30 @@ export default class SettingsComponent {
   }
 
   allowRemoteAccess = signal(false); // if true then send 'any' if false then send 'loopback'
+  allowRemoteAccessField = form(this.allowRemoteAccess);
   allowedHostnamesForm = form(signal({ hostnames: '' }));
   loadedAllowedHostnames = signal<string>('');
   updatingRemoteAccess = signal(false);
   updatingAllowedHosts = signal(false);
   updatingConsoleControl = signal(false);
   consoleControlDisabled = signal(false);
+  consoleControlField = form(linkedSignal(() => !this.consoleControlDisabled()));
 
   updatingReducedReporting = signal(false);
   reducedReporting = this.#serverSettingsService.reducedReporting;
+  reducedReportingField = form(
+    linkedSignal(() => this.reducedReporting().active),
+    (field) => disabled(field, () => this.updatingReducedReporting() || !this.reducedReporting().canDisable)
+  );
   reducedReportingTooltip = computed(() =>
     this.reducedReporting().console
       ? $localize`Reduced reporting is enforced by the console for this machine and cannot be switched off here.`
       : $localize`When switched on, every report leaving this machine carries log message ids, counters and dates only: no message text, file names or error messages. Bug reports cannot be created while it is on.`
   );
   hideConsoleConnectionStatus = this.#serverSettingsService.isConsoleConnectionStatusHidden;
+  consoleStatusVisibilityField = form(linkedSignal(() => !this.hideConsoleConnectionStatus()));
   isControllerIpcEnabled = this.#serverSettingsService.isControllerIpcEnabled;
+  controllerIpcField = form(linkedSignal(() => this.isControllerIpcEnabled()));
   fileTreeFoldersFirst = this.#fileTreeState.foldersFirst;
   fileTreeCaseSensitiveSort = this.#fileTreeState.caseSensitiveSort;
   fileTreeSortingForm = form(
@@ -280,6 +288,7 @@ export default class SettingsComponent {
 
   updatingDisableTrayIconLogin = signal(false);
   disableTrayIconLogin = signal(false);
+  disableTrayIconLoginField = form(this.disableTrayIconLogin);
 
   saveDisableTrayIconLogin($event: boolean) {
     const newValue = $event;
@@ -315,6 +324,10 @@ export default class SettingsComponent {
 
   isFileWatcherDisabled = this.#serverSettingsService.isFileWatcherDisabled;
   updatingFileWatcherState = signal(false);
+  fileWatcherField = form(
+    linkedSignal(() => !this.isFileWatcherDisabled()),
+    (field) => disabled(field, () => this.updatingFileWatcherState())
+  );
 
   saveFileWatcherState($event: boolean) {
     this.updatingFileWatcherState.set(true);
@@ -445,7 +458,7 @@ export default class SettingsComponent {
 
   #idleLogout = inject(IdleLogoutState);
   idleLogoutMinutes = this.#idleLogout.idleLogoutMinutes;
-  idleLogoutCtrl = computed(() => String(this.idleLogoutMinutes()));
+  idleLogoutField = form(linkedSignal(() => String(this.idleLogoutMinutes())));
   idleLogoutOptions = computed(() => toIdleLogoutOptions(this.idleLogoutMinutes()));
 
   updateIdleLogout(selected: unknown[]) {

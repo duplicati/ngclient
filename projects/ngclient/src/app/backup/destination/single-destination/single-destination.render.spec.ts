@@ -39,6 +39,14 @@ describe('SingleDestinationComponent rendered editing', () => {
           provide: DestinationConfigState,
           useValue: {
             allModules: signal([
+              {
+                Key: 'webdav',
+                Options: [
+                  { Name: 'use-ssl', Type: 'Boolean' },
+                  { Name: 'auth-username', Type: 'String' },
+                  { Name: 'auth-password', Type: 'Password' },
+                ],
+              },
               { Key: 'duplicati', Options: [{ Name: 'duplicati-backup-id', Type: 'String' }] },
               {
                 Key: 'ssh',
@@ -63,6 +71,25 @@ describe('SingleDestinationComponent rendered editing', () => {
     await settle();
     return changed;
   }
+
+  it('turns a pasted Nextcloud WebDAV address into an editable destination', async () => {
+    await setup('nextcloud://?use-ssl=true');
+    const server = fixture.nativeElement.querySelector('input[id^="destination-custom-0-"]') as HTMLInputElement;
+    const paste = new Event('paste', { bubbles: true, cancelable: true });
+    Object.defineProperty(paste, 'clipboardData', {
+      value: { getData: () => 'https://cloud.example.com/remote.php/dav/files/jane/Daily%20backups' },
+    });
+    server.dispatchEvent(paste);
+    await settle();
+
+    const component = fixture.componentInstance;
+    expect(paste.defaultPrevented).toBe(true);
+    expect(component.targetUrl()).toBe(
+      'webdav://cloud.example.com/remote.php/dav/files/jane/Daily%20backups?use-ssl=true&auth-username=jane'
+    );
+    expect(component.destinationForm().custom['path']).toBe('Daily backups');
+    expect(component.destinationForm().dynamic['auth-username']).toBe('jane');
+  });
 
   it('keeps the URL unchanged after size and timespan controls initialize', async () => {
     const changed = await setup();

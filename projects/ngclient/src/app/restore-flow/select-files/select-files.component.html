@@ -198,7 +198,6 @@
           [searchResults]="searchResults()"
           [searchParentMetadata]="searchParentMetadata()"
           [fileRowAction]="canShowFileVersions() ? fileVersionsAction : undefined"
-          [fileRowDetails]="canShowFileVersions() ? fileVersionsDetails : undefined"
           (hasExtendedData)="extendedDataType.set($event)">
           <label for="path" i18n>Path</label>
           <input type="text" id="path" appNullableText [formField]="selectedFilesField" />
@@ -211,45 +210,14 @@
     <button
       shButton
       type="button"
-      class="small"
-      [attr.aria-expanded]="fileVersionsPath() === path"
+      class="icon small file-versions-action"
+      aria-haspopup="dialog"
       [attr.aria-label]="fileVersionsLabel(path)"
-      (click)="$event.stopPropagation(); toggleFileVersions(path)"
-      (keydown)="$event.stopPropagation()"
-      i18n>
-      Versions
+      [shTooltip]="fileVersionsTooltip"
+      (click)="$event.stopPropagation(); openFileVersions(path)"
+      (keydown)="$event.key !== 'Escape' && $event.stopPropagation()">
+      <sh-icon>clock-counter-clockwise</sh-icon>
     </button>
-  </ng-template>
-
-  <ng-template #fileVersionsDetails let-path>
-    @if (fileVersionsPath() === path) {
-      <div class="file-versions">
-        @if (fileVersionsLoading()) {
-          <p role="status" i18n>Loading file versions…</p>
-        } @else if (fileVersionsError()) {
-          <p role="alert" i18n>Could not select or load the file version. Close the list and try again.</p>
-        } @else if (fileVersions().length === 0) {
-          <p role="status" i18n>No versions found for this file.</p>
-        } @else {
-          <ul>
-            @for (version of fileVersions(); track version.Version) {
-              <li>
-                <button
-                  shButton
-                  type="button"
-                  class="small"
-                  [class.current-version]="isCurrentFileVersion(version)"
-                  [attr.aria-current]="isCurrentFileVersion(version) ? 'true' : null"
-                  (click)="selectFileVersion(version)">
-                  {{ version.Version }}: {{ version.Time | date: 'medium' }}
-                  <span>{{ version.Size | bytes: true : true }}</span>
-                </button>
-              </li>
-            }
-          </ul>
-        }
-      </div>
-    }
   </ng-template>
 
   <div class="form-actions">
@@ -264,3 +232,116 @@
     </button>
   </div>
 </form>
+
+@if (fileVersionsDialogOpen()) {
+  <sh-dialog [isOpen]="true" [options]="fileVersionsDialogOptions" (isOpenChange)="!$event && closeFileVersions()">
+    <header header>
+      <h2 i18n>Versions of {{ fileVersionsName() }}</h2>
+      <p class="file-versions-path">{{ fileVersionsPath() }}</p>
+    </header>
+
+    <div content class="file-versions">
+      @if (fileVersionsLoading()) {
+        <p role="status" i18n>Loading file versions…</p>
+      } @else if (fileVersionsError()) {
+        <p role="alert" i18n>Could not select or load the file version. Close the dialog and try again.</p>
+      } @else if (fileVersions().length === 0) {
+        <p role="status" i18n>No versions found for this file.</p>
+      } @else {
+        @let total = fileVersions().length;
+        @let modified = fileVersionsModifiedCount();
+        <div class="file-versions-summary">
+          <span>
+            <ng-container i18n>{total, plural, =1 {1 version} other {{{ total }} versions}}</ng-container>
+            ·
+            <ng-container i18n>{modified, plural, =1 {1 modified} other {{{ modified }} modified}}</ng-container>
+          </span>
+          <label>
+            <input
+              type="checkbox"
+              [checked]="fileVersionsChangedOnly()"
+              (change)="fileVersionsChangedOnly.set($any($event.target).checked)" />
+            <span i18n>Only show changes</span>
+          </label>
+        </div>
+
+        <div class="file-versions-grid">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col" class="number" i18n>Version</th>
+                <th scope="col" i18n>Backup time</th>
+                @if (fileVersionsHaveLastModified()) {
+                  <th scope="col" i18n>Last modified</th>
+                }
+                <th scope="col" class="number" i18n>Size</th>
+                <th scope="col" i18n>Change</th>
+                <th scope="col"><span class="visually-hidden" i18n>Action</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (version of visibleFileVersions(); track version.Version) {
+                @let current = isCurrentFileVersion(version);
+                <tr
+                  [class.current-version]="current"
+                  [class.modified]="version.Change === 'modified'"
+                  [attr.aria-current]="current ? 'true' : null"
+                  (click)="selectFileVersion(version)">
+                  <td class="number">{{ version.Version }}</td>
+                  <td>{{ version.Time | date: 'medium' }}</td>
+                  @if (fileVersionsHaveLastModified()) {
+                    <td>{{ version.LastModified | date: 'medium' }}</td>
+                  }
+                  <td class="number">{{ version.Size | bytes: true : true }}</td>
+                  <td>
+                    @switch (version.Change) {
+                      @case ('modified') {
+                        <sh-chip class="simple warn small" i18n>Modified</sh-chip>
+                      }
+                      @case ('metadata') {
+                        <sh-chip class="simple small" [shTooltip]="fileVersionsMetadataTooltip" i18n>
+                          Metadata only
+                        </sh-chip>
+                      }
+                      @case ('oldest') {
+                        <span class="muted" i18n>Oldest version</span>
+                      }
+                      @default {
+                        <span class="muted" i18n>Unchanged</span>
+                      }
+                    }
+                  </td>
+                  <td class="action">
+                    <button
+                      shButton
+                      type="button"
+                      class="small"
+                      [class.outlined]="!current"
+                      [attr.aria-label]="fileVersionSelectLabel(version)">
+                      @if (current) {
+                        <sh-icon>check</sh-icon>
+                        <ng-container i18n>Selected</ng-container>
+                      } @else {
+                        <ng-container i18n>Select</ng-container>
+                      }
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (fileVersionsBySize()) {
+          <p class="file-versions-note" i18n>
+            Changes are detected by comparing the file size with the previous version, so an edit that keeps the size is
+            shown as unchanged.
+          </p>
+        }
+      }
+    </div>
+
+    <footer footer>
+      <button shButton type="button" (click)="closeFileVersions()" i18n>Close</button>
+    </footer>
+  </sh-dialog>
+}
