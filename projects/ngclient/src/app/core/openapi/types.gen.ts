@@ -341,7 +341,13 @@ export type GetTaskStateDto = {
     FailedDestinations?: Array<string> | null;
 };
 
+export type CommandLineArgumentRange = {
+    Minimum?: string | null;
+    Maximum?: string | null;
+};
+
 export type ICommandLineArgument = {
+    ValueRange?: CommandLineArgumentRange | null;
     Aliases?: Array<string> | null;
     LongDescription?: string | null;
     Name?: string | null;
@@ -1178,6 +1184,7 @@ export type GetBackupResultDtoWritable = {
 };
 
 export type ICommandLineArgumentWritable = {
+    ValueRange?: CommandLineArgumentRange | null;
     Aliases?: Array<string> | null;
     LongDescription?: string | null;
     Name?: string | null;

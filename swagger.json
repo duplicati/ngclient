@@ -4900,9 +4900,21 @@
         },
         "additionalProperties": false
       },
+      "CommandLineArgumentRange": {
+        "type": "object",
+        "properties": {
+          "Minimum": { "type": "string", "nullable": true },
+          "Maximum": { "type": "string", "nullable": true }
+        },
+        "additionalProperties": false
+      },
       "ICommandLineArgument": {
         "type": "object",
         "properties": {
+          "ValueRange": {
+            "allOf": [{ "$ref": "#/components/schemas/CommandLineArgumentRange" }],
+            "nullable": true
+          },
           "Aliases": {
             "type": "array",
             "items": {

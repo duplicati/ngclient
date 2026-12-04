@@ -88,6 +88,7 @@ export type FormView = {
   longDescription?: string;
   deprecatedDescription?: string;
   options?: ICommandLineArgument['ValidValues'];
+  valueRange?: ICommandLineArgument['ValueRange'];
   loadOptions?: (injector: Injector) => Signal<WebModuleOption[] | undefined>;
   defaultValue?: ICommandLineArgument['DefaultValue'];
   doubleSlash?: DoubleSlashConfig;
