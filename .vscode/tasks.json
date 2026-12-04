@@ -5,11 +5,7 @@
       "label": "bun: start",
       "type": "shell",
       "command": "bun",
-      "args": [
-        "run",
-        "ng",
-        "serve"
-      ],
+      "args": ["run", "ng", "serve"],
       "dependsOn": "bun: watch:font",
       "options": {
         "env": {
@@ -30,10 +26,7 @@
       "label": "bun: watch:font",
       "type": "shell",
       "command": "bun",
-      "args": [
-        "run",
-        "watch:font"
-      ],
+      "args": ["run", "watch:font"],
       "isBackground": true,
       "problemMatcher": {
         "base": "$tsc",
@@ -48,10 +41,7 @@
       "label": "bun: test:ci",
       "type": "shell",
       "command": "bun",
-      "args": [
-        "run",
-        "test:ci"
-      ],
+      "args": ["run", "test:ci"],
       "group": {
         "kind": "test",
         "isDefault": true
@@ -62,10 +52,7 @@
       "label": "bun: test (watch)",
       "type": "shell",
       "command": "bun",
-      "args": [
-        "run",
-        "test"
-      ],
+      "args": ["run", "test"],
       "problemMatcher": []
     }
   ]

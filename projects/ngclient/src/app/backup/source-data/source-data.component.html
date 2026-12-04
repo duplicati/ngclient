@@ -142,7 +142,6 @@
                     <span class="source-path-texts">
                       @let displayParts = displayPathParts(path);
                       <!-- Keep the path text on one line for white-space: pre-wrap. -->
-                      <!-- prettier-ignore -->
                       <span class="source-path-text" [title]="path">@if (displayParts) {<strong class="source-path-shortcut">{{ displayParts.name }}</strong>}{{ displayParts?.rest ?? path }}</span>
                       @if (directPathChecks().get(path)?.status === 'unverified') {
                         <span class="source-path-warning" role="status" i18n>

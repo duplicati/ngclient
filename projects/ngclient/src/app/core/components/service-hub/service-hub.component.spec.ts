@@ -160,7 +160,9 @@ describe('ServiceHub dismiss all', () => {
       ],
     });
     // Keep the real template. Only child component rendering is stubbed.
-    TestBed.overrideComponent(ServiceHubComponent, { set: { imports: [ShipTooltip], schemas: [CUSTOM_ELEMENTS_SCHEMA] } });
+    TestBed.overrideComponent(ServiceHubComponent, {
+      set: { imports: [ShipTooltip], schemas: [CUSTOM_ELEMENTS_SCHEMA] },
+    });
     fixture = TestBed.createComponent(ServiceHubComponent);
     if (panel === 'alerts') fixture.componentInstance.isAlertsOpen.set(true);
     else fixture.componentInstance.isNotificationsOpen.set(true);

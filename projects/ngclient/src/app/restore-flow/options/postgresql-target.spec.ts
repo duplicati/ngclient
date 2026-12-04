@@ -42,10 +42,14 @@ describe('PostgreSQL restore target', () => {
     expect(buildPostgresqlRestorePath(URL, { ...WHOLE, allowMixedVersions: true })).toEqual({
       path: `@${URL}&postgresql-restore-allow-mixed-versions=true`,
     });
-    expect(buildPostgresqlRestorePath(URL, { tablesOnly: true, createTables: false, allowMixedVersions: true })).toEqual({
+    expect(
+      buildPostgresqlRestorePath(URL, { tablesOnly: true, createTables: false, allowMixedVersions: true })
+    ).toEqual({
       path: `@${URL}&postgresql-restore-mode=tables`,
     });
-    expect(buildPostgresqlRestorePath(URL, { tablesOnly: true, createTables: true, allowMixedVersions: false })).toEqual({
+    expect(
+      buildPostgresqlRestorePath(URL, { tablesOnly: true, createTables: true, allowMixedVersions: false })
+    ).toEqual({
       path: `@${URL}&postgresql-restore-mode=tables&postgresql-restore-create-tables=true`,
     });
     // Creating tables only applies when rows are loaded into tables that exist

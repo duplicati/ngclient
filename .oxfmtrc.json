@@ -1,7 +1,5 @@
 {
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
-  "tabWidth": 2,
-  "useTabs": false,
   "singleQuote": true,
   "semi": true,
   "bracketSpacing": true,
@@ -23,7 +21,6 @@
     "/projects/ngclient/src/locale",
     "/projects/ngclient/src/assets",
     "/bun.lock",
-    "/projects/ngclient/docker-compose.yml",
     "/projects/ngclient/src/app/backup/source-data/source-data.component.html"
   ]
 }
