@@ -106,6 +106,11 @@ export class SysinfoState {
     return apiExtensions.includes('v2:backup:list-filesets') && apiExtensions.includes('v2:backup:list-folder');
   });
 
+  /** The server can make a secondary destination of a saved backup the primary one */
+  hasMakePrimaryDestination = computed(() =>
+    (this.systemInfo()?.APIExtensions ?? []).includes('v1:backup:make-primary')
+  );
+
   hasV2ListVersions = computed(() => (this.systemInfo()?.APIExtensions ?? []).includes('v2:backup:list-versions'));
 
   hasV2DeleteVersions = computed(() => {

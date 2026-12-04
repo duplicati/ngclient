@@ -17,7 +17,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { ShipAlert } from '@ship-ui/core/ship-alert';
 import { ShipButton } from '@ship-ui/core/ship-button';
 import { ShipCard } from '@ship-ui/core/ship-card';
-import { ShipDialog } from '@ship-ui/core/ship-dialog';
+import { ShipDialog, ShipDialogService } from '@ship-ui/core/ship-dialog';
 import { ShipFormField } from '@ship-ui/core/ship-form-field';
 import { ShipIcon } from '@ship-ui/core/ship-icon';
 import { ShipMenu } from '@ship-ui/core/ship-menu';
@@ -26,6 +26,7 @@ import { ShipSelect } from '@ship-ui/core/ship-select';
 import { ShipToggle } from '@ship-ui/core/ship-toggle';
 import { ShipToggleCard } from '@ship-ui/core/ship-toggle-card';
 import { defer, firstValueFrom } from 'rxjs';
+import { ConfirmDialogComponent } from '../../core/components/confirm-dialog/confirm-dialog.component';
 import { DuplicatiServer, IDynamicModule } from '../../core/openapi';
 import { ConnectionStringsState } from '../../core/states/connection-strings.state';
 import { DestinationTypeOption } from '../../core/states/destinationconfig.state';
@@ -110,6 +111,7 @@ export default class DestinationComponent {
   #route = inject(ActivatedRoute);
   #backupState = inject(BackupState);
   #connectionStringsState = inject(ConnectionStringsState);
+  #dialog = inject(ShipDialogService);
   injector = inject(Injector);
 
   testUrlComponents = viewChildren<TestUrl>('testUrl');
@@ -356,6 +358,47 @@ export default class DestinationComponent {
   removeDestination(index: number) {
     this.testStates.update((states) => states.filter((_, stateIndex) => stateIndex !== index));
     this.#backupState.removeTargetUrl(index);
+  }
+
+  canMakePrimary(index: number) {
+    return this.#backupState.canMakePrimary(index);
+  }
+
+  /**
+   * Makes a secondary destination the primary one. A saved backup has a local database that describes the
+   * primary destination, and synchronization removes files the primary does not have, so the user confirms
+   * first. The server then makes the swap, as only it has the credentials of both destinations.
+   */
+  makePrimary(index: number) {
+    if (!this.canMakePrimary(index)) return;
+    if (this.isNew()) {
+      this.#backupState.makePrimary(index);
+      this.#swapTestStates(index);
+      return;
+    }
+
+    this.#dialog.open(ConfirmDialogComponent, {
+      maxWidth: '550px',
+      width: '100%',
+      data: {
+        title: $localize`Make this the primary destination?`,
+        message: $localize`Backups will be written to this destination, and the current primary destination becomes a secondary destination that is synchronized from it. Only do this when this destination is fully synchronized: the local database must match the files in it, and files that exist only in the current primary destination are deleted at the next synchronization. The change is saved right away.`,
+        confirmText: $localize`Make primary`,
+        cancelText: $localize`Cancel`,
+      },
+      closed: (confirmed) => {
+        if (confirmed) this.#backupState.makePrimaryOnServer(index).subscribe(() => this.#swapTestStates(index));
+      },
+    });
+  }
+
+  #swapTestStates(index: number) {
+    this.testStates.update((states) => {
+      const swapped = [...states];
+      swapped[0] = states[index] ?? null;
+      swapped[index] = states[0] ?? null;
+      return swapped;
+    });
   }
 
   updateTargetUrl(index: number, url: string | null) {
