@@ -105,6 +105,12 @@ body :is(sh-checkbox, sh-toggle, sh-radio):has(input:focus-visible) {
   box-shadow: 0 0 0 3px var(--base-1);
 }
 
+// Ship form fields draw the focus ring on their visible wrapper, so the bare input inside must not add a second one.
+body :is(sh-form-field, sh-form-field-popover) .input-wrap :is(input, textarea):focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
 @media (forced-colors: active) {
   body :is(a[href], button, input, textarea, select, summary, [tabindex]):focus-visible,
   body :is(sh-checkbox, sh-toggle, sh-radio):has(input:focus-visible) {
