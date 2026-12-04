@@ -96,6 +96,8 @@ export class SysinfoState {
     }, [] as FormView[]);
   });
 
+  hasPauseSchedule = computed(() => (this.systemInfo()?.APIExtensions ?? []).includes('v1:server:pause-schedule'));
+
   hasWebSocket = computed(() => {
     const apiExtensions = this.systemInfo()?.APIExtensions ?? [];
     return apiExtensions.includes('v1:websocket');

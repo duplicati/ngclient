@@ -69,6 +69,13 @@ describe('ServerSettingsService', () => {
     expect(getSettings).toHaveBeenCalledTimes(1);
   });
 
+  it.each(['Mon-Fri 08:00-18:00;Sat,Sun 22:00-06:00', ''])('writes pause-schedule as %j', (schedule) => {
+    const { service, patchSettings, patchResponses } = setup();
+    subscriptions.push(service.setPauseSchedule(schedule).subscribe());
+    expect(patchSettings).toHaveBeenCalledExactlyOnceWith({ body: { 'pause-schedule': schedule } });
+    patchResponses[0].complete();
+  });
+
   it('prefers websocket settings over a late initial HTTP response and follows later updates', () => {
     const { service, getResponses, websocket } = setup();
     websocket.serverSettings.set({ 'update-channel': 'beta' });

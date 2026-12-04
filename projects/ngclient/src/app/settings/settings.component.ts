@@ -39,7 +39,7 @@ import { getMcpServerDisableWarning } from './mcp-tokens/mcp-token-settings';
 import { McpTokensComponent } from './mcp-tokens/mcp-tokens.component';
 import { RemoteControlComponent } from './remote-control/remote-control.component';
 import { RemoteControlState } from './remote-control/remote-control.state';
-import { ServerSettingsService } from './server-settings.service';
+import { PAUSE_SCHEDULE_KEY, ServerSettingsService } from './server-settings.service';
 import { SslCertificateComponent } from './ssl-certificate/ssl-certificate.component';
 import {
   SERVER_TIMEZONE_KEY,
@@ -566,6 +566,31 @@ export default class SettingsComponent {
 
     this.timeType.set(option.value);
     this.scheduleStartupDelay();
+  }
+
+  hasPauseSchedule = this.#sysinfo.hasPauseSchedule;
+  savedPauseSchedule = computed(() => this.#serverSettingsService.serverSettings()?.[PAUSE_SCHEDULE_KEY] ?? '');
+  pauseScheduleSaving = signal(false);
+  pauseScheduleError = signal<string | null>(null);
+  pauseScheduleField = form(linkedSignal(this.savedPauseSchedule), (path) => {
+    disabled(path, () => this.pauseScheduleSaving());
+  });
+
+  savePauseSchedule() {
+    const schedule = this.pauseScheduleField().value();
+    if (!this.hasPauseSchedule() || this.pauseScheduleSaving() || schedule === this.savedPauseSchedule()) return;
+
+    this.pauseScheduleError.set(null);
+    this.pauseScheduleSaving.set(true);
+    this.#serverSettingsService
+      .setPauseSchedule(schedule)
+      .pipe(finalize(() => this.pauseScheduleSaving.set(false)))
+      .subscribe({
+        error: (error: { message?: string }) => {
+          this.pauseScheduleField().value.set(schedule);
+          this.pauseScheduleError.set(error.message || $localize`The pause schedule could not be saved.`);
+        },
+      });
   }
 
   #setStartupDelayTimeoutId?: ReturnType<typeof setTimeout>;
