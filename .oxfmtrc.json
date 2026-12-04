@@ -1,0 +1,29 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "tabWidth": 2,
+  "useTabs": false,
+  "singleQuote": true,
+  "semi": true,
+  "bracketSpacing": true,
+  "arrowParens": "always",
+  "trailingComma": "es5",
+  "bracketSameLine": true,
+  "printWidth": 120,
+  "htmlWhitespaceSensitivity": "ignore",
+  "sortPackageJson": false,
+  "associations": [
+    {
+      "files": ["*.html"],
+      "language": "angular-html"
+    }
+  ],
+  "ignorePatterns": [
+    "/swagger.json",
+    "/projects/ngclient/src/app/core/openapi",
+    "/projects/ngclient/src/locale",
+    "/projects/ngclient/src/assets",
+    "/bun.lock",
+    "/projects/ngclient/docker-compose.yml",
+    "/projects/ngclient/src/app/backup/source-data/source-data.component.html"
+  ]
+}
