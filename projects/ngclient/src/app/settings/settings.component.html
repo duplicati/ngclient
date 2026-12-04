@@ -634,6 +634,46 @@
     </div>
   </section>
 
+  @if (hasPauseSchedule()) {
+    <section>
+      <div class="left">
+        <h3 i18n>Server pause schedule</h3>
+        <p id="pause-schedule-help" i18n>
+          Times use the server time zone. Separate time windows with semicolons. Leave the schedule empty to remove it.
+        </p>
+      </div>
+
+      <form class="right" (submit)="$event.preventDefault(); savePauseSchedule()">
+        <sh-form-field>
+          <label for="pause-schedule" i18n>Pause schedule</label>
+          <input
+            id="pause-schedule"
+            type="text"
+            [formField]="pauseScheduleField"
+            aria-describedby="pause-schedule-help pause-schedule-example"
+            [attr.aria-invalid]="pauseScheduleError() ? 'true' : null"
+            [attr.aria-errormessage]="pauseScheduleError() ? 'pause-schedule-error' : null"
+            (input)="pauseScheduleError.set(null)" />
+        </sh-form-field>
+        <p id="pause-schedule-example" i18n>
+          Example:
+          <code>Mon-Fri 08:00-18:00;Sat,Sun 10:00-12:00</code>
+        </p>
+        @if (pauseScheduleError(); as error) {
+          <p id="pause-schedule-error" role="alert">{{ error }}</p>
+        }
+        <button
+          shButton
+          type="submit"
+          class="raised primary"
+          [disabled]="pauseScheduleSaving() || pauseScheduleField().value() === savedPauseSchedule()"
+          i18n>
+          Save pause schedule
+        </button>
+      </form>
+    </section>
+  }
+
   <section>
     <div class="left">
       <h3 i18n>Reduced reporting</h3>
