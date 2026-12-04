@@ -67,7 +67,12 @@ describe('RemoteControlState', () => {
     const state = setup(false);
     const pausedUntil = new Date(Date.now() + 60 * 60 * 1000);
 
-    remoteControlState.set({ CanEnable: true, IsEnabled: true, IsConnected: false, PausedUntil: pausedUntil.toISOString() });
+    remoteControlState.set({
+      CanEnable: true,
+      IsEnabled: true,
+      IsConnected: false,
+      PausedUntil: pausedUntil.toISOString(),
+    });
     TestBed.tick();
 
     expect(state.state()).toBe('connecting');

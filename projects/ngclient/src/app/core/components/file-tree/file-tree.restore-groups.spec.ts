@@ -89,7 +89,10 @@ describe('restore file groups', () => {
 
   it('keeps real folder roots separate and preserves their existing selection', () => {
     const { tree } = setup(['/saved/', ...paths]);
-    tree.toggleSelectedNode(new Event('click'), tree.treeStructure().find((node) => node.id === '/saved/')!);
+    tree.toggleSelectedNode(
+      new Event('click'),
+      tree.treeStructure().find((node) => node.id === '/saved/')!
+    );
     const group = tree.treeStructure().find((node) => node.id === 'restore-file-group:/source/')!;
     expect(group).toBeDefined();
     tree.toggleSelectedNode(new Event('click'), group);
