@@ -180,3 +180,46 @@ test('status stops the running task and removes waiting tasks only when the queu
   await expect(card).not.toContainText('more tasks are waiting to run');
   await expect(view.stop).toBeEnabled();
 });
+
+for (const supported of [true, false]) {
+  test.describe(supported ? 'with waiting task removal' : 'without waiting task removal', () => {
+    test.use({ extraApiExtensions: supported ? ['v1:task:remove-waiting'] : [] });
+
+    test('only offers individual queue removal on a supported server', async ({
+      authenticatedPage: page,
+      serverApi: api,
+    }) => {
+      const view = await prepare(page);
+      const running = { ID: 73, Status: 'Running' };
+      const first = { ID: 74, Status: 'Waiting' };
+      const second = { ID: 75, Status: 'Waiting' };
+      api.sendServerStatus({ ActiveTask: { Item1: 73, Item2: null } });
+      api.sendTaskQueue([running, first, second]);
+      await view.ready();
+
+      const queue = page.locator('app-status .queue-card');
+      await expect(queue.locator('.queue-item')).toHaveCount(3);
+      const removeFirst = queue.getByRole('button', { name: 'Remove Task 74 from the queue' });
+      const removeSecond = queue.getByRole('button', { name: 'Remove Task 75 from the queue' });
+      await expect(queue.getByRole('button', { name: 'Remove Task 73 from the queue' })).toHaveCount(0);
+      if (!supported) {
+        await expect(queue.getByRole('button', { name: /Remove/ })).toHaveCount(0);
+        return;
+      }
+
+      await expect(removeSecond).toBeEnabled();
+      await removeFirst.click();
+      await expect.poll(() => view.stops.length).toBe(1);
+      await expect(removeFirst).toBeDisabled();
+      await expect(removeSecond).toBeEnabled();
+      expect(view.stops[0].request().method()).toBe('POST');
+      expect(new URL(view.stops[0].request().url()).pathname).toBe('/api/v1/task/74/stop');
+
+      api.sendTaskQueue([running, second]);
+      await view.stops[0].fulfill({ json: {} });
+      await expect(removeFirst).toHaveCount(0);
+      await expect(removeSecond).toBeEnabled();
+      await expect(view.stop).toBeEnabled();
+    });
+  });
+}

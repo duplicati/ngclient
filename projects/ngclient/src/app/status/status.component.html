@@ -193,6 +193,18 @@
             @if (item.Operation) {
               <span class="tag" [class]="operationClass(item)">{{ operationLabel(item) }}</span>
             }
+            @if (canRemoveWaitingTasks() && item.Status === 'Waiting' && item.TaskID) {
+              <button
+                shButton
+                type="button"
+                class="small outlined"
+                [attr.aria-label]="removeWaitingTaskLabel(item)"
+                [disabled]="waitingTaskRemovalPending(item.TaskID) || stopAllPending()"
+                (click)="removeWaitingTask(item.TaskID)"
+                i18n>
+                Remove
+              </button>
+            }
           </li>
         } @empty {
           <li class="empty" i18n>The queue is empty</li>
