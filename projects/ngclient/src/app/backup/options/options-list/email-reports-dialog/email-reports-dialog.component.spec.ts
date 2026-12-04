@@ -54,7 +54,7 @@ describe('EmailReportsDialogComponent', () => {
         { Name: '--send-mail-level', Value: 'Warning,Error' },
       ],
     });
-    expect(component.to()).toBe('me@example.com');
+    expect(component.emailForm.to().value()).toBe('me@example.com');
     expect(component.levels()).toEqual(['Warning', 'Error']);
 
     component.toggleLevel('Success', true);
@@ -102,9 +102,9 @@ describe('EmailReportsDialogComponent', () => {
       expect(component.templateOptions()).toEqual(['default', 'email', 'html', 'slack', 'summary']);
       expect(component.showTemplate()).toBe(false);
 
-      component.format.set('Template');
+      component.formatField().value.set('Template');
       expect(component.showTemplate()).toBe(true);
-      expect(component.template()).toBe('default');
+      expect(component.templateField().value()).toBe('default');
     });
 
     it('is not offered by a server without the option', () => {
@@ -120,10 +120,10 @@ describe('EmailReportsDialogComponent', () => {
           { Name: 'send-mail-result-template', Value: 'summary' },
         ],
       });
-      expect(component.template()).toBe('summary');
+      expect(component.templateField().value()).toBe('summary');
       expect(component.result().template).toBe('summary');
 
-      component.template.set('default');
+      component.templateField().value.set('default');
       expect(component.result().template).toBe('');
     });
 
@@ -136,10 +136,10 @@ describe('EmailReportsDialogComponent', () => {
         ],
       });
       expect(component.showTemplate()).toBe(true);
-      expect(component.template()).toBe('summary');
+      expect(component.templateField().value()).toBe('summary');
       expect(component.result().template).toBe('');
 
-      component.template.set('email');
+      component.templateField().value.set('email');
       expect(component.result().template).toBe('email');
     });
   });
@@ -165,7 +165,7 @@ describe('EmailReportsDialogComponent', () => {
       inheritsGlobalOptions: true,
       backupId: '12',
     });
-    component.username.set('me');
+    component.emailForm.username().value.set('me');
     component.sendTestEmail();
 
     const request = http.expectOne(TEST_EMAIL_URL);
@@ -250,7 +250,7 @@ describe('EmailReportsDialogComponent', () => {
   it('notices when no mail server is set, here or globally', () => {
     const own = setup({ options: [{ Name: 'send-mail-to', Value: 'me@example.com' }] }).component;
     expect(own.hasNoServer()).toBe(true);
-    own.url.set('smtps://mail.example.com');
+    own.emailForm.url().value.set('smtps://mail.example.com');
     expect(own.hasNoServer()).toBe(false);
     TestBed.inject(HttpTestingController).verify();
     TestBed.resetTestingModule();
@@ -268,7 +268,7 @@ describe('EmailReportsDialogComponent', () => {
     const username = document.createElement('input');
     document.body.appendChild(username);
     component.applyPreset(SMTP_PRESETS[0], username);
-    expect(component.url()).toBe(SMTP_PRESETS[0].url);
+    expect(component.emailForm.url().value()).toBe(SMTP_PRESETS[0].url);
     expect(component.smtpPreset()).toBe(SMTP_PRESETS[0]);
     expect(document.activeElement).toBe(username);
     username.remove();
