@@ -1,42 +1,72 @@
 {
-  // For more information, visit: https://go.microsoft.com/fwlink/?LinkId=733558
   "version": "2.0.0",
   "tasks": [
     {
-      "type": "npm",
-      "script": "start",
+      "label": "bun: start",
+      "type": "shell",
+      "command": "bun",
+      "args": [
+        "run",
+        "ng",
+        "serve"
+      ],
+      "dependsOn": "bun: watch:font",
+      "options": {
+        "env": {
+          "NO_COLOR": "1"
+        }
+      },
       "isBackground": true,
       "problemMatcher": {
-        "owner": "typescript",
-        "pattern": "$tsc",
+        "base": "$tsc",
         "background": {
           "activeOnStart": true,
-          "beginsPattern": {
-            "regexp": "(.*?)"
-          },
-          "endsPattern": {
-            "regexp": "bundle generation complete"
-          }
+          "beginsPattern": "^\\$ ng serve\\b",
+          "endsPattern": "^\\s*(?:➜\\s+)?Local:\\s+http://localhost:4200(?:/|\\s|$)"
         }
       }
     },
     {
-      "type": "npm",
-      "script": "test",
+      "label": "bun: watch:font",
+      "type": "shell",
+      "command": "bun",
+      "args": [
+        "run",
+        "watch:font"
+      ],
       "isBackground": true,
       "problemMatcher": {
-        "owner": "typescript",
-        "pattern": "$tsc",
+        "base": "$tsc",
         "background": {
           "activeOnStart": true,
-          "beginsPattern": {
-            "regexp": "(.*?)"
-          },
-          "endsPattern": {
-            "regexp": "bundle generation complete"
-          }
+          "beginsPattern": "^\\$ ship-fg\\b",
+          "endsPattern": "^Watching for file changes\\b"
         }
       }
+    },
+    {
+      "label": "bun: test:ci",
+      "type": "shell",
+      "command": "bun",
+      "args": [
+        "run",
+        "test:ci"
+      ],
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "bun: test (watch)",
+      "type": "shell",
+      "command": "bun",
+      "args": [
+        "run",
+        "test"
+      ],
+      "problemMatcher": []
     }
   ]
 }
