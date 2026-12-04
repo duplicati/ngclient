@@ -2970,6 +2970,24 @@ export type PostApiV1BackupByIdCopytotempResponses = {
 
 export type PostApiV1BackupByIdCopytotempResponse = PostApiV1BackupByIdCopytotempResponses[keyof PostApiV1BackupByIdCopytotempResponses];
 
+export type PostApiV1BackupByIdMakePrimaryData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        destination?: string;
+    };
+    url: '/api/v1/backup/{id}/make-primary';
+};
+
+export type PostApiV1BackupByIdMakePrimaryResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
 export type PostApiV1BackupByIdRestoreTaskConfigData = {
     body?: never;
     path: {

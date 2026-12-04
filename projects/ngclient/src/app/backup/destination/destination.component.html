@@ -41,6 +41,12 @@
                       <sh-icon>copy</sh-icon>
                       Copy URL to clipboard
                     </button>
+                    @if (canMakePrimary($index)) {
+                      <button shButton type="button" class="small" (click)="makePrimary($index)" i18n>
+                        <sh-icon>swap</sh-icon>
+                        Make primary
+                      </button>
+                    }
                     <button shButton type="button" class="small" (click)="removeDestination($index)" i18n>
                       <sh-icon>trash</sh-icon>
                       Remove
