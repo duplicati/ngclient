@@ -14,7 +14,7 @@ describe('RestoreFlowState restore request submission', () => {
     TestBed.resetTestingModule();
     vi.restoreAllMocks();
   });
-  function setup(hasOptions = true) {
+  function setup(hasOptions = true, supportsSkipping = true) {
     const response = new Subject<{ ID: number }>();
     const restore = vi.fn((_request: unknown) => response);
     const navigate = vi.fn();
@@ -28,7 +28,11 @@ describe('RestoreFlowState restore request submission', () => {
         { provide: DuplicatiServer, useValue: { postApiV1BackupByIdRestore: restore } },
         {
           provide: SysinfoState,
-          useValue: { hasRestoreOptions: signal(hasOptions), hasRegisterRestoredItems: signal(false) },
+          useValue: {
+            hasRestoreOptions: signal(hasOptions),
+            hasRegisterRestoredItems: signal(false),
+            systemInfo: signal({ Options: supportsSkipping ? [{ Name: 'skip-existing-files' }] : [] }),
+          },
         },
         { provide: ServerSettingsService, useValue: { serverSettings: signal({}) } },
       ],
@@ -88,6 +92,30 @@ describe('RestoreFlowState restore request submission', () => {
     expect(state.isSubmitting()).toBe(false);
     expect(navigate).toHaveBeenCalledExactlyOnceWith(['./123', 'progress'], { relativeTo: route });
   });
+  it('keeps existing files and sends the skip option alongside advanced options', () => {
+    const { state, restore } = setup();
+    state.optionsForm.controls.handleExisting.setValue('skipExisting');
+    state.advancedOptions.set([{ Name: '--number-of-retries', Value: '2' }]);
+    state.submit();
+    expect(restore).toHaveBeenCalledWith(
+      expect.objectContaining({
+        body: expect.objectContaining({
+          overwrite: false,
+          options: { 'skip-existing-files': 'true', 'number-of-retries': '2' },
+        }),
+      })
+    );
+  });
+
+  it('omits the skip option on servers that do not advertise it', () => {
+    const { state, restore } = setup(true, false);
+    state.optionsForm.controls.handleExisting.setValue('skipExisting');
+    state.submit();
+    expect(restore).toHaveBeenCalledWith(
+      expect.objectContaining({ body: expect.objectContaining({ overwrite: false, options: null }) })
+    );
+  });
+
   it('maps overwrite and metadata flags independently', () => {
     const { state, restore } = setup();
     state.optionsForm.patchValue({ handleExisting: 'overwrite', includeMetadata: false, permissions: true });
