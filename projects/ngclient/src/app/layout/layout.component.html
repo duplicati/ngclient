@@ -97,9 +97,14 @@
           Use old UI
         </button> -->
 
-      <div action class="machine-name" title="{{ machineName() }}">
+      <!--
+        Not clickable, so no [action]. The tooltip sits on an inner element because sh-list styles
+        a direct child with [title] as a section heading, and one with shTooltip's .active class
+        as the selected item.
+      -->
+      <div class="machine-name">
         <sh-icon>desktop</sh-icon>
-        {{ machineName() }}
+        <span [shTooltip]="machineName()">{{ machineName() }}</span>
       </div>
 
       <sh-divider />
