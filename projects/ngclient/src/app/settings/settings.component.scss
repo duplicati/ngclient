@@ -70,6 +70,23 @@ section {
   }
 }
 
+.pause-schedule-form {
+  display: flex;
+  flex-direction: column;
+  gap: p2r(16);
+
+  // The example and any error belong to the field, so they sit closer to it than the button does.
+  .pause-schedule-field {
+    display: flex;
+    flex-direction: column;
+    gap: p2r(4);
+  }
+
+  button {
+    align-self: flex-start;
+  }
+}
+
 .remote-access-form {
   display: flex;
   flex-direction: column;

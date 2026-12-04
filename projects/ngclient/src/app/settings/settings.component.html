@@ -643,25 +643,27 @@
         </p>
       </div>
 
-      <form class="right" (submit)="$event.preventDefault(); savePauseSchedule()">
-        <sh-form-field>
-          <label for="pause-schedule" i18n>Pause schedule</label>
-          <input
-            id="pause-schedule"
-            type="text"
-            [formField]="pauseScheduleField"
-            aria-describedby="pause-schedule-help pause-schedule-example"
-            [attr.aria-invalid]="pauseScheduleError() ? 'true' : null"
-            [attr.aria-errormessage]="pauseScheduleError() ? 'pause-schedule-error' : null"
-            (input)="pauseScheduleError.set(null)" />
-        </sh-form-field>
-        <p id="pause-schedule-example" i18n>
-          Example:
-          <code>Mon-Fri 08:00-18:00;Sat,Sun 10:00-12:00</code>
-        </p>
-        @if (pauseScheduleError(); as error) {
-          <p id="pause-schedule-error" role="alert">{{ error }}</p>
-        }
+      <form class="right pause-schedule-form" (submit)="$event.preventDefault(); savePauseSchedule()">
+        <div class="pause-schedule-field">
+          <sh-form-field>
+            <label for="pause-schedule" i18n>Pause schedule</label>
+            <input
+              id="pause-schedule"
+              type="text"
+              [formField]="pauseScheduleField"
+              aria-describedby="pause-schedule-help pause-schedule-example"
+              [attr.aria-invalid]="pauseScheduleError() ? 'true' : null"
+              [attr.aria-errormessage]="pauseScheduleError() ? 'pause-schedule-error' : null"
+              (input)="pauseScheduleError.set(null)" />
+          </sh-form-field>
+          <p id="pause-schedule-example" i18n>
+            Example:
+            <code>Mon-Fri 08:00-18:00;Sat,Sun 10:00-12:00</code>
+          </p>
+          @if (pauseScheduleError(); as error) {
+            <p id="pause-schedule-error" role="alert">{{ error }}</p>
+          }
+        </div>
         <button
           shButton
           type="submit"
