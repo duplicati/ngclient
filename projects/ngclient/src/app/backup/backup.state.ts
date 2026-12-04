@@ -14,6 +14,7 @@ import {
   of,
   switchMap,
   takeWhile,
+  tap,
   throwError,
 } from 'rxjs';
 import { ConfirmDialogComponent } from '../core/components/confirm-dialog/confirm-dialog.component';
@@ -42,6 +43,7 @@ import {
   mapBackupToGeneralForm,
   mapBackupToOptionsForm,
   mapBackupToSourceDataForm,
+  secondaryDestinationCount,
   secondaryDestinationError,
 } from './models/backup-form-mappers';
 import { BackupOptionsFormValue } from './models/backup-options';
@@ -722,6 +724,64 @@ export class BackupState {
   updateTargetSynchronization(index: number, changes: Pick<BackupTargetUrl, 'mode' | 'interval' | 'options'>) {
     if (index < 1 || index >= this.targetUrls().length) return;
     this.targetUrls.update((targets) => targets.map((target, i) => (i === index ? { ...target, ...changes } : target)));
+  }
+
+  /**
+   * Whether the secondary destination at the index can be made the primary one. A new backup is swapped in
+   * the form. A saved backup is swapped by the server, which holds the credentials of both destinations, so
+   * the destination must be saved and the server must offer the swap.
+   */
+  canMakePrimary(index: number) {
+    const target = this.targetUrls()[index];
+    if (index < 1 || !target) return false;
+    return this.isNew() || (!this.isDraft() && !!target.urlKey && this.#sysinfo.hasMakePrimaryDestination());
+  }
+
+  /**
+   * Makes a secondary destination of a saved backup the primary one on the server, which takes effect at
+   * once, and then makes the same swap in the form so the changes that are not saved yet are kept.
+   */
+  makePrimaryOnServer(index: number): Observable<unknown> {
+    const target = this.targetUrls()[index];
+    const id = this.backupId();
+    if (!this.canMakePrimary(index) || this.isNew() || !id || !target?.urlKey) return EMPTY;
+
+    return defer(() =>
+      this.#dupServer.postApiV1BackupByIdMakePrimary({ path: { id }, query: { destination: target.urlKey! } })
+    ).pipe(
+      tap(() => {
+        if (this.backupId() === id) this.makePrimary(this.targetUrls().findIndex((x) => x.uiKey === target.uiKey));
+      })
+    );
+  }
+
+  /**
+   * Makes a secondary destination the primary one in the form. The old primary takes its place in the list,
+   * with its key and its synchronization trigger; the other options of the secondary describe how to reach
+   * it and are not moved. The server makes the same swap for a saved backup, see makePrimaryOnServer.
+   */
+  makePrimary(index: number) {
+    this.targetUrls.update((targets) => {
+      if (index < 1 || index >= targets.length) return targets;
+      const promoted = targets[index];
+      const count = secondaryDestinationCount(promoted);
+      const result = [...targets];
+      result[0] = {
+        uiKey: promoted.uiKey,
+        url: promoted.url,
+        connectionStringId: promoted.connectionStringId,
+        urlKey: null,
+        save: promoted.save,
+      };
+      result[index] = {
+        ...targets[0],
+        urlKey: promoted.urlKey,
+        mode: promoted.mode,
+        interval: promoted.interval,
+        options: count === undefined ? undefined : { count },
+      };
+      return result;
+    });
   }
 
   removeTargetUrl(index: number) {

@@ -98,6 +98,8 @@ export class SysinfoState {
     }, [] as FormView[]);
   });
 
+  hasPauseSchedule = computed(() => (this.systemInfo()?.APIExtensions ?? []).includes('v1:server:pause-schedule'));
+
   hasWebSocket = computed(() => {
     const apiExtensions = this.systemInfo()?.APIExtensions ?? [];
     return apiExtensions.includes('v1:websocket');
@@ -107,6 +109,11 @@ export class SysinfoState {
     const apiExtensions = this.systemInfo()?.APIExtensions ?? [];
     return apiExtensions.includes('v2:backup:list-filesets') && apiExtensions.includes('v2:backup:list-folder');
   });
+
+  /** The server can make a secondary destination of a saved backup the primary one */
+  hasMakePrimaryDestination = computed(() =>
+    (this.systemInfo()?.APIExtensions ?? []).includes('v1:backup:make-primary')
+  );
 
   hasV2ListVersions = computed(() => (this.systemInfo()?.APIExtensions ?? []).includes('v2:backup:list-versions'));
 

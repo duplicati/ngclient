@@ -5,6 +5,8 @@ import { FormField } from '@angular/forms/signals';
 import { ShipSelect } from '@ship-ui/core/ship-select';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute, Router } from '@angular/router';
+import { ShipDialogService } from '@ship-ui/core/ship-dialog';
+import { of } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConnectionStringsState } from '../../core/states/connection-strings.state';
 import { BackupState, BackupTargetUrl } from '../backup.state';
@@ -26,6 +28,10 @@ describe('DestinationComponent destination identity', () => {
   let fixture: ComponentFixture<DestinationComponent>;
   let component: DestinationComponent;
   let targetUrls: ReturnType<typeof signal<BackupTargetUrl[]>>;
+  let isNew: ReturnType<typeof signal<boolean>>;
+  let makePrimary: ReturnType<typeof vi.fn>;
+  let makePrimaryOnServer: ReturnType<typeof vi.fn>;
+  let openDialog: ReturnType<typeof vi.fn>;
 
   const localTarget: BackupTargetUrl = {
     uiKey: 'local-target',
@@ -44,11 +50,18 @@ describe('DestinationComponent destination identity', () => {
 
   beforeEach(() => {
     targetUrls = signal([localTarget, webdavTarget]);
+    isNew = signal(false);
+    makePrimary = vi.fn();
+    makePrimaryOnServer = vi.fn(() => of(undefined));
+    openDialog = vi.fn();
 
     const backupState = {
       targetUrls,
       isConnectionStringSaved: signal(false),
-      isNew: signal(false),
+      isNew,
+      makePrimary,
+      makePrimaryOnServer,
+      canMakePrimary: (index: number) => index > 0,
       backupId: signal('backup-id'),
       removeTargetUrl: vi.fn((index: number) => {
         targetUrls.update((targets) => targets.filter((_, targetIndex) => targetIndex !== index));
@@ -71,6 +84,7 @@ describe('DestinationComponent destination identity', () => {
         { provide: Router, useValue: { navigate: vi.fn() } },
         { provide: ActivatedRoute, useValue: { parent: {} } },
         { provide: BackupState, useValue: backupState },
+        { provide: ShipDialogService, useValue: { open: openDialog } },
         {
           provide: ConnectionStringsState,
           useValue: {
@@ -135,6 +149,34 @@ describe('DestinationComponent destination identity', () => {
     expect(input.checked).toBe(false);
     input.click();
     expect(targetUrls()[0]).toMatchObject({ uiKey: 'webdav-target', save: true });
+  });
+
+  it('asks before making a secondary destination of a saved backup the primary', () => {
+    component.updateTestState(1, 'testing');
+
+    component.makePrimary(0);
+    expect(openDialog).not.toHaveBeenCalled();
+
+    component.makePrimary(1);
+    expect(makePrimaryOnServer).not.toHaveBeenCalled();
+
+    openDialog.mock.calls[0][1].closed(false);
+    expect(makePrimaryOnServer).not.toHaveBeenCalled();
+
+    openDialog.mock.calls[0][1].closed(true);
+    expect(makePrimaryOnServer).toHaveBeenCalledWith(1);
+    expect(makePrimary).not.toHaveBeenCalled();
+    expect(component.testStates()).toEqual(['testing', null]);
+  });
+
+  it('makes a secondary destination of a new backup the primary without asking', () => {
+    isNew.set(true);
+
+    component.makePrimary(1);
+
+    expect(openDialog).not.toHaveBeenCalled();
+    expect(makePrimaryOnServer).not.toHaveBeenCalled();
+    expect(makePrimary).toHaveBeenCalledWith(1);
   });
 
   it('shows synchronization controls only for secondary destinations', () => {
