@@ -12,7 +12,7 @@ import {
   untracked,
 } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { FormsModule } from '@angular/forms';
+import { form, FormField } from '@angular/forms/signals';
 import { ShipAlert } from '@ship-ui/core/ship-alert';
 import { ShipButton } from '@ship-ui/core/ship-button';
 import { ShipCheckbox } from '@ship-ui/core/ship-checkbox';
@@ -26,6 +26,7 @@ import { getAppName } from '../../../../core/functions/app-name';
 import { TestEmailRequestDto, TestEmailResponseDto } from '../../../../core/openapi';
 import { SysinfoState } from '../../../../core/states/sysinfo.state';
 import { getApiBase, getApiConfigHeaders } from '../../../../core/utils/proxy-config.util';
+import { NullableTextControl } from '../../../general/nullable-text-control';
 import { isOptionTrue } from '../option-value-control';
 import {
   EMAIL_LEVELS,
@@ -63,7 +64,17 @@ export const TEST_EMAIL_API_EXTENSION = 'v2:report:test-email';
 
 @Component({
   selector: 'app-email-reports-dialog',
-  imports: [FormsModule, ShipAlert, ShipButton, ShipCheckbox, ShipFormField, ShipIcon, ShipMenu, ShipSelect],
+  imports: [
+    FormField,
+    NullableTextControl,
+    ShipAlert,
+    ShipButton,
+    ShipCheckbox,
+    ShipFormField,
+    ShipIcon,
+    ShipMenu,
+    ShipSelect,
+  ],
   templateUrl: './email-reports-dialog.component.html',
   styleUrl: './email-reports-dialog.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -109,20 +120,33 @@ export class EmailReportsDialogComponent {
     bool: 'false',
   }));
 
-  to = linkedSignal(() => this.own().to ?? '');
-  from = linkedSignal(() => this.own().from ?? '');
-  url = linkedSignal(() => this.own().url ?? '');
-  username = linkedSignal(() => this.own().username ?? '');
-  password = linkedSignal(() => this.own().password ?? '');
-  subject = linkedSignal(() => this.own().subject ?? '');
-  body = linkedSignal(() => this.own().body ?? '');
+  emailForm = form(
+    linkedSignal(() => {
+      const own = this.own();
+      return {
+        to: own.to ?? '',
+        from: own.from ?? '',
+        url: own.url ?? '',
+        username: own.username ?? '',
+        password: own.password ?? '',
+        subject: own.subject ?? '',
+        body: own.body ?? '',
+      };
+    })
+  );
 
   levels = linkedSignal(() => parseLevels(this.own().level ?? this.inherited().level));
-  operations = linkedSignal(() => this.own().operations ?? this.inherited().operations ?? this.#defaults().operations);
-  format = linkedSignal(() => this.own().format ?? this.inherited().format ?? this.#defaults().format);
-  template = linkedSignal(() => this.own().template ?? this.inherited().template ?? this.#defaults().template);
+  operationsField = form(
+    linkedSignal(() => this.own().operations ?? this.inherited().operations ?? this.#defaults().operations)
+  );
+  formatField = form(linkedSignal(() => this.own().format ?? this.inherited().format ?? this.#defaults().format));
+  templateField = form(
+    linkedSignal(() => this.own().template ?? this.inherited().template ?? this.#defaults().template)
+  );
   /** The template only applies to the Template format */
-  showTemplate = computed(() => this.templateOptions().length > 0 && this.format().trim().toLowerCase() === 'template');
+  showTemplate = computed(
+    () => this.templateOptions().length > 0 && this.formatField().value().trim().toLowerCase() === 'template'
+  );
   bodyHtml = linkedSignal(() => isOptionTrue(this.own().bodyHtml ?? this.inherited().bodyHtml ?? 'false'));
   acceptAnyCertificate = linkedSignal(() =>
     isOptionTrue(this.own().acceptAnyCertificate ?? this.inherited().acceptAnyCertificate ?? 'false')
@@ -131,24 +155,29 @@ export class EmailReportsDialogComponent {
   showPassword = signal(false);
   isPasswordMasked = computed(() => {
     const placeholder = this.#sysInfo.systemInfo()?.PasswordPlaceholder;
-    return !!placeholder && this.password() === placeholder;
+    return !!placeholder && this.emailForm.password().value() === placeholder;
   });
 
   levelsError = computed(() => this.levels().length === 0);
-  operationsError = computed(() => this.operations().trim() === '');
+  operationsError = computed(() => this.operationsField().value().trim() === '');
   isValid = computed(() => !this.levelsError() && !this.operationsError());
-  effectiveRecipient = computed(() => this.to().trim() || this.inherited().to || '');
+  effectiveRecipient = computed(() => this.emailForm.to().value().trim() || this.inherited().to || '');
   /**
    * Without a server, the module sends straight to the recipient's mail server. That works
    * for a local mail server, but public providers reject or mark mail from home networks as spam.
    */
-  hasNoServer = computed(() => !this.url().trim() && !this.inherited().url);
-  smtpPreset = computed(() => findSmtpPreset(this.url() || this.inherited().url));
+  hasNoServer = computed(() => !this.emailForm.url().value().trim() && !this.inherited().url);
+  smtpPreset = computed(() => findSmtpPreset(this.emailForm.url().value() || this.inherited().url));
   /** Some settings are filled in, but no emails will be sent without a recipient */
   missingRecipient = computed(
     () =>
       !this.effectiveRecipient() &&
-      [this.from(), this.url(), this.username(), this.password()].some((x) => x.trim() !== '')
+      [
+        this.emailForm.from().value(),
+        this.emailForm.url().value(),
+        this.emailForm.username().value(),
+        this.emailForm.password().value(),
+      ].some((x) => x.trim() !== '')
   );
 
   testState = signal<TestState>({ status: 'idle' });
@@ -173,7 +202,7 @@ export class EmailReportsDialogComponent {
 
   /** A result from before the server changed would describe the old server */
   #clearStaleResult = effect(() => {
-    this.url();
+    this.emailForm.url().value();
     untracked(() => {
       if (!this.isTesting() && this.testState().status !== 'idle') this.testState.set({ status: 'idle' });
     });
@@ -191,21 +220,22 @@ export class EmailReportsDialogComponent {
   result(): EmailValues {
     const inherited = this.inherited();
     const defaults = this.#defaults();
+    const { to, from, url, username, password, subject, body } = this.emailForm().value();
     const unlessInherited = (value: string, fallback: string | undefined) =>
       sameOptionValue(value, fallback) ? '' : value;
 
     return {
-      to: this.to().trim(),
-      from: this.from().trim(),
-      url: this.url().trim(),
-      username: this.username().trim(),
-      password: this.password(),
-      subject: this.subject().trim(),
-      body: this.body().trim(),
+      to: to.trim(),
+      from: from.trim(),
+      url: url.trim(),
+      username: username.trim(),
+      password,
+      subject: subject.trim(),
+      body: body.trim(),
       level: unlessInherited(serializeLevels(this.levels()), inherited.level ?? defaults.level),
-      operations: unlessInherited(this.operations(), inherited.operations ?? defaults.operations),
-      format: unlessInherited(this.format(), inherited.format ?? defaults.format),
-      template: unlessInherited(this.template(), inherited.template ?? defaults.template),
+      operations: unlessInherited(this.operationsField().value(), inherited.operations ?? defaults.operations),
+      format: unlessInherited(this.formatField().value(), inherited.format ?? defaults.format),
+      template: unlessInherited(this.templateField().value(), inherited.template ?? defaults.template),
       bodyHtml: unlessInherited(String(this.bodyHtml()), inherited.bodyHtml ?? defaults.bool),
       acceptAnyCertificate: unlessInherited(
         String(this.acceptAnyCertificate()),
@@ -237,7 +267,7 @@ export class EmailReportsDialogComponent {
   }
 
   applyPreset(preset: SmtpPreset, usernameInput?: HTMLInputElement) {
-    this.url.set(preset.url);
+    this.emailForm.url().value.set(preset.url);
     usernameInput?.focus();
   }
 
