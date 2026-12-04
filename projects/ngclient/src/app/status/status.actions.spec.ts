@@ -3,9 +3,11 @@ import { TestBed } from '@angular/core/testing';
 import { config, ObservableInput, of, Subject, throwError } from 'rxjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { StatusBarState } from '../core/components/status-bar/status-bar.state';
-import { DuplicatiServer } from '../core/openapi';
+import { DuplicatiServer, SystemInfoDto } from '../core/openapi';
 import { BytesPipe } from '../core/pipes/byte.pipe';
 import { BackupsState } from '../core/states/backups.state';
+import { SysinfoState } from '../core/states/sysinfo.state';
+import { SystemStatusQueueItem } from '../core/types/system-status';
 import { ServerSettingsService } from '../settings/server-settings.service';
 import StatusComponent from './status.component';
 import { StatusPageState } from './status.state';
@@ -16,8 +18,13 @@ vi.mock('@ship-ui/core/ship-table', () => ({ ShipTable: [] }));
 describe('StatusComponent task action lifecycle', () => {
   afterEach(() => TestBed.resetTestingModule());
 
-  function setup() {
+  function setup(removeWaiting = false) {
     const progress = signal<{ TaskID: number } | null>({ TaskID: 73 });
+    const queue = signal<SystemStatusQueueItem[]>([
+      { TaskID: 73, Status: 'Running', BackupID: null, BackupName: null, Operation: '', TaskStarted: null },
+      { TaskID: 74, Status: 'Waiting', BackupID: null, BackupName: null, Operation: '', TaskStarted: null },
+      { TaskID: 75, Status: 'Waiting', BackupID: null, BackupName: null, Operation: '', TaskStarted: null },
+    ]);
     const responses = { stop: [] as Subject<unknown>[], abort: [] as Subject<unknown>[] };
     const operation = (action: 'stop' | 'abort') =>
       vi.fn((): ObservableInput<unknown> => {
@@ -34,13 +41,17 @@ describe('StatusComponent task action lifecycle', () => {
           provide: StatusBarState,
           useValue: { statusData: signal(null), serverState: signal(null), clientIsRunning: signal(true) },
         },
-        { provide: StatusPageState, useValue: { progress, activateView: vi.fn(), deactivateView: vi.fn() } },
+        { provide: StatusPageState, useValue: { progress, queue, activateView: vi.fn(), deactivateView: vi.fn() } },
+        SysinfoState,
         { provide: BackupsState, useValue: {} },
         { provide: DuplicatiServer, useValue: { postApiV1TaskByTaskidStop: stop, postApiV1TaskByTaskidAbort: abort } },
         { provide: BytesPipe, useValue: { transform: String } },
         { provide: ServerSettingsService, useValue: { refreshServerSettings: vi.fn() } },
       ],
     }).overrideComponent(StatusComponent, { set: { template: '', imports: [] } });
+    TestBed.inject(SysinfoState).systemInfo.set({
+      APIExtensions: removeWaiting ? ['v1:task:remove-waiting'] : [],
+    } as SystemInfoDto);
     const fixture = TestBed.createComponent(StatusComponent);
     fixture.detectChanges();
     return { fixture, component: fixture.componentInstance, progress, stop, abort, responses };
@@ -53,6 +64,27 @@ describe('StatusComponent task action lifecycle', () => {
     component.abort();
     expect(stop).not.toHaveBeenCalled();
     expect(abort).not.toHaveBeenCalled();
+  });
+
+  it('ignores attempts to remove waiting tasks on servers without the capability', () => {
+    const { component, stop } = setup();
+    expect(component.canRemoveWaitingTasks()).toBe(false);
+    component.removeWaitingTask(74);
+    expect(stop).not.toHaveBeenCalled();
+  });
+
+  it('stops only the selected waiting task and blocks duplicate requests while pending', () => {
+    const { component, stop, responses } = setup(true);
+    expect(component.canRemoveWaitingTasks()).toBe(true);
+    component.removeWaitingTask(73);
+    component.removeWaitingTask(99);
+    component.removeWaitingTask(74);
+    component.removeWaitingTask(74);
+    expect(stop).toHaveBeenCalledExactlyOnceWith({ path: { taskid: 74 } });
+    expect(component.waitingTaskRemovalPending(74)).toBe(true);
+    expect(component.waitingTaskRemovalPending(75)).toBe(false);
+    responses.stop[0].complete();
+    expect(component.waitingTaskRemovalPending(74)).toBe(false);
   });
 
   it.each(['stop', 'abort'] as const)('sends one pending %s request per task', (action) => {

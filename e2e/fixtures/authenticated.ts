@@ -118,6 +118,7 @@ async function setupAuthentication(
 
   const subscriptionResponses: Record<string, unknown> = {
     legacystatus: serverStatus,
+    taskqueue: [],
     serversettings: serverSettings,
     backuplist: initialBackups,
     notifications: [],
@@ -164,6 +165,13 @@ async function setupAuthentication(
     for (const socket of sockets) socket.send(JSON.stringify(serverStatus));
   };
 
+  const sendTaskQueue = (tasks: unknown[]) => {
+    subscriptionResponses.taskqueue = tasks;
+    for (const socket of sockets) {
+      socket.send(JSON.stringify({ Type: 'taskqueue', ApiVersion: 1, Data: tasks }));
+    }
+  };
+
   const sendNotifications = (notifications: unknown[]) => {
     getResponses['/api/v1/notifications'] = notifications;
     subscriptionResponses.notifications = notifications;
@@ -191,6 +199,7 @@ async function setupAuthentication(
     subscriptions,
     sendBackupList,
     sendServerStatus,
+    sendTaskQueue,
     sendNotifications,
     sendRemoteControlStatus,
     setServerOnlyOptions: (names: string[]) =>

@@ -21,6 +21,8 @@ export class SysinfoState {
     (this.systemInfo()?.APIExtensions ?? []).includes('v1:backup:export-global-settings')
   );
 
+  canRemoveWaitingTasks = computed(() => (this.systemInfo()?.APIExtensions ?? []).includes('v1:task:remove-waiting'));
+
   hasFileVersions = computed(() => (this.systemInfo()?.APIExtensions ?? []).includes('v1:backup:file-versions'));
 
   filterGroups = signal<FilterGroups | null>(null);

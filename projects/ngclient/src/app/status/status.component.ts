@@ -26,6 +26,7 @@ import { ActiveFile, DuplicatiServer } from '../core/openapi';
 import { BytesPipe } from '../core/pipes/byte.pipe';
 import { RelativeTimePipe } from '../core/pipes/relative-time.pipe';
 import { BackupsState } from '../core/states/backups.state';
+import { SysinfoState } from '../core/states/sysinfo.state';
 import { SystemStatusQueueItem } from '../core/types/system-status';
 import { ServerSettingsService } from '../settings/server-settings.service';
 import StatusChartComponent, { StatusChartSeries } from './status-chart/status-chart.component';
@@ -97,6 +98,7 @@ export default class StatusComponent implements OnInit, OnDestroy {
   #stoppingTasks = signal(new Set<number>());
   #abortingTasks = signal(new Set<number>());
   stopAllPending = signal(false);
+  canRemoveWaitingTasks = inject(SysinfoState).canRemoveWaitingTasks;
 
   /** The active transfer throttles in bytes per second, or null for a direction that is not throttled */
   throttle = computed(() => {
@@ -337,8 +339,27 @@ export default class StatusComponent implements OnInit, OnDestroy {
       .subscribe({ error: () => {} });
   }
 
-  #sendTaskAction(action: 'stop' | 'abort') {
-    const taskId = this.progressData()?.TaskID;
+  removeWaitingTaskLabel(item: SystemStatusQueueItem) {
+    return $localize`Remove ${this.queueItemName(item)} from the queue`;
+  }
+
+  waitingTaskRemovalPending(taskId: number) {
+    return this.#stoppingTasks().has(taskId);
+  }
+
+  removeWaitingTask(taskId: number) {
+    if (
+      !this.canRemoveWaitingTasks() ||
+      this.serverState()?.ActiveTask?.Item1 === taskId ||
+      this.progressData()?.TaskID === taskId ||
+      !this.queue().some((item) => item.TaskID === taskId && item.Status === 'Waiting')
+    )
+      return;
+
+    this.#sendTaskAction('stop', taskId);
+  }
+
+  #sendTaskAction(action: 'stop' | 'abort', taskId = this.progressData()?.TaskID) {
     const pendingTasks = action === 'stop' ? this.#stoppingTasks : this.#abortingTasks;
     if (
       this.#destroyRef.destroyed ||
