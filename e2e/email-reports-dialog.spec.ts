@@ -44,7 +44,8 @@ test.describe('with the test email API', () => {
     await dialog.getByLabel('Password', { exact: true }).fill('secret');
     await dialog.locator('sh-checkbox', { hasText: 'Success' }).click();
     await dialog.getByText('Message and connection options', { exact: true }).click();
-    await dialog.getByLabel('Message body').fill('First line\n%RESULT%');
+    const messageBody = dialog.getByRole('textbox', { name: 'Message body', exact: true });
+    await messageBody.fill('First line\n%RESULT%');
     const formatSelect = dialog.locator('sh-select').filter({ hasText: 'Result format' });
     const resultFormat = formatSelect.getByRole('combobox');
     await formatSelect.getByText('Duplicati', { exact: true }).click();
@@ -81,7 +82,7 @@ test.describe('with the test email API', () => {
     await page.getByRole('button', { name: 'Edit email reports' }).click();
     await dialog.getByText('Message and connection options', { exact: true }).click();
     await expect(dialog.getByLabel('Send reports to')).toHaveValue('me@example.com');
-    await expect(dialog.getByLabel('Message body')).toHaveValue('First line\n%RESULT%');
+    await expect(messageBody).toHaveValue('First line\n%RESULT%');
     await expect(resultFormat).toHaveValue('Json');
     await dialog.getByLabel('Send reports to').fill('discard@example.com');
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
