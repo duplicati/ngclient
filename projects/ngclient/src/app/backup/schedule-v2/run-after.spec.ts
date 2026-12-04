@@ -39,7 +39,9 @@ describe('jobs to run after', () => {
   });
 
   it('compares options by their content', () => {
-    expect(isSameRunAfterOptions(getRunAfterOptions(jobs, '2', '1'), getRunAfterOptions([...jobs], '2', '1'))).toBe(true);
+    expect(isSameRunAfterOptions(getRunAfterOptions(jobs, '2', '1'), getRunAfterOptions([...jobs], '2', '1'))).toBe(
+      true
+    );
     expect(isSameRunAfterOptions(getRunAfterOptions([], '2', '1'), getRunAfterOptions(jobs, '2', '1'))).toBe(false);
     expect(isSameRunAfterOptions([{ value: '1', label: '1' }], [{ value: '1', label: 'Job 1' }])).toBe(false);
   });

@@ -8,9 +8,10 @@ import { WebModuleOption } from '../../core/services/webmodules.service';
  */
 
 const servers = (hostTemplate: (code: string) => string, regions: [code: string, label: string | null][]) =>
-  regions.map(
-    ([code, label]): WebModuleOption => ({ key: label ? `${label} (${code})` : code, value: hostTemplate(code) })
-  );
+  regions.map(([code, label]): WebModuleOption => ({
+    key: label ? `${label} (${code})` : code,
+    value: hostTemplate(code),
+  }));
 
 /** docs.digitalocean.com/products/spaces/details/availability */
 export const DIGITALOCEAN_SERVERS = servers(
