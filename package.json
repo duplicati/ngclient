@@ -39,7 +39,9 @@
     "check:locales": "bun scripts/generate-locales.ts --check",
     "test:locales": "bun test ./scripts/locale-catalog.test.ts",
     "test:build": "bun test ./scripts/build.test.ts",
-    "measure:startup": "PLAYWRIGHT_MODE=startup playwright test"
+    "measure:startup": "PLAYWRIGHT_MODE=startup playwright test",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check"
   },
   "dependencies": {
     "@angular/common": "22.3.0",
@@ -64,7 +66,7 @@
     "@types/node": "26.6.11",
     "istanbul-lib-instrument": "^6.0.3",
     "jsdom": "^31.0.1",
-    "prettier": "^3.10.1",
+    "oxfmt": "^0.81.0",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2",
     "xml2js": "^0.6.2"
