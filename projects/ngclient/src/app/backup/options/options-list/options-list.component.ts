@@ -27,6 +27,7 @@ import { SizeComponent } from '../../../core/components/size/size.component';
 import { TimespanComponent } from '../../../core/components/timespan/timespan.component';
 import { SettingDto, SettingInputDto } from '../../../core/openapi';
 import { SysinfoState } from '../../../core/states/sysinfo.state';
+import { findOutOfRangeOption, isOptionOutOfRange } from './option-value-range';
 import { FormView, parseKeyValueTextToSettings } from '../../destination/destination.config-utilities';
 import { OPTIONS_LIST_CUSTOM_CONFIG } from './options-list.config';
 import { EmailReportsDialogComponent } from './email-reports-dialog/email-reports-dialog.component';
@@ -68,6 +69,7 @@ type SettingItem = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OptionsListComponent {
+  isOptionOutOfRange = isOptionOutOfRange;
   #sysInfo = inject(SysinfoState);
   #dialog = inject(ShipDialogService);
 
@@ -110,6 +112,7 @@ export class OptionsListComponent {
 
   allOptionsGrouped = this.#sysInfo.allOptionsGrouped;
   allOptions = this.#sysInfo.allOptions;
+  outOfRangeOption = computed(() => findOutOfRangeOption(this.options(), this.allOptions()));
 
   selectedSettings = computed(() => {
     const hiddenNames = this.hiddenOptions();

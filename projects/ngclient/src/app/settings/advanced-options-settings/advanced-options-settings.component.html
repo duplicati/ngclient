@@ -7,7 +7,7 @@
     type="button"
     class="raised primary"
     [class.loading]="isSubmitting()"
-    [disabled]="isSubmitting() || isLoadingOptions()"
+    [disabled]="isSubmitting() || isLoadingOptions() || !!outOfRangeOption()"
     (click)="submit()"
     i18n>
     <sh-icon>floppy-disk</sh-icon>

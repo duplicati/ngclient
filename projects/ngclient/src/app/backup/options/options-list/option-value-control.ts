@@ -11,7 +11,7 @@ export function isOptionTrue(value: any): boolean {
 export function optionDisplayValue(value: any, option?: FormView) {
   value ??= '';
   if (option?.type === 'Boolean') return isOptionTrue(value);
-  if (option?.type === 'Integer') return parseInt(value) || 0;
+  if (option?.type === 'Integer') return option.valueRange && value === '' ? '' : parseInt(value) || 0;
   if (option?.type === 'Enumeration' && option.options) {
     const normalized = value.trim().toLowerCase();
     return option.options.find((choice) => (choice ?? '').trim().toLocaleLowerCase() === normalized) ?? value;

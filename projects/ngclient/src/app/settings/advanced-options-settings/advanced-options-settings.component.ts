@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   effect,
   ElementRef,
@@ -14,6 +15,8 @@ import { ShipButton } from '@ship-ui/core/ship-button';
 import { ShipIcon } from '@ship-ui/core/ship-icon';
 import { defer } from 'rxjs';
 import { OptionsListComponent } from '../../backup/options/options-list/options-list.component';
+import { findOutOfRangeOption } from '../../backup/options/options-list/option-value-range';
+import { SysinfoState } from '../../core/states/sysinfo.state';
 import { DuplicatiServer, SettingDto } from '../../core/openapi';
 import { AsyncOperation } from '../../core/signals/async-operation';
 import { ServerSettingsService } from '../server-settings.service';
@@ -31,6 +34,8 @@ export default class AdvancedOptionsSettingsComponent {
   formRef = viewChild.required<ElementRef<HTMLFormElement>>('formRef');
 
   settings = signal<SettingDto[]>([]);
+  #sysinfo = inject(SysinfoState);
+  outOfRangeOption = computed(() => findOutOfRangeOption(this.settings(), this.#sysinfo.allOptions()));
   #save = new AsyncOperation<unknown>();
   #savedTimeout?: ReturnType<typeof setTimeout>;
   saveState = this.#save.state;
@@ -75,7 +80,7 @@ export default class AdvancedOptionsSettingsComponent {
   }
 
   submit() {
-    if (this.isSubmitting() || this.isLoadingOptions()) return;
+    if (this.isSubmitting() || this.isLoadingOptions() || this.outOfRangeOption()) return;
     clearTimeout(this.#savedTimeout);
     this.saved.set(false);
 
