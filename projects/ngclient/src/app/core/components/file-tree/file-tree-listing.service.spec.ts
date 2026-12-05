@@ -184,6 +184,34 @@ describe('FileTreeListingService', () => {
     });
   });
 
+  it('loads one page at a time when expanding a backed-up folder', async () => {
+    const firstPage = Array.from({ length: 250 }, (_, index) => ({ Path: '/folder/file-' + index }));
+    const lastPage = [{ Path: '/folder/last-file' }];
+    const list = vi
+      .fn()
+      .mockReturnValueOnce(of({ Data: firstPage, PageInfo: { Pages: 2 } }))
+      .mockReturnValueOnce(of({ Data: lastPage, PageInfo: { Pages: 0 } }));
+    const service = setup({ postApiV2BackupListFolder: list });
+    const ctx = context({
+      backupSettings: () => ({ id: '42', time: 'saved-time' }),
+      isByBackupSettings: () => true,
+    });
+    expect(await result(service.list('/folder/', null, ctx, null, true))).toEqual({
+      items: firstPage,
+      hasMore: true,
+      nextOffset: 1,
+    });
+    expect(await result(service.list('/folder/', null, ctx, 1, true))).toEqual({
+      items: lastPage,
+      hasMore: false,
+      nextOffset: 2,
+    });
+    expect(list.mock.calls.map(([request]) => request.body)).toEqual([
+      expect.objectContaining({ Paths: ['/folder/'], PageSize: 250, Page: 0 }),
+      expect.objectContaining({ Paths: ['/folder/'], PageSize: 250, Page: 1 }),
+    ]);
+  });
+
   it('keeps restore request identity captured before subscription', async () => {
     const list = vi.fn(() => of({ Files: [] }));
     const service = setup({ getApiV1BackupByIdFiles: list }, true, false);

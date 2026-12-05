@@ -1548,7 +1548,12 @@ export default class FileTreeComponent {
     return input;
   }
 
-  #getFilePath(path: string, remote: RemoteSource | null | undefined, offset: number | null = null) {
+  #getFilePath(
+    path: string,
+    remote: RemoteSource | null | undefined,
+    offset: number | null = null,
+    paginateBackup = false
+  ) {
     return this.#listing.list(
       path,
       remote,
@@ -1564,7 +1569,8 @@ export default class FileTreeComponent {
         loadExtendedData: this.loadExtendedData,
         isByBackupSettings: this.isByBackupSettings,
       },
-      offset
+      offset,
+      paginateBackup
     );
   }
 
@@ -1697,7 +1703,7 @@ export default class FileTreeComponent {
     const remote = node?.remoteSource;
     this.isLoading.set(node?.isLoadMore ? (node.id ?? newPath) : newPath);
 
-    (this.#getFilePath(newPath, remote, offset) as Observable<any>)
+    (this.#getFilePath(newPath, remote, offset, node !== null) as Observable<any>)
       .pipe(finalize(() => this.isLoading.set(null)))
       .subscribe({
         next: (x) => {

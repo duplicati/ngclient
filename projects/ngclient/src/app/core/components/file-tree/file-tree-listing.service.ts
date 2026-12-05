@@ -23,6 +23,7 @@ export type FileTreeListingContext = {
 };
 
 const usev2Listing = true;
+const backupFolderPageSize = 250;
 
 @Injectable({ providedIn: 'root' })
 export class FileTreeListingService {
@@ -170,7 +171,7 @@ export class FileTreeListingService {
     );
   }
 
-  #getBackupFiles(path: string | null, context: FileTreeListingContext) {
+  #getBackupFiles(path: string | null, context: FileTreeListingContext, page: number | null) {
     const backupSettings = context.backupSettings()!;
     if (this.#sysInfo.hasV2ListOperations()) {
       return defer(() =>
@@ -179,12 +180,23 @@ export class FileTreeListingService {
             BackupId: backupSettings.id,
             Time: backupSettings.time,
             Paths: path ? [path] : null,
-            PageSize: 0, // TODO: Add pagination support
-            Page: 0,
+            PageSize: page === null ? 0 : backupFolderPageSize,
+            Page: page ?? 0,
             ReturnExtended: context.customRemoteMode() !== null || context.loadExtendedData(),
           },
         })
-      ).pipe(map((res) => res.Data ?? []));
+      ).pipe(
+        map((res) => {
+          const items = res.Data ?? [];
+          if (page === null) return items;
+
+          const pages = res.PageInfo?.Pages ?? 0;
+          const nextOffset = page + 1;
+          // The server can omit the total after page zero. A full page may have a successor.
+          const hasMore = pages > 0 ? nextOffset < pages : items.length === backupFolderPageSize;
+          return { items, hasMore, nextOffset } satisfies PagedListResult;
+        })
+      );
     } else {
       return defer(() =>
         this.#dupServer.getApiV1BackupByIdFiles({
@@ -204,7 +216,8 @@ export class FileTreeListingService {
     path: string,
     remote: RemoteSource | null | undefined,
     context: FileTreeListingContext,
-    offset: number | null = null
+    offset: number | null = null,
+    paginateBackup = false
   ) {
     if (remote?.type === 'office365') {
       if (this.#sysInfo.hasV2ListBackendOperations() && usev2Listing)
@@ -253,7 +266,11 @@ export class FileTreeListingService {
     }
 
     if (context.isByBackupSettings()) {
-      return this.#getBackupFiles(path, context);
+      return this.#getBackupFiles(
+        path,
+        context,
+        paginateBackup && context.customRemoteMode() === null ? offset ?? 0 : null
+      );
     }
 
     if (context.customRemoteMode() === 'backend') {

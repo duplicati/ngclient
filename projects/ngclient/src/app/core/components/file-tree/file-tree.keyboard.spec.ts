@@ -382,7 +382,7 @@ describe('file tree keyboard navigation', () => {
     press(row('Documents'), 'ArrowDown');
     expect(document.activeElement).toBe(row('Load more'));
     press(row('Load more'), ' ');
-    expect(list).toHaveBeenLastCalledWith('/', undefined, expect.anything(), 1);
+    expect(list).toHaveBeenLastCalledWith('/', undefined, expect.anything(), 1, true);
     expect(row('Music').getAttribute('aria-level')).toBe('2');
     expect(document.activeElement).toBe(row('Load more'));
     press(row('Load more'), 'Enter');
