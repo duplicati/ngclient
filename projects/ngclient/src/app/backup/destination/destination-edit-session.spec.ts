@@ -6,6 +6,21 @@ describe('DestinationEditSession', () => {
   afterEach(() => vi.restoreAllMocks());
 
   it.each([
+    ['provider.min.io', 's3-client=minio', '&s3-list-api-version=v2'],
+    ['s3.amazonaws.com', 's3-client=aws', ''],
+    ['provider.min.io', 's3-client=minio&s3-list-api-version=v1', '&s3-list-api-version=v1'],
+    ['s3.amazonaws.com', 's3-client=MinIO&list-api-version=v1', '&list-api-version=v1'],
+  ])('removes the legacy S3 client on save at %s (%s)', (server, flags, suffix) => {
+    const preserved = `s3://BucketName/archive?s3-server-name=${server}&auth-password=********&custom=a+b&custom=two`;
+    const saved = `${preserved}&${flags}#fragment`;
+    const session = new DestinationEditSession();
+    const form = session.load(saved);
+    expect(session.url).toBe(saved);
+    expect(form.advanced).not.toHaveProperty('s3-client');
+    expect(session.commit(form)).toBe(`${preserved}${suffix}#fragment`);
+  });
+
+  it.each([
     'file://C:/Backup%20Files?future=a+b&future=two&flag',
     'ssh://Example.COM:22/archive%2fpart?auth-password=p%2525&unknown=a+b',
     'webdavs://Example.COM/archive?auth-password=********&unknown=value',

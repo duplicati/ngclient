@@ -240,6 +240,20 @@ describe('backup save lifecycle', () => {
     expect(create.mock.calls[1][0].body.Backup.ConnectionStringID).toBe(8);
     expect(status()).toBe('success');
   });
+  it('migrates legacy client options in the primary and secondary S3 URLs on save', () => {
+    state.backupId.set('42');
+    state.setTargetUrl('s3://primary?s3-client=minio');
+    state.addTargetUrl('s3://secondary?s3-client=minio&list-api-version=v1', null, 'secondary');
+    update.mockReturnValue(of({}));
+
+    state.submit(true);
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(update.mock.calls[0][0].body.Backup).toMatchObject({
+      TargetURL: 's3://primary?s3-list-api-version=v2',
+      AdditionalTargetURLs: [{ TargetUrl: 's3://secondary?list-api-version=v1', UrlKey: 'secondary' }],
+    });
+  });
+
   it('sends an empty additional destinations list after removing the last one from an existing backup', () => {
     state.backupId.set('42');
     state.addTargetUrl('file:///secondary', null, 'secondary');
