@@ -141,7 +141,7 @@ describe('SourceDataComponent form contracts', () => {
     const rows = [...fixture.nativeElement.querySelectorAll('.paths .path')] as HTMLElement[];
     expect(rows[0].querySelector('.source-path-resolved')?.textContent?.trim()).toBe('(/root/notes/)');
     expect(rows[1].querySelector('.source-path-resolved')).toBeNull();
-    expect(rows.map((row) => row.querySelector('.source-path-text')?.textContent?.trim())).toEqual([
+    expect(rows.map((row) => row.querySelector('.source-path-text')?.textContent)).toEqual([
       'Home/notes',
       '%UNKNOWN%/x/',
     ]);
