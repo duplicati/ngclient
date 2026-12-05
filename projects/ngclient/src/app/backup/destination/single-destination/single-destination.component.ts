@@ -5,6 +5,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   Directive,
   effect,
   ElementRef,
@@ -761,7 +762,13 @@ export class SingleDestinationComponent {
     return this.#flagsForm[group][name];
   }
 
-  #oauthInProgress = signal(false);
+  readonly oauthInProgress = signal(false);
+  readonly oauthError = signal<string | null>(null);
+  #oauthCleanup: (() => void) | null = null;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.cancelOAuth());
+  }
 
   #pathValues = linkedSignal(() => {
     const values = this.destinationForm();
@@ -913,7 +920,8 @@ export class SingleDestinationComponent {
     fieldName: string,
     usev2?: number | null
   ) {
-    this.#oauthInProgress.set(true);
+    if (this.oauthInProgress()) return false;
+    this.oauthError.set(null);
 
     let oauthUrl = (usev2 ?? 1) == 2 ? this.#sysinfo.defaultOAuthUrlV2() : this.#sysinfo.defaultOAuthUrl();
 
@@ -928,35 +936,63 @@ export class SingleDestinationComponent {
     const formOverride = this.destinationForm().advanced['oauth-url'];
     if (formOverride && formOverride.length > 0) oauthUrl = formOverride;
 
-    const startlink = `${oauthUrl}?type=${backendKey}`;
+    let startUrl: URL;
+    try {
+      startUrl = new URL(oauthUrl, window.location.href);
+      startUrl.searchParams.set('type', backendKey);
+    } catch {
+      this.oauthError.set($localize`The authorization URL is invalid.`);
+      return false;
+    }
 
     const w = 450;
     const h = 600;
     const left = screen.width / 2 - w / 2;
     const top = screen.height / 2 - h / 2;
     const wnd = window.open(
-      startlink,
+      startUrl.href,
       '_blank',
       'height=' + h + ',width=' + w + ',menubar=0,status=0,titlebar=0,toolbar=0,left=' + left + ',top=' + top
     );
 
-    window.addEventListener('message', (event) => {
-      const hasAuthId = event.data.startsWith('authid:');
-      const authId = hasAuthId ? event.data.replace('authid:', '') : null;
+    if (!wnd) {
+      this.oauthError.set($localize`The authorization window was blocked. Allow pop-ups and try again.`);
+      return false;
+    }
 
-      if (hasAuthId) {
+    const onMessage = (event: MessageEvent) => {
+      if (event.source !== wnd || event.origin !== startUrl.origin || typeof event.data !== 'string') return;
+      const authId = event.data.startsWith('authid:') ? event.data.slice('authid:'.length) : '';
+      if (authId.trim()) {
         this.#updateDestinationForm((form) => {
           form[fieldGroup][fieldName] = authId;
         });
-
-        this.#oauthInProgress.set(false);
-        wnd?.close();
       } else {
-        // TODO some error handling
+        this.oauthError.set($localize`Authorization failed. Try again.`);
       }
-    });
+      this.cancelOAuth();
+    };
 
+    const closeCheck = window.setInterval(() => {
+      if (!wnd.closed) return;
+      this.oauthError.set($localize`The authorization window was closed before it finished. Try again.`);
+      this.cancelOAuth();
+    }, 500);
+
+    this.#oauthCleanup = () => {
+      window.clearInterval(closeCheck);
+      window.removeEventListener('message', onMessage);
+      if (!wnd.closed) wnd.close();
+    };
+    window.addEventListener('message', onMessage);
+    this.oauthInProgress.set(true);
     return false;
+  }
+
+  cancelOAuth() {
+    this.#oauthCleanup?.();
+    this.#oauthCleanup = null;
+    this.oauthInProgress.set(false);
   }
 
   settingsAsText = computed(() => {

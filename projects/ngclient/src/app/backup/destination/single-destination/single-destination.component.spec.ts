@@ -35,7 +35,13 @@ describe('SingleDestinationComponent editor', () => {
       providers: [
         { provide: ShipDialogService, useValue: { open: dialogOpen } },
         { provide: BackupState, useValue: { backupId: signal('42'), connectionStringId: signal(7) } },
-        { provide: SysinfoState, useValue: { hasV2ListBackendOperations: signal(true) } },
+        {
+          provide: SysinfoState,
+          useValue: {
+            hasV2ListBackendOperations: signal(true),
+            defaultOAuthUrl: signal('https://oauth.example.test/'),
+          },
+        },
         { provide: ServerSettingsService, useValue: { serverSettings: signal({}) } },
         { provide: DestinationConfigState, useValue: { allModules: signal([]) } },
         { provide: RemoteControlState, useValue: { state: signal('disconnected') } },
@@ -46,7 +52,11 @@ describe('SingleDestinationComponent editor', () => {
     TestBed.overrideComponent(SingleDestinationComponent, { set: { template: '' } });
   });
 
-  afterEach(() => TestBed.resetTestingModule());
+  afterEach(() => {
+    TestBed.resetTestingModule();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
 
   function create(targetUrl: string, inputs: Record<string, unknown> = {}) {
     const fixture = TestBed.createComponent(SingleDestinationComponent);
@@ -55,6 +65,65 @@ describe('SingleDestinationComponent editor', () => {
     fixture.detectChanges();
     return fixture;
   }
+
+  describe('OAuth popup recovery', () => {
+    function start() {
+      const fixture = create('dropbox://folder?authid=previous');
+      const editor = fixture.componentInstance;
+      return { fixture, editor, open: () => editor.oauthStartTokenCreation('dropbox', 'advanced', 'authid') };
+    }
+
+    function post(popup: Window, data: unknown, origin = 'https://oauth.example.test') {
+      window.dispatchEvent(new MessageEvent('message', { source: popup, origin, data }));
+    }
+
+    it('reports a blocked popup and lets a new attempt succeed', () => {
+      const popup = { closed: false, close: vi.fn() } as unknown as Window;
+      vi.spyOn(window, 'open').mockReturnValueOnce(null).mockReturnValueOnce(popup);
+      const { editor, open } = start();
+      open();
+      expect(editor.oauthError()).toContain('blocked');
+      open();
+      post(popup, 'authid:new-token');
+      expect(editor.destinationForm().advanced['authid']).toBe('new-token');
+      expect(popup.close).toHaveBeenCalledOnce();
+    });
+
+    it('recovers when the user closes the popup', () => {
+      vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+      const popup = { closed: false, close: vi.fn() };
+      vi.spyOn(window, 'open').mockReturnValue(popup as unknown as Window);
+      const { editor, open } = start();
+      open();
+      popup.closed = true;
+      vi.advanceTimersByTime(1000);
+      expect(editor.oauthError()).toContain('closed');
+      expect(editor.oauthInProgress()).toBe(false);
+    });
+
+    it('ignores unrelated messages and reports a failure from the current popup', () => {
+      const popup = { closed: false, close: vi.fn() } as unknown as Window;
+      vi.spyOn(window, 'open').mockReturnValue(popup);
+      const { editor, open } = start();
+      open();
+      post(popup, 'authid:unrelated', 'https://other.example.test');
+      expect(popup.close).not.toHaveBeenCalled();
+      post(popup, 'error:access_denied');
+      expect(popup.close).toHaveBeenCalledOnce();
+      expect(editor.oauthError()).toContain('failed');
+    });
+
+    it('closes the active popup and detaches the listener when leaving the editor', () => {
+      const popup = { closed: false, close: vi.fn() } as unknown as Window;
+      vi.spyOn(window, 'open').mockReturnValue(popup);
+      const { fixture, editor, open } = start();
+      open();
+      fixture.destroy();
+      expect(popup.close).toHaveBeenCalledOnce();
+      post(popup, 'authid:late-token');
+      expect(editor.destinationForm().advanced['authid']).not.toBe('late-token');
+    });
+  });
 
   it('appends the picked folder to the already configured path', () => {
     const fixture = create('smb://192.168.1.62/backuperika/Desktop?auth-username=u&auth-password=p');
