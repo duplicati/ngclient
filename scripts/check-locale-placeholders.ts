@@ -108,11 +108,11 @@ function mismatchFor(
   return null;
 }
 
-async function checkLocale(
-  enUnits: Map<string, Unit>,
-  filePath: string
-): Promise<string[]> {
-  const lang = path.basename(filePath).replace(/^messages\./, '').replace(/\.xlf$/, '');
+async function checkLocale(enUnits: Map<string, Unit>, filePath: string): Promise<string[]> {
+  const lang = path
+    .basename(filePath)
+    .replace(/^messages\./, '')
+    .replace(/\.xlf$/, '');
   const units = await parseUnits(filePath);
   const problems: string[] = [];
 
@@ -142,10 +142,7 @@ async function run() {
 
   const files = fs
     .readdirSync(LOCALE_DIR)
-    .filter(
-      (f) => f.startsWith('messages.') && f.endsWith('.xlf') &&
-        f !== 'messages.en.xlf' && f !== 'messages.xlf'
-    )
+    .filter((f) => f.startsWith('messages.') && f.endsWith('.xlf') && f !== 'messages.en.xlf' && f !== 'messages.xlf')
     .map((f) => path.join(LOCALE_DIR, f));
 
   let totalProblems: string[] = [];
@@ -153,9 +150,7 @@ async function run() {
     try {
       totalProblems = totalProblems.concat(await checkLocale(enUnits, f));
     } catch (err) {
-      totalProblems.push(
-        `  [${path.basename(f)}] failed to parse: ${(err as Error).message}`
-      );
+      totalProblems.push(`  [${path.basename(f)}] failed to parse: ${(err as Error).message}`);
     }
   }
 
