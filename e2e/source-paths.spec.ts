@@ -98,11 +98,17 @@ test('direct path and size exclusion edits keep existing filters in the saved jo
 }) => {
   const filters = [{ Include: false, Expression: '*.tmp', Order: 0 }];
   const saves = await openSources(page, filters);
+  await page.route('**/api/v1/filesystem/validate', (route) =>
+    route.fulfill({ status: 404, json: { Error: 'The path does not exist', Code: 404 } })
+  );
   const source = page.locator('app-source-data');
   await source.getByPlaceholder('Add a direct path').fill('/source/new/');
   await source.locator('.paths > .row-inputs button').click();
   await expect(source.getByPlaceholder('Add a direct path')).toHaveValue('');
   await expect(source.locator('.source-path-text').last()).toHaveText('/source/new/');
+  await expect(source.locator('.path').last().getByRole('status')).toContainText(
+    'The server could not verify this path.'
+  );
   await source.locator('sh-toggle').filter({ hasText: 'Files larger than' }).click();
   await source.locator('app-size input[type=number]').fill('25');
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();

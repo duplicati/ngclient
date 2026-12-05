@@ -131,6 +131,10 @@ sh-divider {
   min-width: 0;
 }
 
+.source-path-warning {
+  color: var(--warn-9);
+}
+
 .source-path-texts {
   display: flex;
   flex-direction: column;
