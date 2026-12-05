@@ -313,19 +313,26 @@
             (input)="updateFieldValue(item.fieldGroup, item.formView.name, passwordInput.value)" />
 
           @if (item.oauthField === item.formView.name) {
-            <span
+            <button
+              type="button"
               prefix
               class="link"
               (click)="
-                oauthStartTokenCreation(
-                  item.destinationType,
-                  item.fieldGroup,
-                  item.formView.name,
-                  item.formView.oauthVersion
-                )
+                oauthInProgress()
+                  ? cancelOAuth()
+                  : oauthStartTokenCreation(
+                      item.destinationType,
+                      item.fieldGroup,
+                      item.formView.name,
+                      item.formView.oauthVersion
+                    )
               ">
-              AuthID
-            </span>
+              @if (oauthInProgress()) {
+                <ng-container i18n>Cancel authorization</ng-container>
+              } @else {
+                AuthID
+              }
+            </button>
           } @else {
             <sh-icon prefix>password</sh-icon>
           }
@@ -339,6 +346,9 @@
             {{ $any(item.formView).showPassword ? 'eye' : 'eye-slash' }}
           </sh-icon>
         </sh-form-field>
+        @if (item.oauthField === item.formView.name && oauthError(); as error) {
+          <sh-alert role="alert" color="error">{{ error }}</sh-alert>
+        }
       } @else if (item.formView.type === 'Enumeration') {
         @let options = mapOptions(item.formView);
         @let field = destinationChoiceField(item.fieldGroup, item.formView.name);
