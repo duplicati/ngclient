@@ -2033,6 +2033,51 @@
         }
       }
     },
+    "/api/v1/backup/{id}/combined-log": {
+      "get": {
+        "tags": [
+          "Duplicati.Server"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "pagesize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CombinedLogOutputDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/backup/{id}/remotelog": {
       "get": {
         "tags": [
@@ -4004,6 +4049,75 @@
           }
         },
         "additionalProperties": false
+      },
+      "CombinedLogEntryDto": {
+        "required": [
+          "Source",
+          "Timestamp",
+          "Type",
+          "Message",
+          "Exception",
+          "ID",
+          "OperationID"
+        ],
+        "type": "object",
+        "properties": {
+          "Source": {
+            "type": "string"
+          },
+          "Timestamp": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "Type": {
+            "type": "string"
+          },
+          "Message": {
+            "type": "string"
+          },
+          "Exception": {
+            "type": "string",
+            "nullable": true
+          },
+          "ID": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "OperationID": {
+            "type": "integer",
+            "nullable": true,
+            "format": "int64"
+          }
+        }
+      },
+      "CombinedLogOutputDto": {
+        "required": [
+          "Entries",
+          "BackupLogAvailable",
+          "BackupLogUnavailableReason",
+          "NextOffset"
+        ],
+        "type": "object",
+        "properties": {
+          "Entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CombinedLogEntryDto"
+            }
+          },
+          "BackupLogAvailable": {
+            "type": "boolean"
+          },
+          "BackupLogUnavailableReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "NextOffset": {
+            "type": "integer",
+            "nullable": true,
+            "format": "int64"
+          }
+        }
       },
       "CommandLineLogOutputDto": {
         "type": "object",

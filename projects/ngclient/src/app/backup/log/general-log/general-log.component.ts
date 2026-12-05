@@ -18,12 +18,19 @@ import { ShipIcon } from '@ship-ui/core/ship-icon';
 import { ShipProgressBar } from '@ship-ui/core/ship-progress-bar';
 import { ShipToggleCard } from '@ship-ui/core/ship-toggle-card';
 import { ShipTooltip } from '@ship-ui/core/ship-tooltip';
-import { defer, finalize, map, switchMap } from 'rxjs';
+import { defer, finalize, map, Observable, switchMap } from 'rxjs';
 import { downloadJson, logFileName } from '../../../core/functions/download-json';
-import { DuplicatiServer, IListResultFileset, SettingDto, SettingInputDto } from '../../../core/openapi';
+import {
+  CombinedLogEntryDto,
+  DuplicatiServer,
+  IListResultFileset,
+  SettingDto,
+  SettingInputDto,
+} from '../../../core/openapi';
 import { BytesPipe } from '../../../core/pipes/byte.pipe';
 import { DurationFormatPipe } from '../../../core/pipes/duration.pipe';
 import { BackupsState } from '../../../core/states/backups.state';
+import { SysinfoState } from '../../../core/states/sysinfo.state';
 import { LogLevel, ParsedLogLine, parseLogLine } from '../log-line';
 import { BackupResult, SyncResult } from '../log.types';
 
@@ -77,7 +84,8 @@ type LogEntry = {
 
 type LogEntryEvaluated = {
   id: number;
-  operationId: number;
+  key: number | string;
+  isServerLog: boolean;
   timestamp: number;
   type: string;
   // Exactly one of data (parsed Result rows) or rawMessage (everything else) is set
@@ -87,7 +95,13 @@ type LogEntryEvaluated = {
   // The Warnings and Errors of data, of the restore test and of each secondary destination, split into time, level, tag and message
   logLines?: ParsedLogLines & { sync: ParsedLogLines[]; restoreTest?: ParsedLogLines };
   // The row exactly as the server returned it, written to the downloaded file
-  raw: LogEntry;
+  raw: LogEntry | CombinedLogEntryDto;
+};
+
+type LogPage = {
+  entries: LogEntryEvaluated[];
+  cursor: number | null | undefined;
+  unavailable: string | null;
 };
 
 type LogPagination = {
@@ -157,12 +171,13 @@ export class GeneralLogComponent {
   #dupServer = inject(DuplicatiServer);
   #router = inject(Router);
   #backupsState = inject(BackupsState);
+  #sysinfo = inject(SysinfoState);
   #sizePipe = new BytesPipe();
   #durationPipe = new DurationFormatPipe();
 
   backupId = input.required<string>();
   pagination = linkedSignal({
-    source: this.backupId,
+    source: () => ({ id: this.backupId(), combined: this.#sysinfo.hasCombinedBackupLog() }),
     computation: (): LogPagination => ({ offset: undefined, pagesize: 100, previousOffsets: [] }),
   });
   isSuppressingWarning = signal(false);
@@ -196,7 +211,7 @@ export class GeneralLogComponent {
     computation: (): { id: number; text: string } | null => null,
   });
 
-  openEntry = linkedSignal({ source: this.pagination, computation: (): number | null => null });
+  openEntry = linkedSignal({ source: this.pagination, computation: (): number | string | null => null });
   // Keys of the log line rows the user has expanded, cleared when another entry is opened
   expandedLogLines = linkedSignal({
     source: this.pagination,
@@ -205,55 +220,77 @@ export class GeneralLogComponent {
   openSection = linkedSignal({ source: this.pagination, computation: (): 'errors' | 'warnings' | null => null });
 
   resource = rxResource({
-    params: () => ({ id: this.backupId(), offset: this.pagination().offset, pagesize: this.pagination().pagesize }),
-    stream: ({ params }) =>
-      defer(() =>
-        this.#dupServer.getApiV1BackupByIdLog({
-          path: { id: params.id },
-          query: { offset: params.offset, pagesize: params.pagesize },
-        })
-      ).pipe(
-        map((x) => {
-          return (x as LogEntry[]).map((y): LogEntryEvaluated => {
-            let data: LogEntryEvaluated['data'] | undefined;
-            if (y.Type === 'Result') {
-              try {
-                const parsed = JSON.parse(y.Message);
-                if (parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)) data = parsed;
-              } catch {
-                // Preserve old or unstructured rows without failing the whole page.
-              }
-            }
-            return {
-              id: y.ID,
-              operationId: y.OperationID,
-              timestamp: y.Timestamp * 1000,
-              type: y.Type,
-              data,
-              logLines: data && {
-                ...parseLogLines(data),
-                sync: (data.RemoteSynchronizationResults ?? []).map(parseLogLines),
-                restoreTest: data.RestoreTestResults ? parseLogLines(data.RestoreTestResults) : undefined,
-              },
-              rawMessage: data === undefined ? y.Message : undefined,
-              exception: JSON.stringify(y.Exception) === '{}' ? null : y.Exception,
-              raw: y,
-            };
-          });
-        })
-      ),
+    params: () => ({
+      id: this.backupId(),
+      offset: this.pagination().offset,
+      pagesize: this.pagination().pagesize,
+      combined: this.#sysinfo.hasCombinedBackupLog(),
+    }),
+    stream: ({ params }): Observable<LogPage> => {
+      const request = {
+        path: { id: params.id },
+        query: { offset: params.offset, pagesize: params.pagesize },
+      };
+      return params.combined
+        ? defer(() => this.#dupServer.getApiV1BackupByIdCombinedLog(request)).pipe(
+            map((page) => ({
+              entries: page.Entries.map((entry) => this.#evaluateEntry(entry)),
+              cursor: page.NextOffset,
+              unavailable: page.BackupLogAvailable ? null : (page.BackupLogUnavailableReason ?? 'unknown'),
+            }))
+          )
+        : defer(() => this.#dupServer.getApiV1BackupByIdLog(request)).pipe(
+            map((rows) => ({
+              entries: (rows as LogEntry[]).map((entry) => this.#evaluateEntry(entry)),
+              cursor: undefined,
+              unavailable: null,
+            }))
+          );
+    },
   });
 
-  // The API's offset is an exclusive ID cursor, not a row count or timestamp.
+  #evaluateEntry(row: LogEntry | CombinedLogEntryDto): LogEntryEvaluated {
+    const isServerLog = 'Source' in row && row.Source === 'Server';
+    let data: LogEntryEvaluated['data'];
+    if (!isServerLog && row.Type === 'Result') {
+      try {
+        const parsed = JSON.parse(row.Message);
+        if (parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)) data = parsed;
+      } catch {
+        // Preserve old or unstructured rows without failing the whole page.
+      }
+    }
+    return {
+      id: row.ID,
+      key: isServerLog ? `server-${row.ID}` : row.ID,
+      isServerLog,
+      timestamp: row.Timestamp * 1000,
+      type: isServerLog ? 'Error' : row.Type,
+      data,
+      logLines: data && {
+        ...parseLogLines(data),
+        sync: (data.RemoteSynchronizationResults ?? []).map(parseLogLines),
+        restoreTest: data.RestoreTestResults ? parseLogLines(data.RestoreTestResults) : undefined,
+      },
+      rawMessage: data === undefined ? row.Message : undefined,
+      exception: JSON.stringify(row.Exception) === '{}' ? null : row.Exception,
+      raw: row,
+    };
+  }
+
   #olderOffset = computed(() => {
     if (!this.resource.hasValue()) return undefined;
-    const entries = this.resource.value();
+    const { entries, cursor } = this.resource.value();
+    if (cursor !== undefined) return cursor ?? undefined;
+
+    // The legacy API uses an exclusive ID cursor.
     const page = this.pagination();
     const offset = entries.at(-1)?.id;
     if (entries.length < page.pagesize || offset === undefined || offset <= 0) return undefined;
     if (page.offset !== undefined && offset >= page.offset) return undefined;
     return offset;
   });
+
   hasOlderEntries = computed(() => !this.resource.isLoading() && this.#olderOffset() !== undefined);
   hasNewerEntries = computed(() => !this.resource.isLoading() && this.pagination().previousOffsets.length > 0);
 
@@ -271,7 +308,7 @@ export class GeneralLogComponent {
   downloadLog() {
     if (!this.resource.hasValue()) return;
     downloadJson(
-      this.resource.value().map((x) => x.raw),
+      this.resource.value().entries.map((x) => x.raw),
       logFileName('job-log', this.backupId())
     );
   }
@@ -411,7 +448,7 @@ export class GeneralLogComponent {
   }
 
   toggleOpenEntry(item: LogEntryEvaluated) {
-    const id = item.id;
+    const id = item.key;
     this.expandedLogLines.set(new Set());
     if (this.openEntry() === id) {
       this.openEntry.set(null);

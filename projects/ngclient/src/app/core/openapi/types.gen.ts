@@ -105,6 +105,23 @@ export type ChangelogDto = {
     Changelog: string | null;
 };
 
+export type CombinedLogEntryDto = {
+    Source: string;
+    Timestamp: number;
+    Type: string;
+    Message: string;
+    Exception: string | null;
+    ID: number;
+    OperationID: number | null;
+};
+
+export type CombinedLogOutputDto = {
+    Entries: Array<CombinedLogEntryDto>;
+    BackupLogAvailable: boolean;
+    BackupLogUnavailableReason: string | null;
+    NextOffset: number | null;
+};
+
 export type CommandLineLogOutputDto = {
     Pagesize?: number;
     Offset?: number;
@@ -2525,6 +2542,27 @@ export type GetApiV1BackupByIdLogResponses = {
 };
 
 export type GetApiV1BackupByIdLogResponse = GetApiV1BackupByIdLogResponses[keyof GetApiV1BackupByIdLogResponses];
+
+export type GetApiV1BackupByIdCombinedLogData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        offset?: number;
+        pagesize?: number;
+    };
+    url: '/api/v1/backup/{id}/combined-log';
+};
+
+export type GetApiV1BackupByIdCombinedLogResponses = {
+    /**
+     * OK
+     */
+    200: CombinedLogOutputDto;
+};
+
+export type GetApiV1BackupByIdCombinedLogResponse = GetApiV1BackupByIdCombinedLogResponses[keyof GetApiV1BackupByIdCombinedLogResponses];
 
 export type GetApiV1BackupByIdRemotelogData = {
     body?: never;
