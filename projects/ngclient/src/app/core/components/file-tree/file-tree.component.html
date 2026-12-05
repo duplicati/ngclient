@@ -53,6 +53,7 @@
     <ng-template #recursiveTree let-data>
       <sh-list role="presentation" [style.padding-left.rem]="data.level * 0.25">
         @let children = visibleTreeChildren(data.children);
+        @let setSize = treeSetSize(children);
         @for (node of children; track node.id; let position = $index) {
           @if (node.isLoadMore) {
             <div
@@ -62,7 +63,7 @@
               [attr.aria-label]="node.text ?? node.id"
               [attr.aria-level]="data.level + 1"
               [attr.aria-posinset]="position + 1"
-              [attr.aria-setsize]="treeSetSize(children)"
+              [attr.aria-setsize]="setSize"
               [attr.tabindex]="!disabled() && activeTreePath() === node.id ? 0 : -1"
               (focus)="rememberTreeFocus(node)"
               (keydown)="onTreeKeydown($event, node)"
@@ -96,7 +97,7 @@
               [attr.aria-description]="treeItemDescription(node)"
               [attr.aria-level]="data.level + 1"
               [attr.aria-posinset]="position + 1"
-              [attr.aria-setsize]="treeSetSize(children)"
+              [attr.aria-setsize]="setSize"
               [attr.tabindex]="!disabled() && activeTreePath() === node.id ? 0 : -1"
               (focus)="rememberTreeFocus(node)"
               (keydown)="onTreeKeydown($event, node)"

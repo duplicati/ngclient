@@ -97,7 +97,7 @@ describe('restore file tree across operating systems', () => {
           BackupId: 'backup-42',
           Time: '2026-10-01T12:00:00Z',
           Paths: [folder],
-          PageSize: 0,
+          PageSize: 250,
           Page: 0,
           ReturnExtended: true,
         },
