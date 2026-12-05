@@ -46,3 +46,27 @@ for (const scenario of [
     expect(writes).toEqual([]);
   });
 }
+
+test('a missing backup draft explains what happened and offers a way home', async ({ authenticatedPage: page }) => {
+  await page.route('**/api/v2/connection-strings', (route) => route.fulfill({ json: { Success: true, Data: [] } }));
+  const dialogs: string[] = [];
+  page.on('dialog', async (dialog) => {
+    dialogs.push(dialog.message());
+    await dialog.dismiss();
+  });
+
+  await page.evaluate(() => {
+    history.pushState(null, '', '/backup-draft/missing-draft/general');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
+  const editor = page.locator('app-backup');
+  await expect(editor.getByRole('alert')).toContainText('This backup draft is no longer available.');
+  await expect(editor.getByRole('progressbar')).toHaveCount(0);
+  await expect(editor.getByRole('navigation', { name: 'Backup steps' })).toHaveCount(0);
+  expect(dialogs).toEqual([]);
+
+  const home = editor.getByRole('link', { name: 'Back to Home', exact: true });
+  await home.press('Enter');
+  await expect(page).toHaveURL('/');
+  await expect(page.getByRole('heading', { name: 'My backups', exact: true })).toBeVisible();
+});
