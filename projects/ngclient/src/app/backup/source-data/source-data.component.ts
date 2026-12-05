@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   effect,
   ElementRef,
   inject,
@@ -9,6 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { form, FormField } from '@angular/forms/signals';
 import { compatForm } from '@angular/forms/signals/compat';
@@ -130,6 +132,7 @@ export default class SourceDataComponent {
   #sysInfo = inject(SysinfoState);
   #webModules = inject(WebModulesService);
   #dupServer = inject(DuplicatiServer);
+  #destroyRef = inject(DestroyRef);
 
   // Hyper-V sources are stored by machine GUID; the server listing of %HYPERV% names them
   #hypervNames = signal<Record<string, string>>({});
@@ -166,6 +169,7 @@ export default class SourceDataComponent {
     })
   );
   newPathForm = form(signal<string | null>(''));
+  readonly directPathChecks = signal<ReadonlyMap<string, { status: 'checking' | 'unverified' }>>(new Map());
   filesLargerThan = computed(() => {
     const { size, unit } = this.sourceForm.filesLargerThan().value();
     return size !== null && unit !== null ? `${size}${unit}` : null;
@@ -571,17 +575,33 @@ export default class SourceDataComponent {
   }
 
   addNewPath() {
-    const currentPath = this.sourcePathField().value();
     const newPath = this.newPathForm().value();
+    if (!newPath?.trim()) return;
 
-    // TODO - Add path validation
-    const existing = currentPath?.split('\0') || [];
-
-    if (newPath && !existing.includes(newPath)) existing.push(newPath);
-
-    const updatedPath = existing.filter((x) => x && x !== '').join('\0');
-    this.sourcePathField().value.set(updatedPath);
     this.newPathForm().value.set('');
+    const existing = (this.sourcePathField().value() ?? '').split('\0').filter(Boolean);
+    if (existing.includes(newPath)) return;
+
+    this.sourcePathField().value.set([...existing, newPath].join('\0'));
+    // The local filesystem validator cannot resolve remote sources or application-specific paths.
+    if (/^[@+-]/.test(newPath) || /^%(HYPERV|MSSQL)%/i.test(newPath)) return;
+
+    const check = { status: 'checking' } as const;
+    this.directPathChecks.update((checks) => new Map(checks).set(newPath, check));
+    const finish = (verified: boolean) => {
+      this.directPathChecks.update((checks) => {
+        // A removed path may have been added again while its earlier check was in flight.
+        if (checks.get(newPath) !== check) return checks;
+        const updated = new Map(checks);
+        if (verified) updated.delete(newPath);
+        else updated.set(newPath, { status: 'unverified' });
+        return updated;
+      });
+    };
+
+    defer(() => this.#dupServer.postApiV1FilesystemValidate({ body: { path: newPath } }))
+      .pipe(takeUntilDestroyed(this.#destroyRef))
+      .subscribe({ next: () => finish(true), error: () => finish(false) });
   }
 
   goBack() {

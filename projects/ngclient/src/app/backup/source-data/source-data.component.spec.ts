@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ShipDialogService } from '@ship-ui/core/ship-dialog';
-import { of, Subject } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BackupDto, DuplicatiServer } from '../../core/openapi';
 import { TimespanLiteralsService } from '../../core/services/timespan-literals.service';
@@ -24,6 +24,7 @@ describe('SourceDataComponent form contracts', () => {
   const dialogClosed = new Subject<string[] | null>();
   const openDialog = vi.fn((..._args: unknown[]) => ({ closed: dialogClosed }));
   const original = '/documents/\0/music/\0-*.tmp';
+  const validate = vi.fn((..._args: unknown[]) => of({}));
   const listFilesystem = vi.fn((..._args: unknown[]) => of([] as unknown[]));
 
   async function settle() {
@@ -45,7 +46,10 @@ describe('SourceDataComponent form contracts', () => {
         { provide: Router, useValue: { navigate } },
         { provide: ActivatedRoute, useValue: { parent: {} } },
         { provide: ShipDialogService, useValue: { open: openDialog } },
-        { provide: DuplicatiServer, useValue: { postApiV1Filesystem: listFilesystem } },
+        {
+          provide: DuplicatiServer,
+          useValue: { postApiV1Filesystem: listFilesystem, postApiV1FilesystemValidate: validate },
+        },
         { provide: TimespanLiteralsService, useValue: {} },
         { provide: WebModulesService, useValue: {} },
         { provide: ServerSettingsService, useValue: {} },
@@ -211,6 +215,20 @@ describe('SourceDataComponent form contracts', () => {
     fixture.componentInstance.addNewPath();
     await settle();
     expect(state.sourcePath()).toBe(original + '\0/pictures/');
+    expect(validate).toHaveBeenCalledExactlyOnceWith({ body: { path: '/pictures/' } });
+    expect(fixture.nativeElement.querySelector('.source-path-warning')).toBeNull();
+  });
+
+  it('keeps an unavailable direct path and shows its warning next to it', async () => {
+    await render();
+    validate.mockReturnValueOnce(throwError(() => new Error('The path does not exist')));
+    await input('input[placeholder="Add a direct path"]', '/missing/');
+    fixture.componentInstance.addNewPath();
+    await settle();
+    const warning = fixture.nativeElement.querySelector('.source-path-warning');
+    expect(warning?.closest('.path').textContent).toContain('/missing/');
+    expect(warning?.textContent).toContain('The server could not verify this path.');
+    expect(state.sourcePath()).toBe(original + '\0/missing/');
   });
 
   it('commits an edited path and discards a cancelled edit', async () => {

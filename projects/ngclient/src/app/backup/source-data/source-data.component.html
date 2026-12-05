@@ -143,6 +143,11 @@
                       @let displayParts = displayPathParts(path);
                       <!-- Kept on one line: the text is white-space: pre-wrap -->
                       <span class="source-path-text" [title]="path">@if (displayParts) {<strong class="source-path-shortcut">{{ displayParts.name }}</strong>}{{ displayParts?.rest ?? path }}</span>
+                      @if (directPathChecks().get(path)?.status === 'unverified') {
+                        <span class="source-path-warning" role="status" i18n>
+                          The server could not verify this path. Check it before running the backup.
+                        </span>
+                      }
                       @if (resolvedPath) {
                         <span class="source-path-text source-path-resolved" [title]="resolvedPath">({{ resolvedPath }})</span>
                       }
