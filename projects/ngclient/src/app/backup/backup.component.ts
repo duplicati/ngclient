@@ -1,6 +1,6 @@
 import { ShipButton } from '@ship-ui/core/ship-button';
 import { ShipIcon } from '@ship-ui/core/ship-icon';
-import { ChangeDetectionStrategy, Component, effect, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { ShipAlert } from '@ship-ui/core/ship-alert';
@@ -42,6 +42,7 @@ export default class BackupComponent {
   saveState = this.#backupState.saveState;
   isSubmitting = this.#backupState.isSubmitting;
   finishedLoading = this.#backupState.finishedLoading;
+  readonly draftMissing = signal(false);
 
   readonly routeId = input.required<string>({ alias: 'id' });
   #routeUrlSignal = toSignal(this.#route.url);
@@ -52,6 +53,7 @@ export default class BackupComponent {
 
     if (backupId == this.#backupState.backupId()) return;
     this.#backupState.backupId.set(backupId);
+    this.draftMissing.set(false);
 
     if (backupId !== 'new') {
       this.getBackup(backupId, isDraft);
@@ -112,9 +114,7 @@ export default class BackupComponent {
       const backup = this.#backupsState.draftBackups().find((x) => x.id === id);
 
       if (!backup) {
-        // TODO alert the user
-
-        alert('Backup not found');
+        this.draftMissing.set(true);
         return;
       }
 

@@ -1,79 +1,88 @@
 <app-status-bar />
 
-<header>
-  @if (!isNew()) {
-    <div class="editor-title">
-      <p>Editing: {{ backupName() }}</p>
-      @if (!isDraft()) {
-        <button
-          shButton
-          type="button"
-          class="primary raised editor-save"
-          [class.loading]="isSubmitting()"
-          [disabled]="!finishedLoading() || isSubmitting()"
-          (click)="saveChanges()"
-          i18n>
-          <sh-icon>floppy-disk</sh-icon>
-          Save changes
-        </button>
-      }
-    </div>
-  }
-  <nav class="backup-stepper" aria-label="Backup steps" i18n-aria-label [inert]="isSubmitting()">
-    <a
-      routerLinkActive="active"
-      ariaCurrentWhenActive="step"
-      [routerLink]="[isDraft() ? '/backup-draft' : '/backup', backupId(), 'general']"
-      i18n>
-      General
-    </a>
-    <a
-      routerLinkActive="active"
-      ariaCurrentWhenActive="step"
-      [routerLink]="[isDraft() ? '/backup-draft' : '/backup', backupId(), 'source-data']"
-      i18n>
-      Source Data
-    </a>
-    <a
-      routerLinkActive="active"
-      ariaCurrentWhenActive="step"
-      [routerLink]="[isDraft() ? '/backup-draft' : '/backup', backupId(), 'destination']"
-      i18n>
-      Destination
-    </a>
-    <a
-      routerLinkActive="active"
-      ariaCurrentWhenActive="step"
-      [routerLink]="[isDraft() ? '/backup-draft' : '/backup', backupId(), 'schedule']"
-      i18n>
-      Schedule
-    </a>
-    <a
-      routerLinkActive="active"
-      ariaCurrentWhenActive="step"
-      [routerLink]="[isDraft() ? '/backup-draft' : '/backup', backupId(), 'options']"
-      i18n>
-      Options
-    </a>
-  </nav>
-</header>
-
-@if (saveState().status === 'pending') {
-  <p role="status" i18n>Saving backup settings…</p>
-} @else if (saveState().status === 'error') {
-  <sh-alert color="error" i18n>
-    Could not save the backup settings. Your changes have been kept. Please try again.
-  </sh-alert>
-} @else if (saveState().status === 'success') {
-  <p role="status" i18n>Backup settings saved.</p>
-} @else if (saveState().status === 'cancelled') {
-  <p role="status" i18n>Save interrupted. Check the backup settings before trying again.</p>
-}
-
-@if (!finishedLoading()) {
-  <sh-progress-bar class="indeterminate primary"></sh-progress-bar>
+@if (draftMissing()) {
+  <header>
+    <sh-alert color="error" role="alert" i18n>
+      This backup draft is no longer available. Import the backup configuration again to continue editing.
+    </sh-alert>
+    <a shButton class="primary raised" routerLink="/" i18n>Back to Home</a>
+  </header>
 } @else {
-  <section [inert]="isSubmitting()" [attr.aria-busy]="isSubmitting()">
-    <router-outlet></router-outlet>
-  </section>
+  <header>
+    @if (!isNew()) {
+      <div class="editor-title">
+        <p>Editing: {{ backupName() }}</p>
+        @if (!isDraft()) {
+          <button
+            shButton
+            type="button"
+            class="primary raised editor-save"
+            [class.loading]="isSubmitting()"
+            [disabled]="!finishedLoading() || isSubmitting()"
+            (click)="saveChanges()"
+            i18n>
+            <sh-icon>floppy-disk</sh-icon>
+            Save changes
+          </button>
+        }
+      </div>
+    }
+    <nav class="backup-stepper" aria-label="Backup steps" i18n-aria-label [inert]="isSubmitting()">
+      <a
+        routerLinkActive="active"
+        ariaCurrentWhenActive="step"
+        [routerLink]="[isDraft() ? '/backup-draft' : '/backup', backupId(), 'general']"
+        i18n>
+        General
+      </a>
+      <a
+        routerLinkActive="active"
+        ariaCurrentWhenActive="step"
+        [routerLink]="[isDraft() ? '/backup-draft' : '/backup', backupId(), 'source-data']"
+        i18n>
+        Source Data
+      </a>
+      <a
+        routerLinkActive="active"
+        ariaCurrentWhenActive="step"
+        [routerLink]="[isDraft() ? '/backup-draft' : '/backup', backupId(), 'destination']"
+        i18n>
+        Destination
+      </a>
+      <a
+        routerLinkActive="active"
+        ariaCurrentWhenActive="step"
+        [routerLink]="[isDraft() ? '/backup-draft' : '/backup', backupId(), 'schedule']"
+        i18n>
+        Schedule
+      </a>
+      <a
+        routerLinkActive="active"
+        ariaCurrentWhenActive="step"
+        [routerLink]="[isDraft() ? '/backup-draft' : '/backup', backupId(), 'options']"
+        i18n>
+        Options
+      </a>
+    </nav>
+  </header>
+
+  @if (saveState().status === 'pending') {
+    <p role="status" i18n>Saving backup settings…</p>
+  } @else if (saveState().status === 'error') {
+    <sh-alert color="error" i18n>
+      Could not save the backup settings. Your changes have been kept. Please try again.
+    </sh-alert>
+  } @else if (saveState().status === 'success') {
+    <p role="status" i18n>Backup settings saved.</p>
+  } @else if (saveState().status === 'cancelled') {
+    <p role="status" i18n>Save interrupted. Check the backup settings before trying again.</p>
+  }
+
+  @if (!finishedLoading()) {
+    <sh-progress-bar class="indeterminate primary"></sh-progress-bar>
+  } @else {
+    <section [inert]="isSubmitting()" [attr.aria-busy]="isSubmitting()">
+      <router-outlet></router-outlet>
+    </section>
+  }
 }
