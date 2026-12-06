@@ -2,5 +2,6 @@
   "editor.defaultFormatter": "oxc.oxc-vscode",
   "editor.formatOnSave": true,
   "editor.formatOnSaveMode": "file",
+  "files.eol": "\n",
   "oxc.enable.oxlint": false
 }
