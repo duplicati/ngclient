@@ -33,6 +33,7 @@ import {
 import { TimespanLiteralsService } from '../core/services/timespan-literals.service';
 import { AsyncOperation } from '../core/signals/async-operation';
 import { ConnectionStringsState } from '../core/states/connection-strings.state';
+import { findOutOfRangeOption } from './options/options-list/option-value-range';
 import { SysinfoState } from '../core/states/sysinfo.state';
 import { ServerSettingsService } from '../settings/server-settings.service';
 import { FormView, getConfigurationByUrl } from './destination/destination.config-utilities';
@@ -216,6 +217,7 @@ export class BackupState {
       shortDescription: x.ShortDescription ?? undefined,
       longDescription: x.LongDescription ?? undefined,
       options: x.ValidValues,
+      valueRange: x.ValueRange,
     } as FormView;
   }
   encryptionOptions = computed(() => {
@@ -260,6 +262,7 @@ export class BackupState {
 
   submit(withoutExit = false) {
     if (this.isSubmitting() || this.#encryptionConfirmation) return;
+    if (this.#validateOptionRanges()) return;
     if (this.#needsEncryptionConfirmation()) {
       const context = { id: this.backupId(), url: this.targetUrls()[0]?.url ?? '' };
       this.#encryptionConfirmation = context;
@@ -371,7 +374,33 @@ export class BackupState {
     );
   }
 
+  #validateOptionRanges() {
+    const info = this.#sysinfo.systemInfo();
+    const modules = [
+      ...(info?.GenericModules ?? []),
+      ...(info?.CompressionModules ?? []),
+      ...(info?.EncryptionModules ?? []),
+    ];
+    const definitions = [
+      ...this.advancedOptions(),
+      ...(info?.ServerOnlyOptions ?? []).map(this.#mapCommandLineArgumentsToFormViews),
+      ...modules.flatMap((module) => module.Options?.map(this.#mapCommandLineArgumentsToFormViews) ?? []),
+    ];
+    const option = findOutOfRangeOption(this.settings(), definitions);
+    if (!option) return false;
+
+    this.#dialog.open(ConfirmDialogComponent, {
+      data: {
+        title: $localize`Validation Error`,
+        message: $localize`Value is out of range for ${option}.`,
+        confirmText: $localize`OK`,
+      },
+    });
+    return true;
+  }
+
   validateBeforeSubmit() {
+    if (this.#validateOptionRanges()) return 'options';
     this.generalForm.markAllAsTouched();
     this.sourceDataForm.markAllAsTouched();
     this.descriptionField().markAsTouched();

@@ -202,6 +202,8 @@ async function setupAuthentication(
     sendTaskQueue,
     sendNotifications,
     sendRemoteControlStatus,
+    setSystemOptions: (options: unknown[]) =>
+      Object.assign(getResponses['/api/v1/systeminfo'] as object, { Options: options }),
     setServerOnlyOptions: (names: string[]) =>
       Object.assign(getResponses['/api/v1/systeminfo'] as object, {
         ServerOnlyOptions: names.map((Name) => ({ Name })),

@@ -88,6 +88,9 @@
       [formField]="settingsTextForm"
       (blur)="saveSettingsText()"
       placeholder="Paste advanced options here, one per line."></textarea>
+    @if (outOfRangeOption(); as option) {
+      <p role="alert" i18n>{{ option }}: Value is out of range.</p>
+    }
   } @else {
     @if (selectedSettings().length === 0) {
       <div class="placeholder">Add a setting above to get started.</div>
@@ -362,6 +365,11 @@
           <sh-icon>x-bold</sh-icon>
         </button>
       </div>
+      @if (isOptionOutOfRange(options()[item.Index]?.Value, item.FormView.valueRange)) {
+        <p class="error" role="alert" i18n>
+          {{ item.FormView.shortDescription || item.FormView.name }}: Value is out of range.
+        </p>
+      }
     }
   }
 </section>

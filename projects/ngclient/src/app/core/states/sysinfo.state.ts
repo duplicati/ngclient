@@ -397,6 +397,7 @@ export class SysinfoState {
       longDescription: x.LongDescription ?? undefined,
       deprecatedDescription: (x.Deprecated ?? false) ? (x.DeprecationMessage ?? undefined) : undefined,
       options: x.ValidValues,
+      valueRange: x.ValueRange,
       defaultValue: x.DefaultValue,
     } as FormView;
   }

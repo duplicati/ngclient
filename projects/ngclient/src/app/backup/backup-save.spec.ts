@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { ShipDialogService } from '@ship-ui/core/ship-dialog';
 import { EMPTY, of, Subject } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BackupDto, DuplicatiServer } from '../core/openapi';
+import { BackupDto, DuplicatiServer, SystemInfoDto } from '../core/openapi';
 import { TimespanLiteralsService } from '../core/services/timespan-literals.service';
 import { ConnectionStringsState } from '../core/states/connection-strings.state';
 import { SysinfoState } from '../core/states/sysinfo.state';
@@ -13,6 +13,7 @@ import { BackupState } from './backup.state';
 
 describe('backup save lifecycle', () => {
   let state: BackupState;
+  const systemInfo = signal<SystemInfoDto | null>(null);
   let response: Subject<any>;
   let connection: Subject<any>;
   const open = vi.fn((_component: unknown, _options: { closed: (confirmed: boolean) => void }) => {});
@@ -26,6 +27,7 @@ describe('backup save lifecycle', () => {
   }
   beforeEach(() => {
     vi.clearAllMocks();
+    systemInfo.set(null);
     response = new Subject();
     connection = new Subject();
     create.mockReturnValue(response);
@@ -36,7 +38,7 @@ describe('backup save lifecycle', () => {
       providers: [
         BackupState,
         { provide: Router, useValue: { navigate } },
-        { provide: SysinfoState, useValue: { systemInfo: signal(null), hasBackupRunAfter: signal(false) } },
+        { provide: SysinfoState, useValue: { systemInfo, hasBackupRunAfter: signal(false) } },
         { provide: ShipDialogService, useValue: { open } },
         { provide: DuplicatiServer, useValue: { postApiV1Backups: create, putApiV1BackupById: update } },
         { provide: ServerSettingsService, useValue: {} },
@@ -56,6 +58,21 @@ describe('backup save lifecycle', () => {
     TestBed.resetTestingModule();
     response.complete();
     connection.complete();
+  });
+
+  it('blocks saving a value outside a server-advertised range and accepts the inclusive bound', () => {
+    systemInfo.set({
+      Options: [{ Name: 'new-decimal-option', Type: 'Decimal', ValueRange: { Minimum: '0', Maximum: '100' } }],
+    } as SystemInfoDto);
+    state.settings.set([{ Name: '--new-decimal-option', Value: '150' }]);
+
+    expect(state.validateBeforeSubmit()).toBe('options');
+    state.submit();
+    expect(create).not.toHaveBeenCalled();
+
+    state.settings.set([{ Name: '--new-decimal-option', Value: '100' }]);
+    state.submit();
+    expect(create).toHaveBeenCalledTimes(1);
   });
 
   it('sends a chosen existing database only for the matching new destination', () => {
