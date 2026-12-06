@@ -173,6 +173,14 @@ export const routes: Routes = [
                     loadComponent: () => import('./backup/database/database.component'),
                   },
                   {
+                    path: 'commandline',
+                    loadComponent: () => import('./backup/commandline/commandline.component'),
+                  },
+                  {
+                    path: 'commandline/:runId',
+                    loadComponent: () => import('./backup/commandline-result/commandline-result.component'),
+                  },
+                  {
                     path: 'backup/:id/commandline',
                     loadComponent: () => import('./backup/commandline/commandline.component'),
                   },

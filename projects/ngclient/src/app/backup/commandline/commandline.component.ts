@@ -90,15 +90,19 @@ export default class CommandlineComponent {
   }
 
   finishedLoading = this.#backupState.finishedLoading;
-  backupId = this.#backupState.backupId;
   filters = signal<string[]>([]);
   settings = this.#backupState.settings;
 
   #e = effect(() => {
     const backupId = this.#routeParamsSignal()?.['id'];
 
-    this.#backupState.backupId.set(backupId);
-    this.getBackup(backupId);
+    if (backupId) {
+      this.#backupState.backupId.set(backupId);
+      this.getBackup(backupId);
+    } else {
+      this.applyStateFromUrl();
+      this.#backupState.finishedLoading.set(true);
+    }
   });
 
   getBackup(id: string) {
@@ -147,17 +151,24 @@ export default class CommandlineComponent {
     const args = [targetUrl, ...baseArgs].filter((x) => x.length > 0);
     const stdForm = this.standardFields.value;
     const filters = this.filters();
+    const backupId = this.backupIdField().value();
+    const jobId = this.#routeParamsSignal()?.['id'] as string | undefined;
+    // The backup form adds implicit options such as --no-encryption. Standalone runs use explicit options only.
+    const settings = jobId
+      ? this.#backupState.mapFormsToSettings(['backup-id', 'backup-name', 'dbpath'])
+      : this.settings().filter((setting) => {
+          const name = setting.Name?.replace(/^--/, '').toLowerCase();
+          return name && name !== 'backup-id' && name !== 'backup-name';
+        });
 
     const command = [
       baseCmd.command!,
       ...args,
-      `--backup-name=${stdForm['backup-name']}`,
-      `--dbpath=${stdForm.dbpath}`,
-      `--backup-id=${this.backupIdField().value()}`,
+      ...(jobId || stdForm['backup-name'] ? [`--backup-name=${stdForm['backup-name']}`] : []),
+      ...(jobId ? [`--dbpath=${stdForm.dbpath}`] : []),
+      ...(jobId || backupId ? [`--backup-id=${backupId}`] : []),
       ...filters.filter((x) => x).map((x) => (x!.startsWith('-') ? `--exclude=${x?.slice(1)}` : `--include=${x}`)),
-      ...this.#backupState
-        .mapFormsToSettings(['backup-id', 'backup-name', 'dbpath'])
-        .map((x) => `${x.Name.startsWith('--') ? '' : '--'}${x.Name}=${x.Value}`),
+      ...settings.map((x) => `${x.Name?.startsWith('--') ? '' : '--'}${x.Name}=${x.Value}`),
       '--disable-module=console-password-input',
     ];
 
@@ -168,7 +179,7 @@ export default class CommandlineComponent {
     ).subscribe({
       next: (response) => {
         if (response.Status === 'OK') {
-          this.#router.navigate(['backup', this.backupId(), 'commandline', response.ID], {
+          this.#router.navigate(jobId ? ['backup', jobId, 'commandline', response.ID] : ['commandline', response.ID], {
             queryParams: { state: stateId },
           });
         }
