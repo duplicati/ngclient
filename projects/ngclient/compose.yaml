@@ -2,7 +2,7 @@ services:
   nginx:
     image: nginx:alpine
     ports:
-      - "127.0.0.1:8200:8200"
+      - '127.0.0.1:8200:8200'
     volumes:
       - type: bind
         source: ./nginx.conf
@@ -17,12 +17,12 @@ services:
   duplicati:
     image: duplicati/duplicati:latest
     environment:
-      UID: "1000"
-      GID: "1000"
+      UID: '1000'
+      GID: '1000'
       TZ: Etc/UTC
       # Local credentials for reproducing reverse-proxy behavior.
       DUPLICATI__WEBSERVICE_PASSWORD: admin
-      DUPLICATI__WEBSERVICE_ALLOWED_HOSTNAMES: "localhost;127.0.0.1"
+      DUPLICATI__WEBSERVICE_ALLOWED_HOSTNAMES: 'localhost;127.0.0.1'
     volumes:
       - duplicati_config:/data
       - ./duplicati_data:/source

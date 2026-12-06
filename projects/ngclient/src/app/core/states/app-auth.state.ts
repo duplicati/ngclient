@@ -65,16 +65,16 @@ export class AppAuthState {
         },
       })
     ).pipe(
-        take(1),
-        tap((res) => {
-          if (res.AccessToken) {
-            this.#token.set(res.AccessToken);
-            this.setRefreshNonce(res.RefreshNonce, rememberMe);
-          } else {
-            this.#token.set(null);
-          }
-        })
-      );
+      take(1),
+      tap((res) => {
+        if (res.AccessToken) {
+          this.#token.set(res.AccessToken);
+          this.setRefreshNonce(res.RefreshNonce, rememberMe);
+        } else {
+          this.#token.set(null);
+        }
+      })
+    );
   }
 
   #refreshRequest$: Observable<AccessTokenOutputDto> | null = null;
@@ -97,16 +97,16 @@ export class AppAuthState {
           path: { operation: 'websocket' },
         })
       ).pipe(
-          take(1),
-          tap((res) => {
-            if (res.Token) {
-              this.#token.set(res.Token);
-            }
-          }),
-          map((res) => {
-            return <AccessTokenOutputDto>{ AccessToken: res.Token };
-          })
-        );
+        take(1),
+        tap((res) => {
+          if (res.Token) {
+            this.#token.set(res.Token);
+          }
+        }),
+        map((res) => {
+          return <AccessTokenOutputDto>{ AccessToken: res.Token };
+        })
+      );
     }
 
     if (this.#refreshRequest$) {
