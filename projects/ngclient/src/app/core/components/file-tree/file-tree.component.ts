@@ -1703,7 +1703,7 @@ export default class FileTreeComponent {
     const remote = node?.remoteSource;
     this.isLoading.set(node?.isLoadMore ? (node.id ?? newPath) : newPath);
 
-    (this.#getFilePath(newPath, remote, offset, node !== null) as Observable<any>)
+    (this.#getFilePath(newPath, remote, offset, true) as Observable<any>)
       .pipe(finalize(() => this.isLoading.set(null)))
       .subscribe({
         next: (x) => {
