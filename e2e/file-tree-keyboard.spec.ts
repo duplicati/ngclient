@@ -87,13 +87,43 @@ for (const theme of ['light', 'dark']) {
       await page.keyboard.press('Enter');
       await expect(music).toHaveAttribute('aria-checked', 'true');
       await expect(documents).toHaveAttribute('aria-checked', 'true');
+      const action = music.getByRole('button', { name: 'Choose what to include', exact: true });
       await page.keyboard.press('Tab');
-      await expect(tree.locator('[role=treeitem]:focus')).toHaveCount(0);
+      await expect(action).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(tree.locator(':focus-within')).toHaveCount(0);
+      await page.keyboard.press('Shift+Tab');
+      await expect(action).toBeFocused();
       await page.keyboard.press('Shift+Tab');
       await expect(music).toBeFocused();
       await music.click();
       await expect(music).toHaveAttribute('aria-checked', 'false');
       expect(paths).toEqual(['/', '/Documents/']);
+
+      // The folder action is reachable from the active row without adding every
+      // folder's action to the tab order.
+      await expect(tree).toHaveAttribute('aria-multiselectable', 'true');
+      await expect(documents.getByRole('button', { name: 'Choose what to include', exact: true })).toHaveAttribute(
+        'tabindex',
+        '-1'
+      );
+      await page.keyboard.press('Tab');
+      await expect(action).toBeFocused();
+      await page.keyboard.press('Enter');
+      const picker = page.getByRole('dialog').filter({
+        has: page.getByRole('heading', { name: 'Choose what to include', exact: true }),
+      });
+      await expect(picker).toBeVisible();
+      await expect(picker.getByRole('treeitem', { name: '/Music/', exact: true })).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(picker).toBeHidden();
+      await expect(action).toBeFocused();
+      await expect(music).toHaveAttribute('aria-checked', 'false');
+      await page.keyboard.press('Space');
+      await expect(picker).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(picker).toBeHidden();
+      await expect(music).toHaveAttribute('aria-checked', 'false');
     }
   );
 }

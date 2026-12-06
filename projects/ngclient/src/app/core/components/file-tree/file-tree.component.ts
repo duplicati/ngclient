@@ -1187,7 +1187,8 @@ export default class FileTreeComponent {
   }
 
   onTreeKeydown(event: KeyboardEvent, node: FileTreeNode) {
-    if (this.disabled() || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.target !== event.currentTarget || this.disabled() || event.altKey || event.ctrlKey || event.metaKey)
+      return;
     const rows = this.visibleTreeRows();
     const index = rows.findIndex((row) => row.node.id === node.id);
     if (index < 0) return;

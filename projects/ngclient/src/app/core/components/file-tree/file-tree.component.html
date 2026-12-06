@@ -193,7 +193,7 @@
                   shButton
                   type="button"
                   class="icon small row-action"
-                  tabindex="-1"
+                  [attr.tabindex]="activeTreePath() === node.id ? 0 : -1"
                   [class.picked]="picked"
                   [attr.aria-label]="picked ? includePickLabels.edit : includePickLabels.choose"
                   [shTooltip]="picked ? includePickLabels.edit : includePickLabels.choose"
