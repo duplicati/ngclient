@@ -22,6 +22,7 @@ import { randomUUID } from '../core/functions/crypto';
 import {
   ArgumentType,
   BackupDto,
+  CreateConnectionStringDto,
   DuplicatiServer,
   ICommandLineArgument,
   OperationType,
@@ -324,7 +325,7 @@ export class BackupState {
         this.#saveContext = context;
         if (isDraft) backup.Backup.Metadata = this.backupMetadata() ? { ...this.backupMetadata() } : null;
 
-        return this.#saveConnectionStringIfNeeded(context.targets).pipe(
+        return this.#saveConnectionStringIfNeeded(context.targets, createsBackup ? null : backupId).pipe(
           switchMap((csIds) => {
             if (!this.#isCurrentSave(context)) return EMPTY;
             const targets = context.targets;
@@ -637,7 +638,7 @@ export class BackupState {
     );
   }
 
-  #saveConnectionStringIfNeeded(targetUrls: BackupTargetUrl[]): Observable<(number | null)[]> {
+  #saveConnectionStringIfNeeded(targetUrls: BackupTargetUrl[], backupId: string | null): Observable<(number | null)[]> {
     if (targetUrls.length === 0) return of([]);
 
     const obs = targetUrls.map((t) => {
@@ -652,10 +653,12 @@ export class BackupState {
 
       const name = `${typeName} ${randomUUID()}`;
 
-      const requestBody = {
+      const requestBody: CreateConnectionStringDto = {
         Name: name,
         Description: null,
         BaseUrl: targetUrl,
+        // The server uses the saved destination to resolve masked credentials.
+        ...(backupId ? { BackupId: backupId } : {}),
       };
 
       return defer(() => this.#connectionStringsState.save('new', requestBody)).pipe(

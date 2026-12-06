@@ -144,6 +144,7 @@ describe('backup save lifecycle', () => {
   it('saves the input snapshot taken before waiting for a connection string', () => {
     state.toggleSaveConnectionString(0);
     state.submit(true);
+    expect(saveConnection.mock.calls[0][1]).not.toHaveProperty('BackupId');
     state.generalForm.controls.name.setValue('Edited while waiting');
     state.sourcePath.set('/later/');
     connection.next({ Data: { ID: 8 } });
@@ -180,6 +181,34 @@ describe('backup save lifecycle', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('identifies the existing backup when saving either masked destination as a connection string', () => {
+    state.backupId.set('42');
+    const primary = 'webdavs://primary.example.invalid/archive?auth-password=***';
+    const secondary = 'webdavs://secondary.example.invalid/archive?auth-password=***';
+    state.setTargetUrl(primary);
+    state.addTargetUrl(secondary, null, 'secondary');
+    state.toggleSaveConnectionString(0);
+    state.toggleSaveConnectionString(1);
+
+    state.submit(true);
+
+    expect(saveConnection.mock.calls).toEqual([
+      ['new', expect.objectContaining({ BackupId: '42', BaseUrl: primary })],
+      ['new', expect.objectContaining({ BackupId: '42', BaseUrl: secondary })],
+    ]);
+  });
+
+  it('omits the backup ID when saving a draft as a new backup', () => {
+    state.backupId.set('42');
+    state.isDraft.set(true);
+    state.toggleSaveConnectionString(0);
+
+    state.submit(true);
+
+    expect(saveConnection).toHaveBeenCalledOnce();
+    expect(saveConnection.mock.calls[0][1]).not.toHaveProperty('BackupId');
   });
 
   it('keeps inputs on failure and allows an explicit retry', () => {
