@@ -1,3 +1,4 @@
+import { removeLegacyS3Client } from './legacy-s3-client';
 import { computed, Injector, Signal } from '@angular/core';
 import { FormBuilder, FormControl, FormGroup } from '@angular/forms';
 import { ArgumentType, ICommandLineArgument, SettingInputDto } from '../../core/openapi';
@@ -360,10 +361,11 @@ export function toSearchParams(arr: [string, string | number | unknown][], witho
 export function toTargetPath(fields: DestinationFormGroupValue): string {
   const destinationType = fields.destinationType ?? '';
   const destinationConfig = getConfigurationByKey(destinationType);
-  return destinationConfig?.mapper.to(fields) ?? '';
+  return removeLegacyS3Client(destinationConfig?.mapper.to(fields) ?? '');
 }
 
 export function fromTargetPath(targetPath: string) {
+  targetPath = removeLegacyS3Client(targetPath);
   const destinationType = targetPath.split('://')[0];
   const path = targetPath.split('://')[1];
   // Handle Windows paths that are not real URLs, e.g. file://C:/path/to/file

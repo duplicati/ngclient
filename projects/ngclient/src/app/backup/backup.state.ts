@@ -37,6 +37,7 @@ import { findOutOfRangeOption } from './options/options-list/option-value-range'
 import { SysinfoState } from '../core/states/sysinfo.state';
 import { ServerSettingsService } from '../settings/server-settings.service';
 import { FormView, getConfigurationByUrl } from './destination/destination.config-utilities';
+import { removeLegacyS3Client } from './destination/legacy-s3-client';
 import {
   BackupTargetUrl,
   mapBackupFormToDto,
@@ -327,9 +328,10 @@ export class BackupState {
           switchMap((csIds) => {
             if (!this.#isCurrentSave(context)) return EMPTY;
             const targets = context.targets;
+            if (backup.Backup.TargetURL) backup.Backup.TargetURL = removeLegacyS3Client(backup.Backup.TargetURL);
             if (csIds.length) backup.Backup.ConnectionStringID = csIds[0] ?? undefined;
             const additional = targets.slice(1).map((target, index) => ({
-              TargetUrl: target.url,
+              TargetUrl: removeLegacyS3Client(target.url),
               ConnectionStringID: csIds[index + 1] ?? undefined,
               UrlKey: target.urlKey,
               ...(target.mode !== undefined ? { Mode: target.mode } : {}),

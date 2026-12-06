@@ -4,6 +4,7 @@ import {
   getConfigurationByUrl,
   toTargetPath,
 } from './destination.config-utilities';
+import { removeLegacyS3Client } from './legacy-s3-client';
 
 export function copyDestinationForm(form: DestinationFormValues): DestinationFormValues {
   return { custom: { ...form.custom }, dynamic: { ...form.dynamic }, advanced: { ...form.advanced } };
@@ -150,7 +151,7 @@ export class DestinationEditSession {
     try {
       const after = toTargetPath({ destinationType: this.#destinationType, ...copyDestinationForm(form) });
       if (!after) return null;
-      const url = mergeDestinationUrlEdits(this.url, this.#before, after);
+      const url = mergeDestinationUrlEdits(removeLegacyS3Client(this.url), this.#before, after);
       this.url = url;
       this.#before = after;
       return url;

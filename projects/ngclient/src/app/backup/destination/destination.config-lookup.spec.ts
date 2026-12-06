@@ -167,7 +167,7 @@ describe('destination configuration lookup', () => {
     });
 
     it('recognizes object-based dynamic field declarations', () => {
-      const url = new UrlLike('s3://bucket?s3-server-name=storage.example.com&use-ssl=true&s3-client=minio');
+      const url = new UrlLike('s3://bucket?s3-server-name=storage.example.com&use-ssl=true&s3-storage-class=STANDARD');
 
       expect(fromSearchParams('s3', url)).toEqual({
         dynamic: {
@@ -175,7 +175,7 @@ describe('destination configuration lookup', () => {
           'use-ssl': 'true',
         },
         advanced: {
-          's3-client': 'minio',
+          's3-storage-class': 'STANDARD',
         },
       });
     });

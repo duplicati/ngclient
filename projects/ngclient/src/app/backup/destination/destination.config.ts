@@ -1,3 +1,4 @@
+import { LEGACY_S3_CLIENT_OPTION } from './legacy-s3-client';
 import { signal } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
 import { ArgumentType } from '../../core/openapi';
@@ -290,27 +291,7 @@ export const S3_BASE: DestinationConfigEntry = {
     S3_USE_TLS_FIELD,
     S3_DISABLE_CHUNK_ENCODING_FIELD,
   ],
-  advancedFields: [
-    {
-      name: 's3-client',
-      type: 'Enumeration', // Convert to string before submitting
-      loadOptions: () => {
-        return signal([
-          {
-            key: 'AWS Library',
-            value: 'aws',
-          },
-          {
-            key: 'MinIO Library',
-            value: 'minio',
-          },
-        ]);
-      },
-      validate: (value: string) => {
-        return { type: 'warning', message: $localize`Invalid client selected` };
-      },
-    },
-  ],
+  ignoredAdvancedFields: [LEGACY_S3_CLIENT_OPTION],
   mapper: {
     to: (fields: ValueOfDestinationFormGroup): string => {
       const { bucket, path } = fields.custom;
@@ -546,23 +527,8 @@ export const DESTINATION_CONFIG: DestinationConfig = [
         isMandatory: true,
       },
     ],
+    ignoredAdvancedFields: [LEGACY_S3_CLIENT_OPTION],
     advancedFields: [
-      {
-        name: 's3-client',
-        type: 'Enumeration', // Convert to string before submitting
-        loadOptions: () => {
-          return signal([
-            {
-              key: 'AWS Library',
-              value: 'aws',
-            },
-            {
-              key: 'MinIO Library',
-              value: 'minio',
-            },
-          ]);
-        },
-      },
       {
         name: 's3-storage-class',
         type: 'NonValidatedSelectableString', // Convert to string before submitting
@@ -647,23 +613,8 @@ export const DESTINATION_CONFIG: DestinationConfig = [
         isMandatory: true,
       },
     ],
+    ignoredAdvancedFields: [LEGACY_S3_CLIENT_OPTION],
     advancedFields: [
-      {
-        name: 's3-client',
-        type: 'Enumeration', // Convert to string before submitting
-        loadOptions: () => {
-          return signal([
-            {
-              key: 'AWS Library',
-              value: 'aws',
-            },
-            {
-              key: 'MinIO Library',
-              value: 'minio',
-            },
-          ]);
-        },
-      },
       {
         name: 's3-storage-class',
         type: 'NonValidatedSelectableString', // Convert to string before submitting
