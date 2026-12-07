@@ -1,43 +1,34 @@
-FROM oven/bun:1.4.5 AS base
+# syntax=docker/dockerfile:1
 
-# Create app directory
+FROM oven/bun:1.4.5 AS build
 WORKDIR /app
 
-RUN apt-get update && \
-  apt-get install -y gettext-base && \
-  rm -rf /var/lib/apt/lists/*
-
-RUN bun --version
-
-# Copy lock files
 COPY package.json bun.lock ./
-COPY patches ./patches
+COPY patches/ ./patches/
+RUN --mount=type=cache,target=/root/.bun/install/cache,sharing=locked \
+    bun install --frozen-lockfile
 
-# Define the build-time variable with a default value
+COPY . .
+
 ARG WS_URL=wss://localhost:8080
-
-# Set the build-time variable as an environment variable
-ENV WS_URL=${WS_URL}
-
-# Install app dependencies
-RUN bun install --frozen-lockfile
-RUN bun run ng -- version
-
 ARG BUILD_ENV=dev
-ENV BUILD_ENV=${BUILD_ENV}
+RUN --mount=type=cache,target=/app/.angular/cache,sharing=locked <<'BUILD'
+set -eu
+bun - <<'JS'
+const value = JSON.stringify(Bun.env.WS_URL ?? '');
+for (const file of ['environment.ts', 'environment.prod.ts']) {
+  const path = `projects/ngclient/src/environments/${file}`;
+  const source = await Bun.file(path).text();
+  await Bun.write(path, source.replace("'${WS_URL}'", () => value));
+}
+JS
+if [ "$BUILD_ENV" = prod ]; then
+  bun run build:prod
+else
+  bun run build:dev
+fi
+BUILD
 
-# Bundle app source
-COPY . /app
-COPY projects/ngclient/src/environments/environment.prod.ts environment.prod.ts
-COPY projects/ngclient/src/environments/environment.ts environment.ts
-
-# Replace environment variables in the environment file
-RUN export WS_URL="${WS_URL}" && envsubst < environment.prod.ts > projects/ngclient/src/environments/environment.prod.ts && rm environment.prod.ts
-RUN export WS_URL="${WS_URL}" && envsubst < environment.ts > projects/ngclient/src/environments/environment.ts && rm environment.ts
-
-# Use the environment variable to conditionally run the build command
-RUN if [ "$BUILD_ENV" = "prod" ]; then \
-  bun run build:prod; \
-  else \
-  bun run build:dev; \
-  fi
+# Export the Angular output for use by a web server or another image.
+FROM scratch AS artifacts
+COPY --from=build /app/dist/ngclient/ /app/dist/ngclient/

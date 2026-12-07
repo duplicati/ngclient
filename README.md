@@ -71,6 +71,21 @@ The server binds to loopback by default. The preview server's `HOST` and `PORT`
 environment variables override the configured host and port; leave `HOST` unset
 to keep the preview local.
 
+### Build with Docker
+
+The Dockerfile packages the Angular output for extraction or for use in another
+image. Export a production build to a local directory with BuildKit:
+
+```sh
+docker buildx build --build-arg BUILD_ENV=prod --output type=local,dest=./dist/docker .
+```
+
+The browser bundle is under `dist/docker/app/dist/ngclient/browser`. Omit
+`BUILD_ENV=prod` for a development build, or pass `--build-arg WS_URL=...` to
+override the default `wss://localhost:8080`. The `build` stage contains Bun and
+the dependencies for debugging with `--target build`. The default stage contains
+the build output and has no web server.
+
 ### Browser tests
 
 Browser tests run against the production build, not `ng serve`. Build once using
