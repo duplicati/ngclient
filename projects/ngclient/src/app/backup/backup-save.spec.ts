@@ -157,6 +157,31 @@ describe('backup save lifecycle', () => {
     expect(state.generalForm.controls.name.value).toBe('Edited while waiting');
     expect(navigate).not.toHaveBeenCalled();
   });
+  it('assigns different connection-string names to destinations of the same type saved together', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      state.backupId.set('42');
+      state.addTargetUrl('file:///secondary', null, 'secondary');
+      state.toggleSaveConnectionString(0);
+      state.toggleSaveConnectionString(1);
+      saveConnection.mockReturnValueOnce(of({ Data: { ID: 8 } })).mockReturnValueOnce(of({ Data: { ID: 9 } }));
+
+      state.submit(true);
+
+      expect(saveConnection).toHaveBeenCalledTimes(2);
+      const [primary, secondary] = saveConnection.mock.calls.map(([, body]) => body);
+      expect(primary.BaseUrl).toBe('file:///backup');
+      expect(secondary.BaseUrl).toBe('file:///secondary');
+      expect(primary.Name).not.toBe(secondary.Name);
+      expect(update.mock.calls[0][0].body.Backup).toMatchObject({
+        ConnectionStringID: 8,
+        AdditionalTargetURLs: [expect.objectContaining({ ConnectionStringID: 9 })],
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('keeps inputs on failure and allows an explicit retry', () => {
     state.submit();
     response.error(new Error('save failed'));

@@ -650,20 +650,7 @@ export class BackupState {
       const config = getConfigurationByUrl(targetUrl);
       const typeName = config?.displayName ?? 'Destination';
 
-      // We can't easily know "existing count" for naming without reloading or checking state repeatedly.
-      // A simple approach is unique name or timestamp, or just let DB handle it?
-      // For now, using a generic name approach similar to before but maybe improved.
-      // Actually, relying on state might be racy if we do parallel.
-      // Let's do them sequentially or just accept potential naming collisions (Backend likely handles unique names or we append random?)
-      // Let's stick to the existing logic but knowing it might be "Destination #N".
-
-      const existingDestinations = this.#connectionStringsState.destinations();
-      const existingCount = existingDestinations.filter((d) => d.Name?.startsWith(typeName)).length;
-      // Note: this count won't increment effectively for parallel requests unless we predict it.
-      // For now, let's assume sequential or just one new one usually.
-      // If multiple new, they might get same name.
-      // A better way: UUID or timestamp.
-      const name = `${typeName} ${new Date().toISOString()}`; // Temporary uniqueness
+      const name = `${typeName} ${randomUUID()}`;
 
       const requestBody = {
         Name: name,
