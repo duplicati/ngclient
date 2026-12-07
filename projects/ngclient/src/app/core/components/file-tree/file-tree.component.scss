@@ -154,7 +154,7 @@
   }
 
   sh-list {
-    --list-active-bg: var(--base-3);
+    --list-bg-a: var(--base-3);
 
     gap: p2r(2);
     padding: 0;
@@ -173,7 +173,7 @@
 
       &.active {
         border-color: transparent;
-        --list-active-bg: var(--primary-2);
+        --list-bg-a: var(--primary-2);
       }
 
       &.indeterminate {

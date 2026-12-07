@@ -1,7 +1,8 @@
 @use '@ship-ui/core/styles/helpers' as *;
 
 :host {
-  --dialog-p: #{p2r(24)};
+  --dialog-py: #{p2r(24)};
+  --dialog-px: #{p2r(24)};
   display: flex;
   flex-direction: column;
   gap: p2r(16);
