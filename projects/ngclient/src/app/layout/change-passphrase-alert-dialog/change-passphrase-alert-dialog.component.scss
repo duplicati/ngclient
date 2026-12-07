@@ -3,7 +3,8 @@
 :host {
   display: block;
 
-  --dialog-p: #{p2r(24)};
+  --dialog-py: #{p2r(24)};
+  --dialog-px: #{p2r(24)};
 }
 
 [content] {

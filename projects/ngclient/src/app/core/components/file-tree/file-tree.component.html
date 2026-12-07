@@ -209,7 +209,8 @@
             }
 
             @if (node.children.length > 0) {
-              <div role="group" [id]="treeGroupId(node)">
+              <!-- "raw" opts the wrapper out of sh-list's item styling (padding, press scale), which applies to every direct child -->
+              <div raw role="group" [id]="treeGroupId(node)">
                 <ng-container
                   *ngTemplateOutlet="
                     recursiveTree;
