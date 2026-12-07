@@ -382,9 +382,7 @@ export class WebModulesService {
         }),
         { headers }
       )
-      .pipe(
-        map((x) => JSON.parse(this.#customRemoteResult(x, 'counts')) as T)
-      );
+      .pipe(map((x) => JSON.parse(this.#customRemoteResult(x, 'counts')) as T));
   }
 
   /**
@@ -438,9 +436,7 @@ export class WebModulesService {
         }),
         { headers: { 'Content-Type': 'application/json' } }
       )
-      .pipe(
-        map((x) => JSON.parse(this.#customRemoteResult(x, 'permissions')) as CustomRemotePermissionStatus[])
-      );
+      .pipe(map((x) => JSON.parse(this.#customRemoteResult(x, 'permissions')) as CustomRemotePermissionStatus[]));
   }
 
   /**

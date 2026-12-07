@@ -269,7 +269,7 @@ export class FileTreeListingService {
       return this.#getBackupFiles(
         path,
         context,
-        paginateBackup && context.customRemoteMode() === null ? offset ?? 0 : null
+        paginateBackup && context.customRemoteMode() === null ? (offset ?? 0) : null
       );
     }
 
