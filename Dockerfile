@@ -12,22 +12,15 @@ COPY . .
 
 ARG WS_URL=wss://localhost:8080
 ARG BUILD_ENV=dev
-RUN --mount=type=cache,target=/app/.angular/cache,sharing=locked <<'BUILD'
-set -eu
-bun - <<'JS'
-const value = JSON.stringify(Bun.env.WS_URL ?? '');
-for (const file of ['environment.ts', 'environment.prod.ts']) {
-  const path = `projects/ngclient/src/environments/${file}`;
-  const source = await Bun.file(path).text();
-  await Bun.write(path, source.replace("'${WS_URL}'", () => value));
-}
-JS
-if [ "$BUILD_ENV" = prod ]; then
-  bun run build:prod
-else
-  bun run build:dev
-fi
-BUILD
+# Kaniko (used by the App Platform build) does not support heredocs in RUN,
+# so keep this step a single shell command.
+RUN --mount=type=cache,target=/app/.angular/cache,sharing=locked \
+    bun scripts/set-ws-url.ts && \
+    if [ "$BUILD_ENV" = prod ]; then \
+      bun run build:prod; \
+    else \
+      bun run build:dev; \
+    fi
 
 # Export the Angular output for use by a web server or another image.
 FROM scratch AS artifacts
