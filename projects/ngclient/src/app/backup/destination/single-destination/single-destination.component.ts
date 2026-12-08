@@ -697,10 +697,6 @@ export class SingleDestinationComponent {
     return this.#choiceForm[group][name];
   }
 
-  hasChoice(options: { value?: string | null }[], value: string | null | undefined) {
-    return options.some((option) => (option.value ?? '') === (value ?? ''));
-  }
-
   mapOptions(item: FormView): { key: string; value: string | null | undefined }[] | null | undefined {
     const loadOptions = item.loadOptions;
     if (loadOptions) return loadOptions(this.injector)();
