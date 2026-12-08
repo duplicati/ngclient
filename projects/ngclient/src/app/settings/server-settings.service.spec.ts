@@ -228,6 +228,40 @@ describe('ServerSettingsService', () => {
     }
   );
 
+  it('applies a change saved before any settings loaded to the settings that arrive', () => {
+    const { service, getResponses, patchSettings, patchResponses } = setup();
+    subscriptions.push(service.setHideConsoleConnectionStatus(true).subscribe());
+    expect(patchSettings).toHaveBeenCalledExactlyOnceWith({ body: { 'hide-console-connection-status': 'True' } });
+    expect(service.serverSettings()).toBeUndefined();
+    expect(service.showWelcomePage()).toBe(false);
+    patchResponses[0].complete();
+
+    // The startup request was answered with the settings from before the change
+    getResponses[0].next({ 'startup-delay': '30s', 'hide-console-connection-status': 'False' });
+    expect(service.serverSettings()).toEqual({ 'startup-delay': '30s', 'hide-console-connection-status': 'True' });
+    expect(service.isConsoleConnectionStatusHidden()).toBe(true);
+  });
+
+  it('drops a change saved before any settings loaded when the server rejects it', () => {
+    const { service, getResponses, patchResponses } = setup();
+    const error = vi.fn();
+    subscriptions.push(service.setStartupDelay('5m').subscribe({ error }));
+    patchResponses[0].error(new Error('PATCH failed'));
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(service.serverSettings()).toBeUndefined();
+    getResponses[0].next({ 'startup-delay': '30s' });
+    expect(service.serverSettings()).toEqual({ 'startup-delay': '30s' });
+  });
+
+  it('prefers a full websocket update over a change saved before any settings loaded', () => {
+    const { service, getResponses, websocket } = setup();
+    subscriptions.push(service.setStartupDelay('5m').subscribe());
+    websocket.serverSettings.set({ 'startup-delay': '10s' });
+    TestBed.tick();
+    getResponses[0].next({ 'startup-delay': '30s' });
+    expect(service.serverSettings()).toEqual({ 'startup-delay': '10s' });
+  });
+
   it.each(['new value', null])('passes a single setting value %j to PATCH', (value) => {
     const { service, getResponses, patchSettings, patchResponses } = setup();
     getResponses[0].next({ example: 'old value', retained: 'keep' });
@@ -240,7 +274,8 @@ describe('ServerSettingsService', () => {
   });
 
   it.each([true, false])('writes the canonical boolean %s for console connection visibility', (hide) => {
-    const { service, patchSettings, patchResponses } = setup();
+    const { service, getResponses, patchSettings, patchResponses } = setup();
+    getResponses[0].next({});
     subscriptions.push(service.setHideConsoleConnectionStatus(hide).subscribe());
     expect(patchSettings).toHaveBeenCalledExactlyOnceWith({
       body: { 'hide-console-connection-status': hide ? 'True' : 'False' },

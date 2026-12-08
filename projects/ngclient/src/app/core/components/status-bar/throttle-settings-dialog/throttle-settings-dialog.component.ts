@@ -88,6 +88,8 @@ export default class ThrottleSettingsDialogComponent implements OnInit {
   closed = output<boolean>();
 
   isSubmitting = signal<boolean>(false);
+  // Saving before the current limits have loaded would send the form's defaults and remove the limits
+  isLoaded = signal<boolean>(false);
   sizeOptions = signal<(typeof BPS_SIZE_OPTIONS)[number][]>([...BPS_SIZE_OPTIONS]);
   throttleForm = form(
     signal<{
@@ -185,6 +187,8 @@ export default class ThrottleSettingsDialogComponent implements OnInit {
         } else {
           this.resetDownload();
         }
+
+        this.isLoaded.set(true);
       },
       error: (err) => {
         console.error('Failed to get server settings:', err);
@@ -219,6 +223,7 @@ export default class ThrottleSettingsDialogComponent implements OnInit {
   }
 
   submit() {
+    if (!this.isLoaded()) return;
     this.isSubmitting.set(true);
 
     let uploadSpeedPayload = '';

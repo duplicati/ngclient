@@ -62,7 +62,8 @@ describe('throttle settings requests and units', () => {
   });
 
   it('maps cleared numeric inputs to unlimited settings', () => {
-    const { fixture, component, patch } = setup(true);
+    const { fixture, component, settings, patch } = setup(true);
+    settings.next({ 'max-upload-speed': '1MB', 'max-download-speed': '1MB' });
     for (const input of fixture.nativeElement.querySelectorAll('input[type=number]') as NodeListOf<HTMLInputElement>) {
       input.value = '';
       input.dispatchEvent(new Event('input'));
@@ -72,6 +73,27 @@ describe('throttle settings requests and units', () => {
     expect(component.throttleForm.maxDownload().value()).toBeNull();
     component.submit();
     expect(patch).toHaveBeenCalledExactlyOnceWith({ body: { 'max-upload-speed': '', 'max-download-speed': '' } });
+  });
+  it('does not save until the current limits have loaded', () => {
+    const { fixture, component, settings, patch } = setup(true);
+    const save = fixture.nativeElement.querySelector('button.primary') as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    component.submit();
+    expect(patch).not.toHaveBeenCalled();
+    expect(component.isSubmitting()).toBe(false);
+
+    settings.next({ 'max-upload-speed': '8MB', 'max-download-speed': '2GB' });
+    fixture.detectChanges();
+    expect(save.disabled).toBe(false);
+    save.click();
+    expect(patch).toHaveBeenCalledExactlyOnceWith({ body: { 'max-upload-speed': '8MB', 'max-download-speed': '2GB' } });
+  });
+  it('keeps saving disabled when the current limits cannot be loaded', () => {
+    const { component, settings, patch } = setup();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    settings.error(new Error('settings unavailable'));
+    component.submit();
+    expect(patch).not.toHaveBeenCalled();
   });
   it('converts binary byte rates from the API into decimal Mbps and Gbps', () => {
     const { component, settings, get } = setup();
@@ -112,7 +134,8 @@ describe('throttle settings requests and units', () => {
     expect(component.throttleForm.maxDownloadUnit().value()).toBe('mbps');
   });
   it('sends byte units for both directions and closes only after a successful response', () => {
-    const { component, patch, response, closed } = setup();
+    const { component, settings, patch, response, closed } = setup();
+    settings.next({});
     component.throttleForm.maxUpload().value.set(8.388608);
     component.throttleForm.maxUploadUnit().value.set('mbps');
     component.throttleForm.maxDownload().value.set(8.589934592);
@@ -127,13 +150,17 @@ describe('throttle settings requests and units', () => {
     expect(component.isSubmitting()).toBe(false);
   });
   it('sends empty limits when the user chooses unlimited transfers', () => {
-    const { component, patch, response } = setup();
+    const { component, settings, patch, response } = setup();
+    settings.next({ 'max-upload-speed': '1MB', 'max-download-speed': '1MB' });
+    component.throttleForm.maxUpload().value.set(0);
+    component.throttleForm.maxDownload().value.set(0);
     component.submit();
     expect(patch).toHaveBeenCalledExactlyOnceWith({ body: { 'max-upload-speed': '', 'max-download-speed': '' } });
     response.complete();
   });
   it('retains edits on a failed save, keeps the dialog open and permits retry', () => {
-    const { component, patch, response, closed } = setup();
+    const { component, settings, patch, response, closed } = setup();
+    settings.next({});
     vi.spyOn(console, 'error').mockImplementation(() => {});
     component.throttleForm.maxUpload().value.set(8.388608);
     component.submit();
