@@ -12,6 +12,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ShipButton } from '@ship-ui/core/ship-button';
@@ -25,8 +26,15 @@ import { ShipTooltip } from '@ship-ui/core/ship-tooltip';
 import { defer, EMPTY, expand, finalize, map, Observable, Subject, Subscription, take, takeUntil, toArray } from 'rxjs';
 import { NullableTextControl } from '../../backup/general/nullable-text-control';
 import FileTreeComponent, { BackupSettings } from '../../core/components/file-tree/file-tree.component';
+import { BackupRootPages } from '../../core/components/file-tree/backup-root-pages';
 import { ConfirmDialogComponent } from '../../core/components/confirm-dialog/confirm-dialog.component';
-import { DuplicatiServer, ListFileVersionsItemDto, SearchEntriesItemDto, TreeNodeDto } from '../../core/openapi';
+import {
+  DuplicatiServer,
+  ListFileVersionsItemDto,
+  ListFolderContentItemDto,
+  SearchEntriesItemDto,
+  TreeNodeDto,
+} from '../../core/openapi';
 import { BytesPipe } from '../../core/pipes/byte.pipe';
 import { ServerStateService } from '../../core/services/server-state.service';
 import { SysinfoState } from '../../core/states/sysinfo.state';
@@ -80,6 +88,7 @@ export default class SelectFilesComponent {
   #route = inject(ActivatedRoute);
   #datePipe = inject(UiDatePipe);
   #dialog = inject(ShipDialogService);
+  #destroyRef = inject(DestroyRef);
 
   // Prevent effects from hammering the API
   #requestedRootPathLoadId: string | null = null;
@@ -107,6 +116,7 @@ export default class SelectFilesComponent {
   );
   showFileTree = signal<boolean>(false);
   backupSettings = signal<BackupSettings | null>(null);
+  rootPages = new BackupRootPages();
   rootPaths = signal<string[]>([]);
   initialNodes = signal<TreeNodeDto[]>([]);
   rootMetadata = signal<{ [path: string]: { [key: string]: string | null } | null | undefined }>({});
@@ -371,28 +381,21 @@ export default class SelectFilesComponent {
       },
     };
 
-    const requestId = backupSettings.id + '';
+    const requestId = JSON.stringify([backupSettings.id, backupSettings.time]);
     if (this.isRepairing() || this.#requestedRootPathLoadId === requestId) return;
 
+    this.#rootLoadAbort.next();
     this.#requestedRootPathLoadId = requestId;
     this.loadingRootPath.set(true);
     this.showFileTree.set(false);
 
     if (this.#sysinfo.hasV2ListOperations()) {
-      defer(() =>
-        this.#dupServer.postApiV2BackupListFolder({
-          body: {
-            BackupId: backupSettings.id,
-            Time: backupSettings.time,
-            Paths: null,
-            PageSize: 0, // TODO: Add pagination support
-            Page: 0,
-            ReturnExtended: true,
-          },
-        })
-      )
+      this.rootPages
+        .first(backupSettings, !this.isSync() && this.#sysinfo.hasV2ListFolderRootPaging())
         .pipe(
           takeUntil(this.abortLoading$),
+          takeUntil(this.#rootLoadAbort),
+          takeUntilDestroyed(this.#destroyRef),
           finalize(() => {
             this.showFileTree.set(true);
             this.loadingRootPath.set(false);
@@ -400,34 +403,19 @@ export default class SelectFilesComponent {
           })
         )
         .subscribe({
-          next: (res) => {
-            const extType = (res.Data ?? []).find(
-              (x) => x.Metadata && x.Metadata['ExtType'] && x.Metadata['ExtType'].length > 0
-            );
-            if (extType) this.extendedDataType.set(extType.Metadata!['ExtType']);
-
-            this.rootMetadata.set(Object.fromEntries((res.Data ?? []).map((x) => [x.Path ?? '', x.Metadata])));
-            this.hasVirtualSources.set(
-              (res.Data ?? []).some((x) => x.Metadata && (x.Metadata['hyperv:v'] || x.Metadata['mssql:v']))
-            );
-
-            const paths = (res.Data ?? []).map((x) => x.Path ?? '');
-            if (paths.length > 0) {
-              this.initialNodes.set([]);
-              this.rootPaths.set(paths);
-            } else {
-              this.initialNodes.set([]);
-              this.rootPaths.set(['/']);
-            }
-          },
+          next: (res) => this.#applyRootPage(res.Data ?? [], false),
         });
     } else {
+      this.rootPages.reset();
       defer(() => this.#dupServer.getApiV1BackupByIdFiles(params))
         .pipe(
           takeUntil(this.abortLoading$),
+          takeUntil(this.#rootLoadAbort),
+          takeUntilDestroyed(this.#destroyRef),
           finalize(() => {
             this.showFileTree.set(true);
             this.loadingRootPath.set(false);
+            this.#requestedRootPathLoadId = null;
           })
         )
         .subscribe({
@@ -446,8 +434,33 @@ export default class SelectFilesComponent {
     }
   }
 
+  #rootLoadAbort = new Subject<void>();
+
+  loadMoreRoots() {
+    this.rootPages.loadMore((items) => this.#applyRootPage(items, true));
+  }
+
+  #applyRootPage(items: ListFolderContentItemDto[], append: boolean) {
+    const extType = items.find((item) => item.Metadata?.['ExtType'])?.Metadata?.['ExtType'];
+    if (extType) this.extendedDataType.set(extType);
+
+    const metadata = Object.fromEntries(items.map((item) => [item.Path ?? '', item.Metadata]));
+    this.rootMetadata.update((current) => (append ? { ...current, ...metadata } : metadata));
+    const hasVirtualSources = items.some((item) => item.Metadata?.['hyperv:v'] || item.Metadata?.['mssql:v']);
+    this.hasVirtualSources.update((current) => hasVirtualSources || (append && current));
+
+    const paths = items.map((item) => item.Path ?? '');
+    if (append) {
+      this.rootPaths.update((current) => [...current, ...paths]);
+    } else {
+      this.initialNodes.set([]);
+      this.rootPaths.set(paths.length > 0 ? paths : ['/']);
+    }
+  }
+
   abortLoading$ = new Subject();
   abortLoading() {
+    this.rootPages.reset();
     this.showFileTree.set(false);
     this.loadingRootPath.set(false);
     this.abortLoading$.next(true);
@@ -487,7 +500,11 @@ export default class SelectFilesComponent {
   performSearch(page = 0) {
     const query = this.searchQuery().trim();
     const backupSettings = this.backupSettings();
-    const needsMetadata = (this.#restoreFlowState.extendedDataType() ?? '').length > 0 || this.hasVirtualSources();
+    // Unloaded roots can still contain virtual sources with searchable names.
+    const needsMetadata =
+      this.rootPages.nextPage() !== null ||
+      (this.#restoreFlowState.extendedDataType() ?? '').length > 0 ||
+      this.hasVirtualSources();
 
     if (!query || !backupSettings) return;
 

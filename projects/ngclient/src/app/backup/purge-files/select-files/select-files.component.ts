@@ -1,6 +1,15 @@
 import { UiDatePipe } from '../../../core/pipes/ui-date.pipe';
 import { form, FormField } from '@angular/forms/signals';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, linkedSignal, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  inject,
+  linkedSignal,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ShipButton } from '@ship-ui/core/ship-button';
@@ -8,7 +17,9 @@ import { ShipFormField } from '@ship-ui/core/ship-form-field';
 import { ShipIcon } from '@ship-ui/core/ship-icon';
 import { ShipProgressBar } from '@ship-ui/core/ship-progress-bar';
 import { ShipSelect } from '@ship-ui/core/ship-select';
-import { defer, finalize } from 'rxjs';
+import { defer, finalize, Subscription } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { BackupRootPages } from '../../../core/components/file-tree/backup-root-pages';
 import { NullableTextControl } from '../../general/nullable-text-control';
 import FileTreeComponent, { BackupSettings } from '../../../core/components/file-tree/file-tree.component';
 import { DuplicatiServer, SearchEntriesItemDto } from '../../../core/openapi';
@@ -42,6 +53,9 @@ export default class PurgeSelectFilesComponent {
   #state = inject(PurgeFilesState);
   #router = inject(Router);
   #route = inject(ActivatedRoute);
+  #destroyRef = inject(DestroyRef);
+  #rootRequest?: Subscription;
+  rootPages = new BackupRootPages();
 
   versions = this.#state.versions;
   isLoadingVersions = this.#state.isLoadingVersions;
@@ -89,23 +103,15 @@ export default class PurgeSelectFilesComponent {
   }
 
   loadVersion(backupSettings: BackupSettings) {
+    this.#rootRequest?.unsubscribe();
     this.loadingRootPath.set(true);
     this.showFileTree.set(false);
     this.backupSettings.set(backupSettings);
 
-    defer(() =>
-      this.#dupServer.postApiV2BackupListFolder({
-        body: {
-          BackupId: backupSettings.id,
-          Time: backupSettings.time,
-          Paths: null,
-          PageSize: 0, // TODO: Add pagination support
-          Page: 0,
-          ReturnExtended: true,
-        },
-      })
-    )
+    this.#rootRequest = this.rootPages
+      .first(backupSettings, this.#sysinfo.hasV2ListFolderRootPaging())
       .pipe(
+        takeUntilDestroyed(this.#destroyRef),
         finalize(() => {
           this.loadingRootPath.set(false);
           this.showFileTree.set(true);
@@ -117,6 +123,12 @@ export default class PurgeSelectFilesComponent {
           this.rootPaths.set(paths.length > 0 ? paths : ['/']);
         },
       });
+  }
+
+  loadMoreRoots() {
+    this.rootPages.loadMore((items) => {
+      this.rootPaths.update((paths) => [...paths, ...items.map((item) => item.Path ?? '')]);
+    });
   }
 
   performSearch() {

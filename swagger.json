@@ -5789,6 +5789,10 @@
             "type": "string",
             "nullable": true
           },
+          "PageRoots": {
+            "type": "boolean",
+            "nullable": true
+          },
           "ReturnExtended": {
             "type": "boolean",
             "nullable": true

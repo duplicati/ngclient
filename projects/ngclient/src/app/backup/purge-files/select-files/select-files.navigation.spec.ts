@@ -24,7 +24,10 @@ describe('file removal selection exit navigation', () => {
       providers: [
         provideRouter([]),
         { provide: DuplicatiServer, useValue: {} },
-        { provide: SysinfoState, useValue: { hasV2ListOperations: signal(false) } },
+        {
+          provide: SysinfoState,
+          useValue: { hasV2ListFolderRootPaging: () => false, hasV2ListOperations: signal(false) },
+        },
         {
           provide: PurgeFilesState,
           useValue: {

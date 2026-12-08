@@ -27,7 +27,7 @@ describe('restore search request and results', () => {
     TestBed.resetTestingModule();
   });
 
-  function setup(renderTemplate = false, supportsMissing = true) {
+  function setup(renderTemplate = false, supportsMissing = true, pagedRoots = false) {
     const form = createRestoreSelectFilesForm();
     const response = new Subject<SearchEntriesResponseDto>();
     const missing = vi.fn(() => of({ Files: [{ Path: '/source/deleted.txt' }] }));
@@ -55,7 +55,8 @@ describe('restore search request and results', () => {
         {
           provide: DuplicatiServer,
           useValue: {
-            postApiV2BackupListFolder: () => of({ Data: [] }),
+            postApiV2BackupListFolder: () =>
+              of(pagedRoots ? { Data: [{ Path: '/source/' }], PageInfo: { Pages: 2, Total: 101 } } : { Data: [] }),
             postApiV2BackupSearch: search,
             getApiV1BackupByIdFiles: missing,
           },
@@ -68,6 +69,7 @@ describe('restore search request and results', () => {
           useValue: {
             hasFileVersions: () => false,
             hasV2ListVersions: () => false,
+            hasV2ListFolderRootPaging: () => pagedRoots,
             hasV2ListOperations: () => true,
             filterGroups: () => [],
             systemInfo: signal({
@@ -137,6 +139,15 @@ describe('restore search request and results', () => {
     component.performSearch();
     expect(search).toHaveBeenCalledWith({
       body: expect.objectContaining({ Version: null, Time: null, PageSize: 100 }),
+    });
+  });
+
+  it('searches metadata while some root pages are still unloaded', () => {
+    const { component, search } = setup(false, true, true);
+    component.searchQuery.set('Virtual machine');
+    component.performSearch();
+    expect(search).toHaveBeenCalledWith({
+      body: expect.objectContaining({ ReturnExtended: true, SearchMetadata: true }),
     });
   });
 

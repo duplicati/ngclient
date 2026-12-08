@@ -21,7 +21,10 @@ it('loads the selected version and clears paths and search from the previous ver
     providers: [
       provideRouter([]),
       { provide: DuplicatiServer, useValue: { postApiV2BackupListFolder: listFolder } },
-      { provide: SysinfoState, useValue: { hasV2ListOperations: signal(false) } },
+      {
+        provide: SysinfoState,
+        useValue: { hasV2ListFolderRootPaging: () => false, hasV2ListOperations: signal(false) },
+      },
       {
         provide: PurgeFilesState,
         useValue: {
