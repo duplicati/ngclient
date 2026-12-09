@@ -1,5 +1,3 @@
-import { disabled } from '@angular/forms/signals';
-import { KeyboardActionDirective } from '../../../core/directives/keyboard-action.directive';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -20,12 +18,11 @@ import {
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { form, FormField } from '@angular/forms/signals';
-import { RouterLink } from '@angular/router';
 import type { FormValueControl } from '@angular/forms/signals';
+import { debounce, disabled, form, FormField } from '@angular/forms/signals';
+import { RouterLink } from '@angular/router';
 import { ShipAlert } from '@ship-ui/core/ship-alert';
 import { ShipButton } from '@ship-ui/core/ship-button';
-import { debounce } from '@angular/forms/signals';
 import { ShipDialogService } from '@ship-ui/core/ship-dialog';
 import { ShipFormField } from '@ship-ui/core/ship-form-field';
 import { ShipIcon } from '@ship-ui/core/ship-icon';
@@ -41,6 +38,7 @@ import { FileDropTextareaComponent } from '../../../core/components/file-drop-te
 import FileTreeComponent from '../../../core/components/file-tree/file-tree.component';
 import { SizeComponent } from '../../../core/components/size/size.component';
 import { TimespanComponent } from '../../../core/components/timespan/timespan.component';
+import { KeyboardActionDirective } from '../../../core/directives/keyboard-action.directive';
 import { ArgumentType, ICommandLineArgument, RemoteDestinationType } from '../../../core/openapi';
 import { TestDestinationService } from '../../../core/services/test-destination.service';
 import { WebModulesService } from '../../../core/services/webmodules.service';
@@ -49,19 +47,19 @@ import { SysinfoState } from '../../../core/states/sysinfo.state';
 import { RemoteControlState } from '../../../settings/remote-control/remote-control.state';
 import { ServerSettingsService } from '../../../settings/server-settings.service';
 import { BackupState } from '../../backup.state';
+import { NullableTextControl } from '../../general/nullable-text-control';
+import { copyDestinationForm, DestinationEditSession } from '../destination-edit-session';
 import {
   concatPaths,
   CustomFormView,
-  FormView,
   DestinationFormValues,
+  FormView,
   getConfigurationByUrl,
   isValidBucketname,
   isValidHostname,
   parseKeyValueTextToObject,
 } from '../destination.config-utilities';
-import { copyDestinationForm, DestinationEditSession } from '../destination-edit-session';
 import { BrowsePathDialog } from './browse-path-dialog/browse-path-dialog';
-import { NullableTextControl } from '../../general/nullable-text-control';
 
 /** ShipSelect serializes multiple choices into a comma-separated input value. */
 @Directive({
@@ -938,8 +936,12 @@ export class SingleDestinationComponent {
 
     let startUrl: URL;
     try {
-      startUrl = new URL(oauthUrl, window.location.href);
+      startUrl = new URL(oauthUrl.trim(), window.location.href);
+      // The option holds the token refresh endpoint, the login page is its parent
+      startUrl.pathname = startUrl.pathname.replace(/\/refresh\/?$/, '/');
       startUrl.searchParams.set('type', backendKey);
+      // The login page sends the AuthID back to this origin, which is not always in the Referer header
+      startUrl.searchParams.set('origin', window.location.origin);
     } catch {
       this.oauthError.set($localize`The authorization URL is invalid.`);
       return false;
