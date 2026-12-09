@@ -102,3 +102,30 @@ test('preserves edits after a rejected update and saves them on retry', async ({
   expect(serverApi.settingsRequests).toHaveLength(2);
   expect(serverApi.pageErrors).toEqual([]);
 });
+
+test.describe('before the current limits have loaded', () => {
+  test.use({ holdServerSettings: true });
+
+  test('keeps the update disabled so the limits are not removed', async ({ authenticatedPage: page, serverApi }) => {
+    await openThrottle(page);
+    const dialog = page.getByRole('dialog');
+    const upload = dialog.locator('.field-row').filter({ hasText: 'Max upload speed' }).getByRole('spinbutton');
+    const save = dialog.getByRole('button', { name: 'Update settings', exact: true });
+
+    await expect.poll(() => serverApi.settingsLoads.length).toBe(2);
+    await expect(save).toBeDisabled();
+    expect(serverApi.settingsRequests).toHaveLength(0);
+
+    await serverApi.releaseServerSettings();
+    await expect(upload).toHaveValue('67.11');
+    await expect(save).toBeEnabled();
+    await save.click();
+    await expect.poll(() => serverApi.settingsRequests.length).toBe(1);
+    expect(serverApi.settingsRequests[0].request().postDataJSON()).toEqual({
+      'max-upload-speed': '8MB',
+      'max-download-speed': '2GB',
+    });
+    await serverApi.settingsRequests[0].fulfill({ status: 200, json: {} });
+    await expect(dialog).toHaveCount(0);
+  });
+});

@@ -50,7 +50,17 @@ export class ServerSettingsService {
     return stringval === 'true' || stringval === '1' || stringval === 'yes' || stringval === 'on';
   }
 
-  serverSettings = computed(() => this.#serverSettings() || this.#initialServerSettings());
+  // Changes saved before any settings have loaded. The startup request may have been sent before them,
+  // so they are applied on top of its answer; a later full update from the server already includes them.
+  #patchesBeforeLoad = signal<{ [key: string]: string | null }>({});
+
+  serverSettings = computed(() => {
+    const settings = this.#serverSettings();
+    if (settings) return settings;
+    const initial = this.#initialServerSettings();
+    const patches = this.#patchesBeforeLoad();
+    return initial && Object.keys(patches).length > 0 ? this.#patchObjectWithSettings(initial, patches) : initial;
+  });
   askForInitialPasswordConfig = computed(() => {
     const startedBy = (this.#sysinfo.systemInfo()?.StartedBy ?? '').trim().toLowerCase();
     if (startedBy === 'tray icon' || startedBy == 'trayicon') return false;
@@ -122,13 +132,26 @@ export class ServerSettingsService {
   }
 
   patchServerSettings(settings: { [key: string]: string | null }) {
+    const current = this.serverSettings();
+    if (!current) {
+      // Nothing has loaded yet: a settings object holding only this change would hide the full settings
+      // when they arrive, so keep the change aside and apply it to them instead.
+      const prevpatches = this.#patchesBeforeLoad();
+      this.#patchesBeforeLoad.set({ ...prevpatches, ...settings });
+
+      return defer(() => this.#dupServer.patchApiV1Serversettings({ body: settings })).pipe(
+        catchError((err) => {
+          this.#patchesBeforeLoad.set(prevpatches);
+          throw err;
+        })
+      );
+    }
+
     // Keep a copy of previous settings to revert on error
-    const prevsettings = { ...this.serverSettings() };
+    const prevsettings = { ...current };
 
     // Optimistically update the signal
-    this.#serverSettings.set(
-      this.#patchObjectWithSettings(this.serverSettings() ?? <GetApiV1ServersettingsResponse>{}, settings)
-    );
+    this.#serverSettings.set(this.#patchObjectWithSettings(current, settings));
 
     return defer(() => this.#dupServer.patchApiV1Serversettings({ body: settings })).pipe(
       catchError((err) => {
