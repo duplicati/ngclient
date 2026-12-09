@@ -8,7 +8,9 @@ test.beforeEach(async ({ page, serverApi }) => {
       json: {
         Version: 'Browser test',
         DirectorySeparator: '/',
-        BackendModules: [{ Key: 'pcloud', Options: [{ Name: 'authid', Type: 'Password', ShortDescription: 'AuthID' }] }],
+        BackendModules: [
+          { Key: 'pcloud', Options: [{ Name: 'authid', Type: 'Password', ShortDescription: 'AuthID' }] },
+        ],
         EncryptionModules: [],
         CompressionModules: [],
         GenericModules: [],
