@@ -350,11 +350,17 @@
           <sh-alert role="alert" color="error">{{ error }}</sh-alert>
         }
       } @else if (item.formView.type === 'Enumeration') {
-        @let options = mapOptions(item.formView);
+        <!-- A saved value outside the list is added as an option, so it is shown and kept -->
+        @let options = mapOptionsWithFreeText(item.formView, formInput);
         @let field = destinationChoiceField(item.fieldGroup, item.formView.name);
 
         @if (options && field) {
-          <div class="destination-enumeration">
+          <sh-select
+            [options]="options"
+            [isClearable]="false"
+            [optionTemplate]="enumOptionTemplate"
+            label="key"
+            value="value">
             <label [for]="formFieldId">
               @if (item.formView.isMandatory && isFieldEmpty) {
                 <sup i18n-shTooltip shTooltip="This field is mandatory">*</sup>
@@ -374,21 +380,17 @@
                   }
                 "></ng-container>
             </label>
-            <select
-              #choiceSelect
+            <input
+              type="text"
+              appDestinationFreeText
               [id]="formFieldId"
               [formField]="field"
-              (change)="updateFieldValue(item.fieldGroup, item.formView.name, choiceSelect.value)">
-              @if (!hasChoice(options, formInput)) {
-                <option [value]="formInput ?? ''" disabled>{{ formInput }}</option>
-              }
-              @for (option of options; track $index) {
-                <option [value]="option.value ?? ''">
-                  {{ option.key }} {{ option.value && option.value !== option.key ? '(' + option.value + ')' : '' }}
-                </option>
-              }
-            </select>
-          </div>
+              (valueChange)="updateFieldValue(item.fieldGroup, item.formView.name, $event)" />
+          </sh-select>
+
+          <ng-template let-option #enumOptionTemplate>
+            {{ option.key }} {{ option.value && option.value !== option.key ? '(' + option.value + ')' : '' }}
+          </ng-template>
         }
       } @else if (item.formView.type === 'NonValidatedSelectableString') {
         @let options = mapOptionsWithFreeText(item.formView, formInput);

@@ -599,11 +599,11 @@ for (const [label, fixtureUrl] of cases) {
       });
       if (label === 'pcloud') {
         await page.goto(`/backup/${id}/destination`);
-        const region = page.locator('app-single-destination select').filter({
-          has: page.locator('option[value="api.pcloud.com"]'),
-        });
+        const regionSelect = page.locator('app-single-destination sh-select').filter({ hasText: 'Server' });
+        const region = regionSelect.locator('input');
         await expect(region).toHaveValue('api.pcloud.com');
-        await region.selectOption('eapi.pcloud.com');
+        await regionSelect.click();
+        await regionSelect.getByRole('option', { name: /pCloud Europe/ }).click();
         const pending = page.waitForResponse(
           (response) => response.request().method() === 'PUT' && new URL(response.url()).pathname === endpoint
         );
