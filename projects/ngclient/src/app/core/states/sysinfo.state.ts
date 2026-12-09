@@ -107,6 +107,10 @@ export class SysinfoState {
     return apiExtensions.includes('v1:websocket');
   });
 
+  hasV2ListFolderRootPaging = computed(
+    () => this.systemInfo()?.APIExtensions?.includes('v2:backup:list-folder-root-paging') ?? false
+  );
+
   hasV2ListOperations = computed(() => {
     const apiExtensions = this.systemInfo()?.APIExtensions ?? [];
     return apiExtensions.includes('v2:backup:list-filesets') && apiExtensions.includes('v2:backup:list-folder');

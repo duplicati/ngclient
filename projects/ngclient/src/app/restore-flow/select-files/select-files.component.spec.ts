@@ -79,7 +79,12 @@ describe('SelectFilesComponent restore database repair', () => {
         { provide: ShipDialogService, useValue: { open } },
         {
           provide: SysinfoState,
-          useValue: { hasFileVersions: () => false, hasV2ListVersions: () => false, hasV2ListOperations: () => true },
+          useValue: {
+            hasFileVersions: () => false,
+            hasV2ListVersions: () => false,
+            hasV2ListFolderRootPaging: () => false,
+            hasV2ListOperations: () => true,
+          },
         },
         { provide: Router, useValue: { navigate: vi.fn() } },
         { provide: ActivatedRoute, useValue: {} },

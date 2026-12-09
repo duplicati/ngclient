@@ -571,6 +571,7 @@ export type ListFolderContentRequestDto = {
     BackupId: string | null;
     Paths: Array<string> | null;
     Time: string | null;
+    PageRoots?: boolean | null;
     ReturnExtended?: boolean | null;
 };
 
