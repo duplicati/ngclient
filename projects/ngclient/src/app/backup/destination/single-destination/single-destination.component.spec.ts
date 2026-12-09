@@ -89,6 +89,22 @@ describe('SingleDestinationComponent editor', () => {
       expect(popup.close).toHaveBeenCalledOnce();
     });
 
+    it('opens the login page when the oauth-url option points at the refresh endpoint', () => {
+      const popup = { closed: false, close: vi.fn() } as unknown as Window;
+      const windowOpen = vi.spyOn(window, 'open').mockReturnValue(popup);
+      const { editor, open } = start();
+      editor.destinationForm.update((form) => ({
+        ...form,
+        advanced: { ...form.advanced, 'oauth-url': 'https://oauth-service.example.test/refresh' },
+      }));
+      open();
+      expect(windowOpen.mock.calls[0][0]).toBe(
+        'https://oauth-service.example.test/?type=dropbox&origin=' + encodeURIComponent(window.location.origin)
+      );
+      post(popup, 'authid:new-token', 'https://oauth-service.example.test');
+      expect(editor.destinationForm().advanced['authid']).toBe('new-token');
+    });
+
     it('recovers when the user closes the popup', () => {
       vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
       const popup = { closed: false, close: vi.fn() };
