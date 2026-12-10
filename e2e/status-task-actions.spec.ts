@@ -182,6 +182,51 @@ test('status stops the running task and removes waiting tasks only when the queu
 });
 
 for (const supported of [true, false]) {
+  test.describe(supported ? 'with waiting task moves' : 'without waiting task moves', () => {
+    test.use({ extraApiExtensions: supported ? ['v1:task:move-waiting'] : [] });
+
+    test('uses waiting-only positions and reflects the updated queue', async ({
+      authenticatedPage: page,
+      serverApi: api,
+    }) => {
+      const view = await prepare(page);
+      const moves: Route[] = [];
+      await page.route('**/api/v1/task/*/move?*', (route) => {
+        moves.push(route);
+      });
+      const running = { ID: 73, Status: 'Running' };
+      const first = { ID: 74, Status: 'Waiting' };
+      const second = { ID: 75, Status: 'Waiting' };
+      api.sendServerStatus({ ActiveTask: { Item1: 73, Item2: null } });
+      api.sendTaskQueue([running, first, second]);
+      await view.ready();
+
+      const queue = page.locator('app-status .queue-card');
+      await expect(queue.locator('.queue-item')).toHaveCount(3);
+      const button = (id: number, direction: string) =>
+        queue.getByRole('button', { name: `Move Task ${id} ${direction}`, exact: true });
+      if (!supported) {
+        await expect(queue.getByRole('button', { name: /^Move/ })).toHaveCount(0);
+        expect(moves).toHaveLength(0);
+        return;
+      }
+
+      await expect(queue.locator('.queue-item.active').getByRole('button', { name: /^Move/ })).toHaveCount(0);
+      await expect(button(74, 'up')).toBeDisabled();
+      await expect(button(75, 'down')).toBeDisabled();
+      await button(75, 'up').click();
+      await expect.poll(() => moves.length).toBe(1);
+      expect(moves[0].request().method()).toBe('POST');
+      expect(moves[0].request().url()).toMatch(/\/task\/75\/move\?position=0$/);
+      await expect(button(75, 'up')).toBeDisabled();
+
+      await moves[0].fulfill({ status: 200, body: '' });
+      api.sendTaskQueue([running, second, first]);
+      await expect(button(75, 'down')).toBeEnabled();
+      await expect(button(74, 'down')).toBeDisabled();
+    });
+  });
+
   test.describe(supported ? 'with waiting task removal' : 'without waiting task removal', () => {
     test.use({ extraApiExtensions: supported ? ['v1:task:remove-waiting'] : [] });
 
