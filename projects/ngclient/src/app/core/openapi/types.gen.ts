@@ -178,6 +178,7 @@ export type CreateConnectionStringDto = {
     Name: string | null;
     Description: string | null;
     BaseUrl: string | null;
+    BackupId?: string | null;
 };
 
 export type CreateMcpTokenInputDto = {

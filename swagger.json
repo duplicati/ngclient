@@ -4324,6 +4324,10 @@
           "BaseUrl": {
             "type": "string",
             "nullable": true
+          },
+          "BackupId": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
