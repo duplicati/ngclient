@@ -25,6 +25,7 @@ export class SysinfoState {
   hasExportPost = computed(() => (this.systemInfo()?.APIExtensions ?? []).includes('v1:backup:export-post'));
 
   canRemoveWaitingTasks = computed(() => (this.systemInfo()?.APIExtensions ?? []).includes('v1:task:remove-waiting'));
+  canMoveWaitingTasks = computed(() => (this.systemInfo()?.APIExtensions ?? []).includes('v1:task:move-waiting'));
 
   hasFileVersions = computed(() => (this.systemInfo()?.APIExtensions ?? []).includes('v1:backup:file-versions'));
 
