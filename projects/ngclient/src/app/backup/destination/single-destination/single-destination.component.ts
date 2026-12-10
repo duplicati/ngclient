@@ -39,6 +39,7 @@ import FileTreeComponent from '../../../core/components/file-tree/file-tree.comp
 import { SizeComponent } from '../../../core/components/size/size.component';
 import { TimespanComponent } from '../../../core/components/timespan/timespan.component';
 import { KeyboardActionDirective } from '../../../core/directives/keyboard-action.directive';
+import { parseHttpUrl } from '../../../core/functions/safe-url';
 import { ArgumentType, ICommandLineArgument, RemoteDestinationType } from '../../../core/openapi';
 import { TestDestinationService } from '../../../core/services/test-destination.service';
 import { WebModulesService } from '../../../core/services/webmodules.service';
@@ -930,18 +931,17 @@ export class SingleDestinationComponent {
     const formOverride = this.destinationForm().advanced['oauth-url'];
     if (formOverride && formOverride.length > 0) oauthUrl = formOverride;
 
-    let startUrl: URL;
-    try {
-      startUrl = new URL(oauthUrl.trim(), window.location.href);
-      // The option holds the token refresh endpoint, the login page is its parent
-      startUrl.pathname = startUrl.pathname.replace(/\/refresh\/?$/, '/');
-      startUrl.searchParams.set('type', backendKey);
-      // The login page sends the AuthID back to this origin, which is not always in the Referer header
-      startUrl.searchParams.set('origin', window.location.origin);
-    } catch {
+    // The URL can come from stored or imported settings, so only allow http(s)
+    const startUrl = parseHttpUrl(oauthUrl, window.location.href);
+    if (!startUrl) {
       this.oauthError.set($localize`The authorization URL is invalid.`);
       return false;
     }
+    // The option holds the token refresh endpoint, the login page is its parent
+    startUrl.pathname = startUrl.pathname.replace(/\/refresh\/?$/, '/');
+    startUrl.searchParams.set('type', backendKey);
+    // The login page sends the AuthID back to this origin, which is not always in the Referer header
+    startUrl.searchParams.set('origin', window.location.origin);
 
     const w = 450;
     const h = 600;

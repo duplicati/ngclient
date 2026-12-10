@@ -12,6 +12,7 @@ import { getApiBase } from '../../core/utils/proxy-config.util';
 import { ExtendedNotificationDto } from '../notifications.component';
 import { NotificationsState } from '../notifications.state';
 import { AppAuthState } from '../../core/states/app-auth.state';
+import { parseHttpUrl } from '../../core/functions/safe-url';
 
 const NOTIFICATION_TYPE_MAP: Record<string, ShipAlertType> = {
   Error: 'error',
@@ -115,7 +116,8 @@ export class NotificationComponent {
   }
 
   doShowLink(link: string) {
-    window.open(link, '_blank');
+    const url = parseHttpUrl(link);
+    if (url) window.open(url.href, '_blank', 'noopener');
   }
 
   doDownloadBugreport(item: ExtendedNotificationDto) {

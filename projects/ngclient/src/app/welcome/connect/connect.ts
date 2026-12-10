@@ -23,6 +23,7 @@ import { SysinfoState } from '../../core/states/sysinfo.state';
 import { RemoteControlState } from '../../settings/remote-control/remote-control.state';
 import { ServerSettingsService } from '../../settings/server-settings.service';
 import { ServerStatusWebSocketService } from '../../core/services/server-status-websocket.service';
+import { parseHttpUrl } from '../../core/functions/safe-url';
 
 @Component({
   selector: 'app-connect',
@@ -162,9 +163,10 @@ export default class Connect {
   }
 
   #finishConnection() {
-    const claimUrl = this.#remoteControlState.claimUrl()!;
+    const claimUrl = parseHttpUrl(this.#remoteControlState.claimUrl());
+    if (!claimUrl) return;
 
-    this.#window.open(`${claimUrl}?closeAfterConnection=true`, '_blank');
+    this.#window.open(`${claimUrl.href}?closeAfterConnection=true`, '_blank');
   }
 
   registerViaCustomUrl() {
