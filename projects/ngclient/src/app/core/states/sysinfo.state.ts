@@ -307,6 +307,12 @@ export class SysinfoState {
     return url;
   });
 
+  /**
+   * The OAuth servers the server sends an AuthID to, as scheme, host and port.
+   * Null if the server accepts any OAuth server, or does not report the list.
+   */
+  allowedOAuthServers = computed(() => this.systemInfo()?.AllowedOAuthServers ?? null);
+
   resolveShorthandPath(path: string) {
     if (!path.startsWith('%') || !path.endsWith('%')) {
       return path;

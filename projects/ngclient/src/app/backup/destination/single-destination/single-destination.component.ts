@@ -39,7 +39,7 @@ import FileTreeComponent from '../../../core/components/file-tree/file-tree.comp
 import { SizeComponent } from '../../../core/components/size/size.component';
 import { TimespanComponent } from '../../../core/components/timespan/timespan.component';
 import { KeyboardActionDirective } from '../../../core/directives/keyboard-action.directive';
-import { parseHttpUrl } from '../../../core/functions/safe-url';
+import { isAllowedServer, parseHttpUrl } from '../../../core/functions/safe-url';
 import { ArgumentType, ICommandLineArgument, RemoteDestinationType } from '../../../core/openapi';
 import { TestDestinationService } from '../../../core/services/test-destination.service';
 import { WebModulesService } from '../../../core/services/webmodules.service';
@@ -935,6 +935,14 @@ export class SingleDestinationComponent {
     const startUrl = parseHttpUrl(oauthUrl, window.location.href);
     if (!startUrl) {
       this.oauthError.set($localize`The authorization URL is invalid.`);
+      return false;
+    }
+    // The server refuses to send an AuthID to an OAuth server it was not started with,
+    // so a login on such a server is not started either
+    if (!isAllowedServer(startUrl, this.#sysinfo.allowedOAuthServers())) {
+      this.oauthError.set(
+        $localize`The OAuth server ${startUrl.origin} is not allowed. Only the built-in OAuth servers are used, unless the server is started with --oauth-allowed-servers listing the additional server.`
+      );
       return false;
     }
     // The option holds the token refresh endpoint, the login page is its parent

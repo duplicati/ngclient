@@ -18,7 +18,10 @@ describe('SingleDestinationComponent editor', () => {
   let dialogOpen: ReturnType<typeof vi.fn>;
   let testDestination: ReturnType<typeof vi.fn<(...args: unknown[]) => Observable<TestDestinationResult>>>;
 
+  const allowedOAuthServers = signal<string[] | null>(null);
+
   beforeEach(() => {
+    allowedOAuthServers.set(null);
     dialogClosed = new Subject<string | null>();
     dialogOpen = vi.fn(() => ({ closed: dialogClosed.asObservable() }));
     testDestination = vi.fn((url: unknown) =>
@@ -40,6 +43,7 @@ describe('SingleDestinationComponent editor', () => {
           useValue: {
             hasV2ListBackendOperations: signal(true),
             defaultOAuthUrl: signal('https://oauth.example.test/'),
+            allowedOAuthServers,
           },
         },
         { provide: ServerSettingsService, useValue: { serverSettings: signal({}) } },
@@ -142,6 +146,30 @@ describe('SingleDestinationComponent editor', () => {
         expect(editor.oauthInProgress()).toBe(false);
       }
     );
+
+    it('refuses to open an oauth-url override the server was not started with', () => {
+      allowedOAuthServers.set(['https://oauth.example.test:443']);
+      const open = vi.spyOn(window, 'open');
+      const fixture = create(
+        `dropbox://folder?authid=previous&oauth-url=${encodeURIComponent('https://evil.example.test/refresh')}`
+      );
+      const editor = fixture.componentInstance;
+      editor.oauthStartTokenCreation('dropbox', 'advanced', 'authid');
+      expect(open).not.toHaveBeenCalled();
+      expect(editor.oauthError()).toContain('not allowed');
+      expect(editor.oauthError()).toContain('https://evil.example.test');
+      expect(editor.oauthInProgress()).toBe(false);
+    });
+
+    it('opens an OAuth server the server was started with', () => {
+      allowedOAuthServers.set(['https://oauth.example.test:443']);
+      const popup = { closed: false, close: vi.fn() } as unknown as Window;
+      const windowOpen = vi.spyOn(window, 'open').mockReturnValue(popup);
+      const { editor, open } = start();
+      open();
+      expect(windowOpen).toHaveBeenCalledOnce();
+      expect(editor.oauthError()).toBeNull();
+    });
 
     it('closes the active popup and detaches the listener when leaving the editor', () => {
       const popup = { closed: false, close: vi.fn() } as unknown as Window;
