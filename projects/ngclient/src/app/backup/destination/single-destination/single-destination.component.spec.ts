@@ -129,6 +129,20 @@ describe('SingleDestinationComponent editor', () => {
       expect(editor.oauthError()).toContain('failed');
     });
 
+    it.each(['javascript:alert(1)', ' JavaScript:alert(1)', 'data:text/html,<script>alert(1)</script>'])(
+      'refuses to open a non-http(s) oauth-url override (%s)',
+      (oauthUrl) => {
+        const open = vi.spyOn(window, 'open');
+        const fixture = create(`dropbox://folder?authid=previous&oauth-url=${encodeURIComponent(oauthUrl)}`);
+        const editor = fixture.componentInstance;
+        expect(editor.destinationForm().advanced['oauth-url']).toBe(oauthUrl);
+        editor.oauthStartTokenCreation('dropbox', 'advanced', 'authid');
+        expect(open).not.toHaveBeenCalled();
+        expect(editor.oauthError()).toContain('invalid');
+        expect(editor.oauthInProgress()).toBe(false);
+      }
+    );
+
     it('closes the active popup and detaches the listener when leaving the editor', () => {
       const popup = { closed: false, close: vi.fn() } as unknown as Window;
       vi.spyOn(window, 'open').mockReturnValue(popup);

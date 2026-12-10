@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { ShipTooltip } from '@ship-ui/core/ship-tooltip';
 import { ShipIcon } from '@ship-ui/core/ship-icon';
 import { RemoteControlState } from '../../../../settings/remote-control/remote-control.state';
+import { parseHttpUrl } from '../../../functions/safe-url';
 
 @Component({
   selector: 'app-remote-connectivity-status',
@@ -35,10 +36,10 @@ export default class RemoteConnectivityStatus {
   }
 
   claim() {
-    const claimUrl = this.#remoteControlState.claimUrl();
+    const claimUrl = parseHttpUrl(this.#remoteControlState.claimUrl());
 
     if (claimUrl) {
-      window.open(claimUrl, '_blank');
+      window.open(claimUrl.href, '_blank');
     }
   }
 
