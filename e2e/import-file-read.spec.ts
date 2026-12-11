@@ -21,6 +21,16 @@ async function openImport(page: Page) {
   };
 }
 
+/** Save now reads the configuration before it saves it: answers the read and returns the save request */
+async function answerRead(requests: Route[], data: unknown = { Backup: { Name: 'Read' } }) {
+  await expect.poll(() => requests.length).toBe(1);
+  expect(requests[0].request().postDataJSON().direct).toBe(false);
+  await requests[0].fulfill({ json: { data } });
+  await expect.poll(() => requests.length).toBe(2);
+  expect(requests[1].request().postDataJSON().direct).toBe(true);
+  return requests[1];
+}
+
 test('removing an import file disables import instead of retaining its payload', async ({
   authenticatedPage: page,
 }) => {
@@ -63,7 +73,9 @@ test('a failed replacement read clears the old file and allows a fresh selection
   await submit.click();
   await expect.poll(() => requests.length).toBe(1);
   expect(requests[0].request().postDataJSON().config).toBe(json('Fresh').toString('base64'));
-  await requests[0].fulfill({ json: { data: null } });
+  const save = await answerRead(requests);
+  expect(save.request().postDataJSON().config).toBe(json('Fresh').toString('base64'));
+  await save.fulfill({ json: { data: null } });
   await expect(page).toHaveURL('/');
 });
 
@@ -97,7 +109,10 @@ test('a slower previous read cannot replace the latest selected configuration', 
   await expect.poll(() => requests.length).toBe(1);
   expect(requests[0].request().postDataJSON().config).toBe(json('Latest').toString('base64'));
   expect(requests[0].request().postDataJSON()).not.toHaveProperty('global_options');
-  await requests[0].fulfill({ json: { data: null } });
+  const save = await answerRead(requests);
+  expect(save.request().postDataJSON().config).toBe(json('Latest').toString('base64'));
+  expect(save.request().postDataJSON()).not.toHaveProperty('global_options');
+  await save.fulfill({ json: { data: null } });
   await expect(page).toHaveURL('/');
 });
 
@@ -158,7 +173,9 @@ test.describe('global advanced options import', () => {
     await submit.click();
     await expect.poll(() => requests.length).toBe(1);
     expect(requests[0].request().postDataJSON().global_options).toBe('ignore');
-    await requests[0].fulfill({ json: { data: null } });
+    const save = await answerRead(requests);
+    expect(save.request().postDataJSON().global_options).toBe('ignore');
+    await save.fulfill({ json: { data: null } });
     await expect(page).toHaveURL('/');
   });
 
@@ -172,22 +189,37 @@ test.describe('global advanced options import', () => {
     await submit.click();
     await expect.poll(() => requests.length).toBe(1);
     expect(requests[0].request().postDataJSON().global_options).toBe('merge');
-    await requests[0].fulfill({ json: { data: null } });
+    const save = await answerRead(requests);
+    expect(save.request().postDataJSON().global_options).toBe('merge');
+    await save.fulfill({ json: { data: null } });
     await expect(page).toHaveURL('/');
   });
 
   test('requires Save now and confirmation before applying server-wide options', async ({
     authenticatedPage: page,
   }, testInfo) => {
-    const { choice, saveNow, submit, requests } = await ready(page);
-    await expect(choice.locator('option[value=apply]')).toHaveCount(0);
+    const { component, choice, saveNow, submit, requests } = await ready(page);
+    const select = component.locator('sh-select');
+    const apply = select.getByRole('option', { name: 'Apply to server settings', exact: true });
+    // The open select takes its keys on the input, so Escape is sent there to close it
+    await select.click();
+    await expect(select.getByRole('option')).toHaveCount(2);
+    await expect(apply).toHaveCount(0);
+    await choice.press('Escape');
     await saveNow.check();
-    await choice.selectOption('apply');
+    await select.click();
+    await apply.click();
+    await expect(choice).toHaveValue('apply');
     await saveNow.uncheck();
     await expect(choice).toHaveValue('ignore');
-    await expect(choice.locator('option[value=apply]')).toHaveCount(0);
+    await select.click();
+    await expect(select.getByRole('option')).toHaveCount(2);
+    await expect(apply).toHaveCount(0);
+    await choice.press('Escape');
     await saveNow.check();
-    await choice.selectOption('apply');
+    await select.click();
+    await apply.click();
+    await expect(choice).toHaveValue('apply');
     await page.screenshot({ path: testInfo.outputPath('import-global-options.png'), fullPage: true });
     await submit.click();
     await expect(page.getByText('Apply global advanced options?', { exact: true })).toBeVisible();
@@ -198,11 +230,64 @@ test.describe('global advanced options import', () => {
     await expect(submit).toBeEnabled();
     await submit.click();
     await page.getByRole('button', { name: 'Apply and import', exact: true }).click();
+    // The read cannot apply server settings, so it leaves them out; the save applies them
     await expect.poll(() => requests.length).toBe(1);
-    expect(requests[0].request().postDataJSON()).toMatchObject({ direct: true, global_options: 'apply' });
-    await requests[0].fulfill({ json: { data: null } });
+    expect(requests[0].request().postDataJSON()).toMatchObject({ direct: false, global_options: 'ignore' });
+    const save = await answerRead(requests, {
+      Backup: { Name: 'Imported job' },
+      GlobalSettings: [{ Name: 'send-mail-subject', Value: 'Global report' }],
+    });
+    expect(save.request().postDataJSON()).toMatchObject({ direct: true, global_options: 'apply' });
+    await save.fulfill({ json: { data: null } });
     await expect(page).toHaveURL('/');
   });
+
+  test('uses the app select instead of a browser dropdown', async ({ authenticatedPage: page }) => {
+    const { component, choice } = await ready(page);
+    await expect(component.locator('select')).toHaveCount(0);
+    await expect(choice).toHaveRole('combobox');
+    await expect(component.locator('sh-select')).toContainText('Ignore');
+  });
+});
+
+test('Save now waits when the configuration runs a script, and saves on Continue', async ({
+  authenticatedPage: page,
+}) => {
+  const { component, upload, submit, requests } = await openImport(page);
+  await expect(component.getByRole('note')).toContainText('Only import a backup configuration from a source you trust');
+  await upload.setInputFiles({ name: 'risky.json', mimeType: 'application/json', buffer: json('Risky') });
+  await component
+    .locator('sh-toggle')
+    .filter({ hasText: 'Save now' })
+    .locator('input[type=checkbox]:not(.internal-input)')
+    .check();
+  await submit.click();
+  await expect.poll(() => requests.length).toBe(1);
+  await requests[0].fulfill({
+    json: { data: { Backup: { Name: 'Risky', Settings: [{ Name: '--log-file', Value: '/tmp/job.log' }] } } },
+  });
+
+  const pending = component.locator('.pending-import');
+  await expect(pending).toContainText('This configuration writes a file: /tmp/job.log (--log-file)');
+  await expect(submit).toBeDisabled();
+  expect(requests).toHaveLength(1);
+
+  // Cancel saves nothing and gives the form back
+  await pending.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(pending).toHaveCount(0);
+  await expect(submit).toBeEnabled();
+  expect(requests).toHaveLength(1);
+
+  await submit.click();
+  await expect.poll(() => requests.length).toBe(2);
+  await requests[1].fulfill({
+    json: { data: { Backup: { Name: 'Risky', Settings: [{ Name: '--log-file', Value: '/tmp/job.log' }] } } },
+  });
+  await pending.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect.poll(() => requests.length).toBe(3);
+  expect(requests[2].request().postDataJSON().direct).toBe(true);
+  await requests[2].fulfill({ json: { data: null } });
+  await expect(page).toHaveURL('/');
 });
 
 test('configuration import Back supports native new tabs and keyboard navigation without importing', async ({

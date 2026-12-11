@@ -115,9 +115,12 @@ describe('import notices rendering', () => {
   it('renders the trust banner text', () => {
     const fixture = TestBed.createComponent(ImportTrustBannerComponent);
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('sh-alert').textContent).toContain(
-      'Only import a backup configuration from a source you trust'
-    );
+    const alert = fixture.nativeElement.querySelector('sh-alert') as HTMLElement;
+    expect(alert.textContent).toContain('Only import a backup configuration from a source you trust');
+    // Always on the page, so it must not be a live status or alert region
+    expect(alert.getAttribute('role')).toBe('note');
+    fixture.detectChanges();
+    expect(alert.getAttribute('role')).toBe('note');
   });
 
   it('renders nothing without notices and one line per notice otherwise', () => {

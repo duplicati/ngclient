@@ -333,7 +333,7 @@ describe('configuration list loading', () => {
     fixture.detectChanges();
     expect(list).toHaveBeenCalledTimes(2);
     expect(element.querySelector('[role=alert]')).toBeNull();
-    expect(element.querySelector('.loading-state[role=status]')!.textContent).toContain('Fetching');
+    expect(element.querySelector('[role=status]')!.textContent).toContain('Fetching');
     retryResponse.next([]);
     fixture.detectChanges();
     expect(element.textContent).toContain('No backup configurations found');

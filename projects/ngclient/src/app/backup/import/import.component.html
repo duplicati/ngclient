@@ -50,10 +50,10 @@
 
   @if (hasGlobalOptionsImport()) {
     <sh-select [options]="globalOptionsChoices()" value="value" label="label" [isClearable]="false">
-      <label for="globalOptions" i18n>Global advanced options</label>
+      <label id="globalOptionsLabel" i18n>Global advanced options</label>
       <input
-        id="globalOptions"
         type="text"
+        aria-labelledby="globalOptionsLabel"
         aria-describedby="globalOptionsHelp"
         appNullableText
         [formField]="importForm.global_options" />
