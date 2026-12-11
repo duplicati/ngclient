@@ -960,6 +960,7 @@ export type SystemInfoDto = {
     APIScopes: Array<string> | null;
     DefaultOAuthURL: string | null;
     DefaultOAuthURLv2: string | null;
+    AllowedOAuthServers?: Array<string> | null;
     PowerModeProviders: Array<string> | null;
     LocalLicenseStatus: LicenseStatusDto;
     RemoteLicenseStatus: LicenseStatusDto;
@@ -1291,6 +1292,7 @@ export type SystemInfoDtoWritable = {
     APIScopes: Array<string> | null;
     DefaultOAuthURL: string | null;
     DefaultOAuthURLv2: string | null;
+    AllowedOAuthServers?: Array<string> | null;
     PowerModeProviders: Array<string> | null;
     LocalLicenseStatus: LicenseStatusDto;
     RemoteLicenseStatus: LicenseStatusDto;
