@@ -1,18 +1,18 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { defer } from 'rxjs';
 import { ShipAlert, ShipAlertService, ShipAlertType } from '@ship-ui/core/ship-alert';
 import { ShipButton } from '@ship-ui/core/ship-button';
 import { ShipDialogService } from '@ship-ui/core/ship-dialog';
 import { ShipProgressBar } from '@ship-ui/core/ship-progress-bar';
+import { defer } from 'rxjs';
 import { ConfirmDialogComponent } from '../../core/components/confirm-dialog/confirm-dialog.component';
-import { UpdateInstallService } from '../../core/services/update-install.service';
+import { parseHttpUrl } from '../../core/functions/safe-url';
 import { DuplicatiServer, NotificationType } from '../../core/openapi';
+import { UpdateInstallService } from '../../core/services/update-install.service';
+import { AppAuthState } from '../../core/states/app-auth.state';
 import { getApiBase } from '../../core/utils/proxy-config.util';
 import { ExtendedNotificationDto } from '../notifications.component';
 import { NotificationsState } from '../notifications.state';
-import { AppAuthState } from '../../core/states/app-auth.state';
-import { parseHttpUrl } from '../../core/functions/safe-url';
 
 const NOTIFICATION_TYPE_MAP: Record<string, ShipAlertType> = {
   Error: 'error',
@@ -128,6 +128,7 @@ export class NotificationComponent {
         path: {
           operation: `bugreport`,
         },
+        query: { id: Number(id) },
       })
     ).subscribe({
       next: (res) => {
@@ -159,6 +160,7 @@ export class NotificationComponent {
         path: {
           operation: 'restore-download',
         },
+        query: { id: Number(id) },
       })
     ).subscribe({
       next: (res) => {

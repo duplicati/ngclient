@@ -1551,7 +1551,9 @@ export type PostApiV1AuthIssuetokenByOperationData = {
     path: {
         operation: string;
     };
-    query?: never;
+    query?: {
+        id?: number;
+    };
     url: '/api/v1/auth/issuetoken/{operation}';
 };
 
