@@ -64,6 +64,7 @@
         Options
       </a>
     </nav>
+    <app-imported-config-notices class="import-notices" [notices]="importNotices()" />
   </header>
 
   @if (saveState().status === 'pending') {

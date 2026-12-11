@@ -82,6 +82,12 @@ test('search and import options retain their values in the selected configuratio
   await page.route('**/api/v1/backup/**importfromtemp', (route) => {
     imports.push(route);
   });
+  // Save now reads the temporary configuration before it imports it
+  const reads: string[] = [];
+  await page.route('**/api/v1/backup/b', (route) => {
+    reads.push(route.request().method());
+    return route.fulfill({ json: { Backup: { ID: 'b', Name: 'Beta', Settings: [] } } });
+  });
   const lists = await openConfigurationList(page);
   await lists[0].fulfill({
     json: [
@@ -100,5 +106,49 @@ test('search and import options retain their values in the selected configuratio
   await page.locator('.options sh-toggle').filter({ hasText: 'Import metadata' }).locator('input').check();
   await page.getByRole('button', { name: 'Import selected', exact: true }).click();
   await expect.poll(() => imports.length).toBe(1);
+  expect(reads).toEqual(['GET']);
   expect(imports[0].request().postDataJSON()).toEqual({ BackupId: 'b', ImportMetadata: true, Direct: true });
+});
+
+test('a direct import waits when a configuration runs a script, and imports on Continue', async ({
+  authenticatedPage: page,
+}) => {
+  const imports: Route[] = [];
+  await page.route('**/api/v1/backup/**importfromtemp', (route) => {
+    imports.push(route);
+  });
+  await page.route('**/api/v1/backup/b', (route) =>
+    route.fulfill({
+      json: { Backup: { ID: 'b', Name: 'Beta', Settings: [{ Name: '--run-script-before', Value: '/tmp/run.sh' }] } },
+    })
+  );
+  const lists = await openConfigurationList(page);
+  await lists[0].fulfill({
+    json: [
+      { BackupId: 'a', Name: 'Alpha', TargetURLDisplay: 'file:///alpha', Metadata: {} },
+      { BackupId: 'b', Name: 'Beta', TargetURLDisplay: 'file:///beta', Metadata: {} },
+    ],
+  });
+  const component = page.locator('app-import-destination-select-config');
+  await expect(component.getByRole('note')).toContainText('Only import a backup configuration from a source you trust');
+  await page.locator('.config-list sh-card').filter({ hasText: 'Beta' }).press('Enter');
+  await page.locator('.options sh-toggle').filter({ hasText: 'Save now' }).locator('input').check();
+  const importSelected = page.getByRole('button', { name: 'Import selected', exact: true });
+  await importSelected.click();
+
+  const pending = component.locator('.pending-import');
+  await expect(pending).toContainText('This configuration runs a script: /tmp/run.sh (--run-script-before)');
+  await expect(importSelected).toBeDisabled();
+  expect(imports).toHaveLength(0);
+
+  // Cancel imports nothing and gives the selection back
+  await pending.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(pending).toHaveCount(0);
+  await expect(importSelected).toBeEnabled();
+  expect(imports).toHaveLength(0);
+
+  await importSelected.click();
+  await pending.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect.poll(() => imports.length).toBe(1);
+  expect(imports[0].request().postDataJSON()).toEqual({ BackupId: 'b', ImportMetadata: false, Direct: true });
 });

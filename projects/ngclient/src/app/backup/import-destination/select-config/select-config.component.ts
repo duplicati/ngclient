@@ -12,7 +12,7 @@ import { ShipFormField } from '@ship-ui/core/ship-form-field';
 import { ShipIcon } from '@ship-ui/core/ship-icon';
 import { ShipProgressBar } from '@ship-ui/core/ship-progress-bar';
 import { ShipToggle } from '@ship-ui/core/ship-toggle';
-import { defer, map } from 'rxjs';
+import { defer, forkJoin, map } from 'rxjs';
 import { DuplicatiServer, RestoreTaskConfigElementDto } from '../../../core/openapi';
 import { AsyncOperation } from '../../../core/signals/async-operation';
 import { BytesPipe } from '../../../core/pipes/byte.pipe';
@@ -20,6 +20,9 @@ import { LastRunPipe } from '../../../core/pipes/last-run.pipe';
 import { RelativeTimePipe } from '../../../core/pipes/relative-time.pipe';
 import { BackupDraft, BackupsState } from '../../../core/states/backups.state';
 import { getBackendIcon, getBackendType } from '../../destination/destination.config-utilities';
+import { ImportTrustBannerComponent } from '../../import/import-trust-banner.component';
+import { findImportedConfigNotices, ImportedConfigNotice } from '../../import/imported-config-notices';
+import { ImportedConfigNoticesComponent } from '../../import/imported-config-notices.component';
 import { ImportDestinationState } from '../import-destination.state';
 
 type ConfigOption = RestoreTaskConfigElementDto & {
@@ -43,6 +46,8 @@ type ConfigOption = RestoreTaskConfigElementDto & {
     RelativeTimePipe,
     ShipChip,
     ShipFormField,
+    ImportTrustBannerComponent,
+    ImportedConfigNoticesComponent,
   ],
   templateUrl: './select-config.component.html',
   styleUrl: './select-config.component.scss',
@@ -62,6 +67,11 @@ export default class SelectConfigComponent implements OnInit {
   loadState = this.#load.state;
   isLoading = this.#load.pending;
   isImporting = signal(false);
+  /** A direct import that has been read and waits for the user to continue, as it has something to show */
+  pendingImport = signal<{
+    selected: ConfigOption[];
+    configs: { id: string | null; name: string | null; notices: ImportedConfigNotice[] }[];
+  } | null>(null);
   configs = signal<ConfigOption[]>([]);
   configsForm = form(this.configs);
   selectionForm = form(signal({ saveNow: false, importMetadata: false, searchTerm: '' }));
@@ -136,10 +146,53 @@ export default class SelectConfigComponent implements OnInit {
 
   import() {
     const selected = this.selectedItems();
-    if (selected.length === 0) return;
+    if (selected.length === 0 || this.isImporting() || this.pendingImport()) return;
 
-    const importMetadata = this.importMetadata();
     const isDirect = this.saveNow() || selected.length !== 1;
+    if (!isDirect) {
+      this.#import(selected, false);
+      return;
+    }
+
+    // A direct import stores the backups without opening the editor, so the configurations are
+    // read first. Reading the temporary copies runs and saves nothing on the server.
+    this.isImporting.set(true);
+    forkJoin(
+      selected.map((item) =>
+        defer(() => this.#dupServer.getApiV1BackupById({ path: { id: item.BackupId ?? '' } })).pipe(
+          map((res) => ({ id: item.BackupId, name: item.Name, notices: findImportedConfigNotices(res.Backup) }))
+        )
+      )
+    ).subscribe({
+      next: (read) => {
+        const withNotices = read.filter((x) => x.notices.length > 0);
+        if (withNotices.length > 0) {
+          this.isImporting.set(false);
+          this.pendingImport.set({ selected, configs: withNotices });
+          return;
+        }
+        this.#import(selected, true);
+      },
+      error: (err) => {
+        this.isImporting.set(false);
+        this.#importState.showErrorDialog($localize`Failed to read the configurations: ${err.message}`);
+      },
+    });
+  }
+
+  continueImport() {
+    const pending = this.pendingImport();
+    if (!pending || this.isImporting()) return;
+    this.pendingImport.set(null);
+    this.#import(pending.selected, true);
+  }
+
+  cancelPendingImport() {
+    this.pendingImport.set(null);
+  }
+
+  #import(selected: ConfigOption[], isDirect: boolean) {
+    const importMetadata = this.importMetadata();
 
     this.isImporting.set(true);
 

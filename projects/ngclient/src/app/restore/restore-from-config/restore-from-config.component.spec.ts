@@ -6,6 +6,7 @@ import { of, Subject, throwError } from 'rxjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DuplicatiServer, ImportBackupInputDto } from '../../core/openapi';
 import { SysinfoState } from '../../core/states/sysinfo.state';
+import { RestoreDraftsState } from '../restore-drafts.state';
 import RestoreFromConfigComponent from './restore-from-config.component';
 
 describe('restore from configuration Signal Form', () => {
@@ -78,6 +79,90 @@ describe('restore from configuration Signal Form', () => {
     expect(component.isRestoring()).toBe(false);
   });
 
+  const risky = {
+    Name: 'restored',
+    OperationType: 'Backup',
+    TargetURL: 'webdav://example.com/x?debug-propfind-file=%2Ftmp%2Fout.xml',
+    Settings: [{ Name: '--run-script-before', Value: '/tmp/run.sh' }],
+  };
+  const riskyNotices = [
+    { kind: 'script', option: 'run-script-before', value: '/tmp/run.sh' },
+    { kind: 'file-write', option: 'debug-propfind-file', value: '/tmp/out.xml' },
+  ];
+
+  it('shows the trust banner and no list before a configuration is read', () => {
+    const { fixture } = setup();
+    expect(fixture.nativeElement.querySelector('app-import-trust-banner sh-alert')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('app-imported-config-notices')).toBeNull();
+    expect(fixture.nativeElement.querySelector('button.continue')).toBeNull();
+  });
+
+  it('stops before the restore pages when the configuration runs or writes something', () => {
+    const { fixture, component, imported, importConfig, create, navigate } = setup();
+    const drafts = TestBed.inject(RestoreDraftsState);
+    component.importForm.config().value.set('AAH/');
+    component.submit();
+    imported.next({ data: { Backup: risky } });
+    imported.complete();
+    fixture.detectChanges();
+
+    // Nothing is created on the server, so nothing has run
+    expect(create).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
+    expect(component.isRestoring()).toBe(false);
+    expect(drafts.importNotices('temporary-42')).toEqual([]);
+    const lines = [...fixture.nativeElement.querySelectorAll('app-imported-config-notices li')].map((x: HTMLElement) =>
+      x.textContent!.replace(/\s+/g, ' ').trim()
+    );
+    expect(lines).toEqual([
+      'This configuration runs a script: /tmp/run.sh (--run-script-before)',
+      'This configuration writes a file: /tmp/out.xml (--debug-propfind-file)',
+    ]);
+    expect(fixture.nativeElement.querySelector('button[type=submit]').disabled).toBe(true);
+
+    // Continue uses the configuration that was read, without reading it again
+    (fixture.nativeElement.querySelector('button.continue') as HTMLButtonElement).click();
+    expect(importConfig).toHaveBeenCalledOnce();
+    expect(create).toHaveBeenCalledExactlyOnceWith({ body: { Backup: risky }, query: { temporary: true } });
+    expect(navigate).toHaveBeenCalledExactlyOnceWith(['/restore-draft', 'temporary-42']);
+    expect(drafts.importNotices('temporary-42')).toEqual(riskyNotices);
+    drafts.forget('temporary-42');
+    expect(drafts.importNotices('temporary-42')).toEqual([]);
+  });
+
+  it('drops a configuration that is waiting when another file is chosen', () => {
+    const { fixture, component, imported, importConfig, create } = setup();
+    component.importForm.config().value.set('AAH/');
+    component.submit();
+    imported.next({ data: { Backup: risky } });
+    imported.complete();
+    expect(component.pendingRestore()).not.toBeNull();
+
+    component.onFileDropped([]);
+    fixture.detectChanges();
+    expect(component.pendingRestore()).toBeNull();
+    expect(fixture.nativeElement.querySelector('app-imported-config-notices')).toBeNull();
+    expect(fixture.nativeElement.querySelector('button[type=submit]').disabled).toBe(false);
+
+    // The next Restore reads the new file instead of continuing with the old one
+    component.submit();
+    expect(importConfig).toHaveBeenCalledTimes(2);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('ignores a configuration that finishes reading after another file is chosen', () => {
+    const { component, imported, create, navigate } = setup();
+    component.importForm.config().value.set('AAH/');
+    component.submit();
+    component.onFileDropped([]);
+    imported.next({ data: { Backup: risky } });
+    imported.complete();
+    expect(component.pendingRestore()).toBeNull();
+    expect(create).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
+    expect(component.isRestoring()).toBe(false);
+  });
+
   it('remembers the temporary job so the restore page can offer to continue it', () => {
     localStorage.removeItem('v1:duplicati:restoreDrafts');
     const { component, imported } = setup();
@@ -102,10 +187,25 @@ describe('restore from configuration Signal Form', () => {
     const { component } = setup();
     component.importForm.passphrase().value.set('retained');
     const file = new File([new Uint8Array([0, 1, 255])], 'config.aes');
-    component.onFileDropped({ target: { files: { item: () => file } } } as unknown as Event);
+    component.onFileDropped([file]);
     await vi.waitFor(() => expect(component.importForm.config().value()).toBe('AAH/'));
     expect(component.importForm.passphrase().value()).toBe('retained');
     expect(component.isSecureFile()).toBe(true);
+    expect(component.selectedFile()).toEqual([file]);
+  });
+
+  it('uses the same upload box as the import page and clears the configuration when the file is removed', async () => {
+    const { fixture, component } = setup();
+    const upload = fixture.nativeElement.querySelector('sh-file-upload');
+    expect(upload).not.toBeNull();
+    expect(upload.querySelector('input[type=file]').getAttribute('accept')).toBe('.json,.aes');
+
+    component.onFileDropped([new File([new Uint8Array([0, 1, 255])], 'config.aes')]);
+    await vi.waitFor(() => expect(component.importForm.config().value()).toBe('AAH/'));
+    component.onFileDropped([]);
+    expect(component.importForm.config().value()).toBe('');
+    expect(component.selectedFile()).toEqual([]);
+    expect(component.isSecureFile()).toBe(false);
   });
 
   it.each([false, true])('preserves the Sync restore capability gate (%s)', (supported) => {

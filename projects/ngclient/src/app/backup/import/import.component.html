@@ -13,7 +13,7 @@
         type="submit"
         class="raised primary"
         (click)="submit()"
-        [disabled]="isImporting() || !isValid()"
+        [disabled]="isImporting() || !isValid() || !!pendingImport()"
         [class.loading]="isImporting()">
         <sh-icon>download-simple</sh-icon>
         Import
@@ -22,7 +22,13 @@
   </h3>
 </header>
 
-<form autocomplete="off" novalidate [attr.inert]="isImporting() ? '' : null" (submit)="$event.preventDefault()">
+<app-import-trust-banner />
+
+<form
+  autocomplete="off"
+  novalidate
+  [attr.inert]="isImporting() || pendingImport() ? '' : null"
+  (submit)="$event.preventDefault()">
   <sh-file-upload [files]="selectedFile()" (filesChange)="onFileDropped($event)" accept=".json,.aes" />
 
   @if (isSecureFile()) {
@@ -43,14 +49,15 @@
   </sh-toggle>
 
   @if (hasGlobalOptionsImport()) {
-    <div class="global-options">
-      <label for="globalOptions" i18n>Global advanced options</label>
-      <select id="globalOptions" aria-describedby="globalOptionsHelp" [formField]="importForm.global_options">
-        @for (choice of globalOptionsChoices(); track choice.value) {
-          <option [value]="choice.value">{{ choice.label }}</option>
-        }
-      </select>
-    </div>
+    <sh-select [options]="globalOptionsChoices()" value="value" label="label" [isClearable]="false">
+      <label id="globalOptionsLabel" i18n>Global advanced options</label>
+      <input
+        type="text"
+        aria-labelledby="globalOptionsLabel"
+        aria-describedby="globalOptionsHelp"
+        appNullableText
+        [formField]="importForm.global_options" />
+    </sh-select>
     <p id="globalOptionsHelp" i18n>
       If the file contains global advanced options, ignore them or merge them into this backup. The backup's own options
       take precedence. To apply them to this server instead, enable Save now. Applying them affects all backups and
@@ -58,3 +65,34 @@
     </p>
   }
 </form>
+
+@if (pendingImport(); as pending) {
+  <div class="pending-import">
+    <app-imported-config-notices [notices]="pending.notices" />
+    <p i18n>
+      Nothing has been saved yet. Save now stores the backup with these options without opening the editor. Continue
+      only if you expect them.
+    </p>
+    <div class="actions">
+      <button
+        shButton
+        type="button"
+        class="raised primary continue"
+        (click)="continueImport()"
+        [disabled]="isImporting()"
+        [class.loading]="isImporting()"
+        i18n>
+        Continue
+      </button>
+      <button
+        shButton
+        type="button"
+        class="outlined cancel"
+        (click)="cancelPendingImport()"
+        [disabled]="isImporting()"
+        i18n>
+        Cancel
+      </button>
+    </div>
+  </div>
+}

@@ -13,7 +13,7 @@
         type="submit"
         class="raised primary"
         (click)="submit()"
-        [disabled]="isRestoring()"
+        [disabled]="isRestoring() || !!pendingRestore()"
         [class.loading]="isRestoring()">
         <sh-icon>download-simple</sh-icon>
         Restore
@@ -22,13 +22,10 @@
   </h3>
 </header>
 
-<form autocomplete="off" novalidate (submit)="$event.preventDefault()">
-  <sh-form-field shDragDrop (fileDropped)="onFileDropped($event)">
-    <label for="file" i18n>Select a configuration file</label>
-    <input type="file" accept=".json,.aes" (change)="onFileDropped($event)" />
+<app-import-trust-banner />
 
-    <sh-icon suffix>upload</sh-icon>
-  </sh-form-field>
+<form autocomplete="off" novalidate (submit)="$event.preventDefault()">
+  <sh-file-upload [files]="selectedFile()" (filesChange)="onFileDropped($event)" accept=".json,.aes" />
 
   @if (isSecureFile()) {
     <sh-form-field>
@@ -37,3 +34,22 @@
     </sh-form-field>
   }
 </form>
+
+@if (pendingRestore(); as pending) {
+  <div class="pending-restore">
+    <app-imported-config-notices [notices]="pending.notices" />
+    <p i18n>Nothing has run yet. The restore pages use these as soon as they open. Continue only if you expect them.</p>
+    <div class="actions">
+      <button
+        shButton
+        type="button"
+        class="raised primary continue"
+        (click)="submit()"
+        [disabled]="isRestoring()"
+        [class.loading]="isRestoring()"
+        i18n>
+        Continue
+      </button>
+    </div>
+  </div>
+}

@@ -1,6 +1,8 @@
 <div class="content-wrapper" [attr.aria-busy]="isLoading()">
   <h2 i18n>Select configurations to import</h2>
 
+  <app-import-trust-banner />
+
   @if (isLoading()) {
     <div class="loading-state" role="status">
       <sh-progress-bar class="primary indeterminate"></sh-progress-bar>
@@ -39,13 +41,13 @@
         </sh-form-field>
       </div>
 
-      <div class="list-actions">
+      <div class="list-actions" [inert]="!!pendingImport()">
         <button shButton class="small" [disabled]="allSelected()" (click)="selectAll()" i18n>Select&nbsp;all</button>
         <button shButton class="small" [disabled]="noneSelected()" (click)="selectNone()" i18n>Select&nbsp;none</button>
       </div>
     }
 
-    <div class="config-list">
+    <div class="config-list" [inert]="!!pendingImport()">
       @for (config of configsSorted(); track config.BackupId) {
         <sh-card
           appKeyboardAction
@@ -103,7 +105,7 @@
       }
     </div>
 
-    <div class="options">
+    <div class="options" [inert]="!!pendingImport()">
       @if (selectedItems().length <= 1) {
         <sh-toggle [color]="'primary'" [formField]="selectionForm.saveNow" i18n>
           Save now
@@ -122,6 +124,27 @@
     </div>
   }
 
+  @if (pendingImport(); as pending) {
+    <div class="pending-import">
+      @for (config of pending.configs; track config.id) {
+        <div class="pending-config">
+          @if (pending.selected.length > 1) {
+            <h3>{{ config.name }}</h3>
+          }
+          <app-imported-config-notices [notices]="config.notices" />
+        </div>
+      }
+      <p i18n>
+        Nothing has been saved yet. Importing stores the backups with these options without opening the editor. Continue
+        only if you expect them.
+      </p>
+      <div class="pending-actions">
+        <button shButton type="button" class="raised primary continue" (click)="continueImport()" i18n>Continue</button>
+        <button shButton type="button" class="outlined cancel" (click)="cancelPendingImport()" i18n>Cancel</button>
+      </div>
+    </div>
+  }
+
   <div class="actions">
     <button shButton (click)="back()" [disabled]="isImporting()" i18n>Back</button>
     <div class="spacer"></div>
@@ -129,7 +152,7 @@
       shButton
       class="primary raised"
       (click)="import()"
-      [disabled]="isImporting() || selectedItems().length === 0 || isLoading()"
+      [disabled]="isImporting() || selectedItems().length === 0 || isLoading() || !!pendingImport()"
       i18n>
       @if (isImporting()) {
         Importing...

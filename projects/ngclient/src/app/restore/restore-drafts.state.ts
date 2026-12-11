@@ -1,5 +1,6 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { defer } from 'rxjs';
+import { ImportedConfigNotice } from '../backup/import/imported-config-notices';
 import { DuplicatiServer } from '../core/openapi';
 
 // Same key layout as the LOCALSTORAGE service, so it is removed with the other app keys
@@ -42,6 +43,22 @@ export class RestoreDraftsState {
 
   drafts = signal<RestoreDraft[]>([]);
 
+  // Only kept for this page load: the notices describe the file that was just imported
+  #importNotices = signal<Record<string, ImportedConfigNotice[]>>({});
+
+  /** Keeps what the configuration behind a draft runs or writes, so the restore pages can show it */
+  setImportNotices(id: string | null | undefined, notices: ImportedConfigNotice[]) {
+    if (!id) return;
+    this.#importNotices.update((all) => {
+      const { [id]: _, ...rest } = all;
+      return notices.length > 0 ? { ...rest, [id]: notices } : rest;
+    });
+  }
+
+  importNotices(id: string | null | undefined): ImportedConfigNotice[] {
+    return (id && this.#importNotices()[id]) || [];
+  }
+
   remember(id: string | null | undefined) {
     if (!id) return;
     writeIds([...readIds().filter((x) => x !== id), id]);
@@ -51,6 +68,7 @@ export class RestoreDraftsState {
     if (!id) return;
     writeIds(readIds().filter((x) => x !== id));
     this.drafts.update((drafts) => drafts.filter((x) => x.id !== id));
+    this.setImportNotices(id, []);
   }
 
   /** Loads the remembered drafts the server still has, newest first, and forgets the others */
