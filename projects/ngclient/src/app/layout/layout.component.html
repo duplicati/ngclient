@@ -104,7 +104,12 @@
       -->
       <div class="machine-name">
         <sh-icon>desktop</sh-icon>
-        <span [shTooltip]="machineName()">{{ machineName() }}</span>
+        <div class="machine-details">
+          <span [shTooltip]="machineName()">{{ machineName() }}</span>
+          @if (userName(); as user) {
+            <span class="machine-user" [shTooltip]="runningAsLabel()">{{ user }}</span>
+          }
+        </div>
       </div>
 
       <sh-divider />
