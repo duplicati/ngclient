@@ -13,7 +13,7 @@ import { ShipIcon } from '@ship-ui/core/ship-icon';
 import { ShipProgressBar } from '@ship-ui/core/ship-progress-bar';
 import { ShipToggle } from '@ship-ui/core/ship-toggle';
 import { ShipTooltip } from '@ship-ui/core/ship-tooltip';
-import { defer, finalize, switchMap } from 'rxjs';
+import { defer, finalize, Observable, switchMap } from 'rxjs';
 import { ConfirmDialogComponent } from '../../core/components/confirm-dialog/confirm-dialog.component';
 import { DuplicatiServer } from '../../core/openapi';
 import { PasswordGeneratorService } from '../../core/services/password-generator.service';
@@ -49,6 +49,7 @@ export default class ExportComponent {
   #httpClient = inject(HttpClient);
   #backups = inject(BackupsState);
   hasExportGlobalSettings = inject(SysinfoState).hasExportGlobalSettings;
+  #hasExportPost = inject(SysinfoState).hasExportPost;
 
   isRequiredError = (error: { kind: string }) => error.kind === 'required';
   isMinLengthError = (error: { kind: string }) => error.kind === 'minLength';
@@ -146,39 +147,45 @@ export default class ExportComponent {
       const passphrase = options.encryption && options.password?.length ? options.password : undefined;
       const fileExt = options.encryption ? 'aes' : 'json';
 
-      defer(() =>
-        this.#dupServer.postApiV1AuthIssuetokenByOperation({
-          path: { operation: 'export' },
-        })
-      )
-        .pipe(
-          switchMap((x) => {
-            const objToQueryString = (obj: any) => {
-              const entries = Object.entries(obj);
-              return entries
-                ? '?' +
-                    entries
-                      .filter(([_, value]) => value !== null && value !== undefined)
-                      .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value as any)}`)
-                      .join('&')
-                : '';
-            };
+      const exportUrl = `${getApiBase()}/api/v1/backup/${encodeURIComponent(this.#route.snapshot.params['id'])}/export`;
+      const requestOptions = {
+        responseType: 'blob' as const,
+        headers: new HttpHeaders({
+          ...getApiConfigHeaders(),
+        }),
+      };
 
-            const prefix = getApiBase();
-            return this.#httpClient.get(
-              `${prefix}/api/v1/backup/${this.#route.snapshot.params['id']}/export${objToQueryString({
-                'export-passwords': options.exportPasswords ?? undefined,
-                passphrase: passphrase,
-                token: x.Token as string,
-              })}`,
-              {
-                responseType: 'blob',
-                headers: new HttpHeaders({
-                  ...getApiConfigHeaders(),
-                }),
-              }
-            );
-          }),
+      // The passphrase is sent in the request body, so it is not part of the address
+      const exportWithBody = (): Observable<Blob> =>
+        this.#httpClient.post(
+          exportUrl,
+          {
+            ExportPasswords: options.exportPasswords ?? false,
+            Passphrase: passphrase ?? null,
+          },
+          requestOptions
+        );
+
+      // A server from before the POST request only takes the options, the passphrase and a token in the address
+      const exportWithAddress = (): Observable<Blob> =>
+        defer(() => this.#dupServer.postApiV1AuthIssuetokenByOperation({ path: { operation: 'export' } })).pipe(
+          switchMap((x) => {
+            const query = Object.entries({
+              'export-passwords': options.exportPasswords ?? undefined,
+              passphrase: passphrase,
+              token: x.Token as string,
+            })
+              .filter(([_, value]) => value !== null && value !== undefined)
+              .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value as any)}`)
+              .join('&');
+
+            return this.#httpClient.get(`${exportUrl}?${query}`, requestOptions);
+          })
+        );
+
+      const usePost = this.#hasExportPost();
+      defer(() => (usePost ? exportWithBody() : exportWithAddress()))
+        .pipe(
           finalize(() => this.isExporting.set(false))
         )
         .subscribe({
@@ -199,7 +206,6 @@ export default class ExportComponent {
           path: { id: this.#route.snapshot.params['id'] },
           query: {
             'export-passwords': this.exportFormSignal()?.exportPasswords ?? undefined,
-            passphrase: this.exportFormSignal()?.password ?? undefined,
           },
         })
       )
