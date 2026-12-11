@@ -3,7 +3,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { ShipAlertService } from '@ship-ui/core/ship-alert';
-import { of, Subject } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DuplicatiServer, RestoreTaskConfigElementDto } from '../../../core/openapi';
 import { BackupsState } from '../../../core/states/backups.state';
@@ -26,6 +26,9 @@ describe('restore configurations from a destination', () => {
       return response;
     });
     const list = vi.fn(() => of(available));
+    // What the server holds for each temporary configuration, read before a direct import
+    const stored: Record<string, unknown> = {};
+    const read = vi.fn((request: { path: { id: string } }) => of({ Backup: stored[request.path.id] ?? {} }));
     const navigate = vi.fn();
     const success = vi.fn();
     const showErrorDialog = vi.fn();
@@ -36,7 +39,11 @@ describe('restore configurations from a destination', () => {
         { provide: ImportDestinationState, useValue: { temporaryBackupId: signal(id), showErrorDialog } },
         {
           provide: DuplicatiServer,
-          useValue: { postApiV1BackupByIdRestoreTaskConfig: list, postApiV1BackupByIdImportfromtemp: importConfig },
+          useValue: {
+            postApiV1BackupByIdRestoreTaskConfig: list,
+            postApiV1BackupByIdImportfromtemp: importConfig,
+            getApiV1BackupById: read,
+          },
         },
         { provide: BackupsState, useValue: { addDraftBackup } },
         { provide: Router, useValue: { navigate } },
@@ -49,6 +56,8 @@ describe('restore configurations from a destination', () => {
     return {
       component: fixture.componentInstance,
       list,
+      read,
+      stored,
       importConfig,
       responses,
       navigate,
@@ -156,6 +165,74 @@ describe('restore configurations from a destination', () => {
     responses[2].complete();
     expect(navigate).toHaveBeenCalledExactlyOnceWith(['/backup-draft', 'draft-42']);
   });
+
+  const script = { Settings: [{ Name: '--run-script-before', Value: '/tmp/run.sh' }] };
+  const scriptNotices = [{ kind: 'script', option: 'run-script-before', value: '/tmp/run.sh' }];
+
+  it('opens the editor for a single selection without reading it first', () => {
+    const { component, read, stored, importConfig } = setup();
+    stored['a'] = script;
+    component.toggleSelected('a');
+    component.import();
+    expect(read).not.toHaveBeenCalled();
+    expect(component.pendingImport()).toBeNull();
+    expect(importConfig).toHaveBeenCalledExactlyOnceWith({
+      body: { BackupId: 'a', ImportMetadata: false, Direct: false },
+    });
+  });
+
+  it('reads a direct import first and waits when a configuration runs or writes something', () => {
+    const { component, read, stored, importConfig, responses, success } = setup();
+    stored['b'] = script;
+    component.selectAll();
+    component.import();
+    expect(read.mock.calls.map((x) => x[0].path.id)).toEqual(['a', 'b']);
+
+    // Nothing is imported yet, and only the configuration with something to show is listed
+    expect(importConfig).not.toHaveBeenCalled();
+    expect(component.isImporting()).toBe(false);
+    expect(component.pendingImport()!.configs).toEqual([{ id: 'b', name: 'Beta', notices: scriptNotices }]);
+    component.import();
+    expect(importConfig).not.toHaveBeenCalled();
+
+    // Continue imports what was selected, without reading it again
+    component.continueImport();
+    expect(component.pendingImport()).toBeNull();
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(importConfig).toHaveBeenCalledExactlyOnceWith({
+      body: { BackupId: 'a', ImportMetadata: false, Direct: true },
+    });
+    responses[0].next({ data: null });
+    responses[0].complete();
+    responses[1].next({ data: null });
+    responses[1].complete();
+    expect(importConfig).toHaveBeenLastCalledWith({ body: { BackupId: 'b', ImportMetadata: false, Direct: true } });
+    expect(success).toHaveBeenCalledTimes(1);
+  });
+
+  it('imports nothing when a waiting direct import is cancelled', () => {
+    const { component, stored, importConfig } = setup();
+    stored['a'] = script;
+    component.toggleSelected('a');
+    component.saveNow.set(true);
+    component.import();
+    expect(component.pendingImport()!.configs).toEqual([{ id: 'a', name: 'Alpha', notices: scriptNotices }]);
+    component.cancelPendingImport();
+    expect(component.pendingImport()).toBeNull();
+    expect(importConfig).not.toHaveBeenCalled();
+    expect(component.configs().map((x) => x.BackupId)).toEqual(['a', 'b']);
+  });
+
+  it('reports a configuration that cannot be read and imports nothing', () => {
+    const { component, read, importConfig, showErrorDialog } = setup();
+    read.mockReturnValueOnce(throwError(() => new Error('gone')) as never);
+    component.selectAll();
+    component.import();
+    expect(showErrorDialog).toHaveBeenCalledExactlyOnceWith('Failed to read the configurations: gone');
+    expect(importConfig).not.toHaveBeenCalled();
+    expect(component.isImporting()).toBe(false);
+    expect(component.pendingImport()).toBeNull();
+  });
 });
 
 describe('configuration list loading', () => {
@@ -256,7 +333,7 @@ describe('configuration list loading', () => {
     fixture.detectChanges();
     expect(list).toHaveBeenCalledTimes(2);
     expect(element.querySelector('[role=alert]')).toBeNull();
-    expect(element.querySelector('[role=status]')!.textContent).toContain('Fetching');
+    expect(element.querySelector('.loading-state[role=status]')!.textContent).toContain('Fetching');
     retryResponse.next([]);
     fixture.detectChanges();
     expect(element.textContent).toContain('No backup configurations found');

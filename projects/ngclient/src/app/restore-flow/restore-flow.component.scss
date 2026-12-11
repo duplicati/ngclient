@@ -29,6 +29,15 @@
   width: calc(100% - #{p2r(64)});
 }
 
+.import-notices {
+  max-width: p2r(500);
+  margin: 0 auto p2r(24);
+
+  @include breakpoint(-milli) {
+    padding: p2r(0 32);
+  }
+}
+
 section {
   max-width: p2r(500);
   margin: 0 auto p2r(40);

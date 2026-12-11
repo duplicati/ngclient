@@ -1,13 +1,15 @@
-import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { BackupState } from '../backup/backup.state';
+import { ImportedConfigNoticesComponent } from '../backup/import/imported-config-notices.component';
 import StatusBarComponent from '../core/components/status-bar/status-bar.component';
+import { RestoreDraftsState } from '../restore/restore-drafts.state';
 import { RestoreFlowState } from './restore-flow.state';
 
 @Component({
   selector: 'app-restore-flow',
-  imports: [StatusBarComponent, RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [StatusBarComponent, RouterOutlet, RouterLink, RouterLinkActive, ImportedConfigNoticesComponent],
   templateUrl: './restore-flow.component.html',
   styleUrl: './restore-flow.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -21,6 +23,7 @@ export default class RestoreFlowComponent {
   #route = inject(ActivatedRoute);
   #router = inject(Router);
   #restoreFlowState = inject(RestoreFlowState);
+  #restoreDrafts = inject(RestoreDraftsState);
 
   #routeParamsSignal = toSignal(this.#route.params);
   #routeUrlSignal = toSignal(this.#route.url);
@@ -30,6 +33,8 @@ export default class RestoreFlowComponent {
   isFileRestore = this.#restoreFlowState.isFileRestore;
   isFullWidthPage = signal(false);
   isSelectFilesPage = signal(false);
+  // Set when the restore was started from a configuration file
+  importNotices = computed(() => this.#restoreDrafts.importNotices(this.backupId()));
 
   paramsChanged = effect(() => {
     const childRouteUrl = this.#childRouteUrlSignal();

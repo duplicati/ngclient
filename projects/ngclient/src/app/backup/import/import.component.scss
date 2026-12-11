@@ -26,21 +26,21 @@ form {
   max-width: p2r(500);
 }
 
+app-import-trust-banner {
+  max-width: p2r(500);
+}
+
+.pending-import {
+  display: flex;
+  flex-direction: column;
+  gap: p2r(12);
+  max-width: p2r(500);
+}
+
 sh-file-upload {
   width: 100%;
 }
 
-.global-options {
-  display: flex;
-  flex-direction: column;
-  gap: p2r(8);
-
-  select {
-    padding: p2r(12);
-    border: p2r(1) solid var(--base-4);
-    border-radius: p2r(4);
-    background: var(--base-1);
-    color: inherit;
-    font: inherit;
-  }
+sh-select {
+  width: 100%;
 }

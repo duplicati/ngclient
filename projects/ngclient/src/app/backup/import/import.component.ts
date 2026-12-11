@@ -8,12 +8,21 @@ import { ShipDialogService } from '@ship-ui/core/ship-dialog';
 import { ShipFileUpload } from '@ship-ui/core/ship-file-upload';
 import { ShipFormField } from '@ship-ui/core/ship-form-field';
 import { ShipIcon } from '@ship-ui/core/ship-icon';
+import { ShipSelect } from '@ship-ui/core/ship-select';
 import { ShipToggle } from '@ship-ui/core/ship-toggle';
-import { defer, finalize } from 'rxjs';
+import { defer, finalize, take } from 'rxjs';
 import { ConfirmDialogComponent } from '../../core/components/confirm-dialog/confirm-dialog.component';
 import { DuplicatiServer, ImportBackupInputDto } from '../../core/openapi';
 import { BackupDraft, BackupsState } from '../../core/states/backups.state';
 import { SysinfoState } from '../../core/states/sysinfo.state';
+import { ImportTrustBannerComponent } from './import-trust-banner.component';
+import { findImportedConfigNotices, ImportedConfigLike, ImportedConfigNotice } from './imported-config-notices';
+import { ImportedConfigNoticesComponent } from './imported-config-notices.component';
+
+type PreviewedConfig = {
+  Backup?: ImportedConfigLike | null;
+  GlobalSettings?: ImportedConfigLike['Settings'];
+};
 
 @Component({
   selector: 'app-import',
@@ -25,7 +34,10 @@ import { SysinfoState } from '../../core/states/sysinfo.state';
     ShipIcon,
     ShipButton,
     ShipToggle,
+    ShipSelect,
     ShipFileUpload,
+    ImportTrustBannerComponent,
+    ImportedConfigNoticesComponent,
   ],
   templateUrl: './import.component.html',
   styleUrl: './import.component.scss',
@@ -41,6 +53,8 @@ export default class ImportComponent {
   hasGlobalOptionsImport = inject(SysinfoState).hasExportGlobalSettings;
 
   isImporting = signal(false);
+  /** A Save now import that has been read and waits for the user to continue, as it has something to show */
+  pendingImport = signal<{ body: ImportBackupInputDto; notices: ImportedConfigNotice[] } | null>(null);
   isSecureFile = signal(false);
   isValid = signal(false);
 
@@ -83,6 +97,7 @@ export default class ImportComponent {
     this.#cancelRead();
     const file = files[0];
     this.selectedFile.set(file ? [file] : []);
+    this.pendingImport.set(null);
     this.isValid.set(false);
     this.isSecureFile.set(false);
     this.importForm.config().value.set('');
@@ -192,7 +207,8 @@ export default class ImportComponent {
   }
 
   submit() {
-    if (this.#destroyed || this.isImporting() || this.#reader || !this.importForm.config().value()) return;
+    if (this.#destroyed || this.isImporting() || this.pendingImport() || this.#reader) return;
+    if (!this.importForm.config().value()) return;
     const { global_options: selected, ...values } = this.importForm().value();
     const globalOptions = selected === 'merge' || (selected === 'apply' && values.direct) ? selected : 'ignore';
     const body: ImportBackupInputDto = {
@@ -213,13 +229,68 @@ export default class ImportComponent {
         closed: (confirmed) => {
           if (decided || this.#destroyed) return;
           decided = true;
-          if (confirmed) this.#import(body);
+          if (confirmed) this.#start(body);
           else this.isImporting.set(false);
         },
       });
       return;
     }
-    this.#import(body);
+    this.#start(body);
+  }
+
+  /**
+   * Save now stores the backup without opening the editor, so the configuration is read first.
+   * Reading runs and saves nothing on the server. A configuration with something to show waits
+   * for the user to continue.
+   */
+  #start(body: ImportBackupInputDto) {
+    if (!body.direct) {
+      this.#import(body);
+      return;
+    }
+
+    // Global options can only be applied by a direct import, so they are read from the file instead
+    const applyGlobalOptions = body.global_options === 'apply';
+    const preview: ImportBackupInputDto = {
+      ...body,
+      direct: false,
+      ...(applyGlobalOptions ? { global_options: 'ignore' } : {}),
+    };
+
+    defer(() => this.#dupServer.postApiV1BackupsImport({ body: preview }))
+      .pipe(take(1))
+      .subscribe({
+        next: (res) => {
+          if (this.#destroyed) return;
+          const data = res.data as PreviewedConfig | null;
+          const notices = findImportedConfigNotices({
+            ...data?.Backup,
+            Settings: [...(data?.Backup?.Settings ?? []), ...(applyGlobalOptions ? (data?.GlobalSettings ?? []) : [])],
+          });
+          if (notices.length > 0) {
+            this.pendingImport.set({ body, notices });
+            this.isImporting.set(false);
+            return;
+          }
+          this.#import(body);
+        },
+        error: (err) => {
+          this.isImporting.set(false);
+          this.#showImportError(err);
+        },
+      });
+  }
+
+  continueImport() {
+    const pending = this.pendingImport();
+    if (this.#destroyed || this.isImporting() || !pending) return;
+    this.isImporting.set(true);
+    this.#import(pending.body);
+  }
+
+  cancelPendingImport() {
+    if (this.isImporting()) return;
+    this.pendingImport.set(null);
   }
 
   #import(body: ImportBackupInputDto) {
@@ -242,17 +313,18 @@ export default class ImportComponent {
 
           this.#router.navigate(['/backup-draft', draftId]);
         },
-        error: (err) => {
-          const message = err.message || $localize`Unknown error`;
-          this.#dialog.open(ConfirmDialogComponent, {
-            data: {
-              title: $localize`Failed to import backup`,
-              message: message,
-              confirmText: $localize`OK`,
-              cancelText: undefined,
-            },
-          });
-        },
+        error: (err) => this.#showImportError(err),
       });
+  }
+
+  #showImportError(err: { message?: string }) {
+    this.#dialog.open(ConfirmDialogComponent, {
+      data: {
+        title: $localize`Failed to import backup`,
+        message: err.message || $localize`Unknown error`,
+        confirmText: $localize`OK`,
+        cancelText: undefined,
+      },
+    });
   }
 }

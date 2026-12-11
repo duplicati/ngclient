@@ -25,3 +25,18 @@ form {
   gap: p2r(24);
   max-width: p2r(500);
 }
+
+sh-file-upload {
+  width: 100%;
+}
+
+app-import-trust-banner {
+  max-width: p2r(500);
+}
+
+.pending-restore {
+  display: flex;
+  flex-direction: column;
+  gap: p2r(12);
+  max-width: p2r(500);
+}

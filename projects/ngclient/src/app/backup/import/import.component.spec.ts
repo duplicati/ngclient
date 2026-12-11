@@ -72,7 +72,7 @@ describe('ImportComponent configuration submission', () => {
     expect(addDraftBackup).not.toHaveBeenCalled();
   });
   it('binds the rendered passphrase, metadata and Save now controls to the submitted settings', () => {
-    const { fixture, component, request } = setup(false, true);
+    const { fixture, component, request, response } = setup(false, true);
     component.isSecureFile.set(true);
     component.isValid.set(true);
     fixture.detectChanges();
@@ -89,15 +89,17 @@ describe('ImportComponent configuration submission', () => {
     checkboxes[1].click();
     fixture.detectChanges();
     (fixture.nativeElement.querySelector('button[type=submit]') as HTMLButtonElement).click();
-    expect(request).toHaveBeenCalledExactlyOnceWith({
-      body: {
-        config: 'dGVzdCBjb25maWc=',
-        cmdline: false,
-        import_metadata: false,
-        direct: true,
-        passphrase: ' secret & + % password ',
-      },
-    });
+    const settings = {
+      config: 'dGVzdCBjb25maWc=',
+      cmdline: false,
+      import_metadata: false,
+      passphrase: ' secret & + % password ',
+    };
+    // Save now reads the configuration first, and saves it once it has nothing to show
+    expect(request).toHaveBeenCalledExactlyOnceWith({ body: { ...settings, direct: false } });
+    response.next({ data: { Backup: {} } });
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(request).toHaveBeenLastCalledWith({ body: { ...settings, direct: true } });
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('button[type=submit]').disabled).toBe(true);
   });
@@ -142,12 +144,85 @@ describe('ImportComponent configuration submission', () => {
   it('finishes a direct import without creating a second draft', () => {
     const { component, response, addDraftBackup, navigate, success } = setup(true);
     component.submit();
+    // The configuration is read first, and has nothing to show
+    response.next({ data: { Backup: { Name: 'Imported' } } });
+    expect(component.pendingImport()).toBeNull();
+    expect(success).not.toHaveBeenCalled();
     response.next({ data: null });
     response.complete();
     expect(addDraftBackup).not.toHaveBeenCalled();
     expect(success).toHaveBeenCalledTimes(1);
     expect(navigate).toHaveBeenCalledExactlyOnceWith(['/']);
     expect(component.isImporting()).toBe(false);
+  });
+
+  const risky = { Backup: { Name: 'Imported', Settings: [{ Name: '--run-script-before', Value: '/tmp/run.sh' }] } };
+
+  it('waits before a direct import that runs or writes something, and saves it on Continue', () => {
+    const { fixture, component, request, response, navigate, success } = setup(true, true);
+    component.isValid.set(true);
+    component.submit();
+    response.next({ data: risky });
+    fixture.detectChanges();
+
+    // Only the read has been sent, so nothing is saved
+    expect(request).toHaveBeenCalledExactlyOnceWith({ body: expect.objectContaining({ direct: false }) });
+    expect(component.isImporting()).toBe(false);
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('app-imported-config-notices li')!.textContent!.replace(/\s+/g, ' ').trim()).toBe(
+      'This configuration runs a script: /tmp/run.sh (--run-script-before)'
+    );
+    expect((element.querySelector('button[type=submit]') as HTMLButtonElement).disabled).toBe(true);
+    expect(element.querySelector('form')!.hasAttribute('inert')).toBe(true);
+    component.submit();
+    expect(request).toHaveBeenCalledTimes(1);
+
+    (element.querySelector('button.continue') as HTMLButtonElement).click();
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(request).toHaveBeenLastCalledWith({ body: expect.objectContaining({ direct: true }) });
+    response.next({ data: null });
+    response.complete();
+    expect(success).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledExactlyOnceWith(['/']);
+  });
+
+  it('saves nothing when a waiting direct import is cancelled', () => {
+    const { fixture, component, request, response, navigate } = setup(true, true);
+    component.isValid.set(true);
+    component.submit();
+    response.next({ data: risky });
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    (element.querySelector('button.cancel') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(component.pendingImport()).toBeNull();
+    expect(element.querySelector('app-imported-config-notices')).toBeNull();
+    expect(element.querySelector('form')!.hasAttribute('inert')).toBe(false);
+    expect((element.querySelector('button[type=submit]') as HTMLButtonElement).disabled).toBe(false);
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('opens the editor without a second read when Save now is off', () => {
+    const { component, request, response, addDraftBackup } = setup(false);
+    component.submit();
+    response.next({ data: risky });
+    response.complete();
+    expect(request).toHaveBeenCalledExactlyOnceWith({ body: expect.objectContaining({ direct: false }) });
+    expect(component.pendingImport()).toBeNull();
+    expect(addDraftBackup).toHaveBeenCalledExactlyOnceWith(risky);
+  });
+
+  it('reports a direct import that cannot be read and permits a retry', () => {
+    const { component, request, response, open, success } = setup(true);
+    component.submit();
+    response.error(new Error('wrong passphrase'));
+    expect(open.mock.calls[0][1].data.message).toBe('wrong passphrase');
+    expect(component.isImporting()).toBe(false);
+    expect(component.pendingImport()).toBeNull();
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(success).not.toHaveBeenCalled();
   });
   it('preserves command-line mode instead of interpreting the config locally', () => {
     const { component, request } = setup();

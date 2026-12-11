@@ -46,10 +46,33 @@ describe('configuration import global options', () => {
 
   it('offers an explicit ignore default and explains the import-time choice', () => {
     const { fixture, request } = setup();
-    expect(fixture.nativeElement.querySelector('select')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('sh-select')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('select')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Global advanced options');
     expect(fixture.nativeElement.textContent).toContain('If the file contains');
     expect(request).not.toHaveBeenCalled();
+  });
+
+  it('shows the choice in the app select and follows the form value', async () => {
+    const { fixture, component, choose } = setup(true, true);
+    const shown = () =>
+      (fixture.nativeElement.querySelector('sh-select .selected-value') as HTMLElement).textContent!.trim();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(shown()).toBe('Ignore');
+
+    choose('apply');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(shown()).toBe('Apply to server settings');
+
+    // Turning Save now off removes the apply choice and falls back to ignore
+    component.importForm.direct().value.set(false);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(shown()).toBe('Ignore');
   });
 
   it('sends ignore by default without changing the file or password', () => {
@@ -88,7 +111,7 @@ describe('configuration import global options', () => {
   });
 
   it('requires confirmation to apply server settings and submits the approved snapshot only once', () => {
-    const { component, choose, request, open } = setup(true, true);
+    const { component, choose, request, open, response } = setup(true, true);
     choose('apply');
     component.submit();
     component.submit();
@@ -101,8 +124,43 @@ describe('configuration import global options', () => {
     choose('merge');
     dialog.closed(true);
     dialog.closed(true);
+    // The approved import is read first; reading cannot apply server settings, so they are left out of it
     expect(request).toHaveBeenCalledExactlyOnceWith({
+      body: expect.objectContaining({ direct: false, global_options: 'ignore' }),
+    });
+    response.next({ data: { Backup: {}, GlobalSettings: [{ Name: '--retention-policy', Value: '1W:1D' }] } });
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(request).toHaveBeenLastCalledWith({
       body: expect.objectContaining({ direct: true, global_options: 'apply' }),
+    });
+  });
+
+  it('waits when the server settings to apply run a script, and ignores them when they are not applied', () => {
+    const globalScript = {
+      Backup: {},
+      GlobalSettings: [{ Name: '--run-script-before', Value: '/tmp/global.sh' }],
+    };
+    const applied = setup(true, true);
+    applied.choose('apply');
+    applied.component.submit();
+    applied.open.mock.calls[0][1].closed(true);
+    applied.response.next({ data: globalScript });
+    expect(applied.request).toHaveBeenCalledTimes(1);
+    expect(applied.component.pendingImport()!.notices).toEqual([
+      { kind: 'script', option: 'run-script-before', value: '/tmp/global.sh' },
+    ]);
+    applied.component.continueImport();
+    expect(applied.request).toHaveBeenLastCalledWith({
+      body: expect.objectContaining({ direct: true, global_options: 'apply' }),
+    });
+
+    TestBed.resetTestingModule();
+    const ignored = setup(true, true);
+    ignored.component.submit();
+    ignored.response.next({ data: globalScript });
+    expect(ignored.component.pendingImport()).toBeNull();
+    expect(ignored.request).toHaveBeenLastCalledWith({
+      body: expect.objectContaining({ direct: true, global_options: 'ignore' }),
     });
   });
 
@@ -131,7 +189,7 @@ describe('configuration import global options', () => {
     const { component, fixture, choose, request } = setup(false);
     choose('merge');
     component.submit();
-    expect(fixture.nativeElement.querySelector('select')).toBeNull();
+    expect(fixture.nativeElement.querySelector('sh-select')).toBeNull();
     expect(request.mock.calls[0][0].body).not.toHaveProperty('global_options');
   });
 });
