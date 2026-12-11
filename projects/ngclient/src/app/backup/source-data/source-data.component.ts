@@ -37,11 +37,37 @@ import { NullableTextControl } from '../general/nullable-text-control';
 import { FiltersComponent } from '../components/filters/filters.component';
 import { getBackendIcon, getRemotePathDisplayName, getSimplePath } from '../destination/destination.config-utilities';
 import { AttributeExclusionsDialog } from './attribute-exclusions-dialog/attribute-exclusions-dialog';
+import { AnalyzeSizesDialog, AnalyzeSizesRequest } from './analyze-sizes-dialog';
 import { IncludePickerDialog, IncludePickerResult } from './include-picker-dialog/include-picker-dialog';
 import { TargetDiskDialog } from './target-disk-dialog/target-disk-dialog';
 import { TargetUrlDialog } from './target-url-dialog/target-url-dialog';
 
 const ATTRIBUTE_OPTION = 'exclude-files-attributes';
+const ANALYSIS_OPTIONS = new Set([
+  ATTRIBUTE_OPTION,
+  'symlink-policy',
+  'hardlink-policy',
+  'skip-files-larger-than',
+  'skip-files-smaller-than',
+  'skip-files-modified-after',
+  'skip-files-modified-before',
+  'exclude-empty-folders',
+  'ignore-filenames',
+  'exclusion-file-name',
+  'exclude-non-local-files',
+  'disable-backup-exclusion-xattr',
+]);
+
+export function addExtensionExclusion(paths: string[], extension: string): string[] {
+  if (!extension.startsWith('.') || extension.length === 1) return paths;
+  // Analysis groups extensions by lowercase, even on case-sensitive file systems.
+  const filter = `-[(?i)(?s:.*)${extension.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}]`;
+  // Put the exclusion before existing inclusion rules so it applies to picked folders too.
+  const firstFilter = paths.findIndex((path) => path.startsWith('-') || path.startsWith('+'));
+  if (firstFilter < 0) return [...paths, filter];
+  if (paths[firstFilter] === filter) return paths;
+  return [...paths.slice(0, firstFilter), filter, ...paths.slice(firstFilter).filter((path) => path !== filter)];
+}
 // Used when the server does not list the valid values for the option.
 const DEFAULT_ATTRIBUTES = [
   'ReadOnly',
@@ -245,6 +271,43 @@ export default class SourceDataComponent {
   );
 
   filters = signal<string[]>([]);
+
+  canAnalyzeSizes = computed(() => (this.nonFilterPaths() ?? []).some((path) => path !== '___none___' && path.trim()));
+
+  #analyzeSizesRequest(): AnalyzeSizesRequest {
+    const options: Record<string, string> = {};
+    for (const setting of [...(this.#backupState.applicationOptions() ?? []), ...this.#backupState.settings()]) {
+      const name = setting.Name?.replace(/^--/, '').toLowerCase();
+      if (name && ANALYSIS_OPTIONS.has(name) && setting.Value != null) options[name] = setting.Value;
+    }
+    const maxSize = this.filesLargerThan();
+    if (maxSize !== null) options['skip-files-larger-than'] = maxSize;
+
+    return {
+      sources: (this.nonFilterPaths() ?? []).filter((path) => path !== '___none___' && path.trim()),
+      filters: this.pathArray().filter((path) => path !== '___none___'),
+      options,
+    };
+  }
+
+  openAnalyzeSizes() {
+    if (!this.canAnalyzeSizes()) return;
+
+    this.#dialog.open(AnalyzeSizesDialog, {
+      maxWidth: '640px',
+      maxHeight: '80vh',
+      width: '100%',
+      closeOnOutsideClick: false,
+      data: {
+        request: () => this.#analyzeSizesRequest(),
+        exclude: (extension: string) => {
+          const paths = this.#pathList();
+          const next = addExtensionExclusion(paths, extension);
+          if (next !== paths) this.sourcePathField().value.set(next.join('\0'));
+        },
+      },
+    });
+  }
 
   // Source folders that only back up a chosen set of their contents
   pickedFolders = computed(() => {

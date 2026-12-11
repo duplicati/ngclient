@@ -1,0 +1,64 @@
+<header>
+  <h3 class="title-30" i18n>Analyze sizes</h3>
+</header>
+
+<section content [attr.aria-busy]="pending()">
+  @if (pending()) {
+    <p role="status" i18n>Analyzing source files…</p>
+  } @else if (error(); as message) {
+    <p role="alert">{{ message }}</p>
+  } @else if (result(); as totals) {
+    <p class="totals" i18n>{{ totals.fileCount | number }} files · {{ totals.fileSize | bytes: false : true }}</p>
+    @if (totals.extensions.length) {
+      <table>
+        <thead>
+          <tr>
+            <th scope="col" i18n>File type</th>
+            <th scope="col" i18n>Files</th>
+            <th scope="col" i18n>Total size</th>
+            <th scope="col" i18n>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of totals.extensions; track row.extension) {
+            <tr>
+              <th scope="row">
+                @if (row.extension) {
+                  {{ row.extension }}
+                } @else {
+                  <ng-container i18n>(no extension)</ng-container>
+                }
+              </th>
+              <td>{{ row.fileCount | number }}</td>
+              <td>{{ row.fileSize | bytes: false : true }}</td>
+              <td>
+                @if (row.extension) {
+                  @if (excluded().has(row.extension)) {
+                    <span i18n>Excluded</span>
+                  } @else {
+                    <button
+                      shButton
+                      type="button"
+                      class="small"
+                      [attr.aria-label]="excludeLabel(row.extension)"
+                      (click)="exclude(row.extension)"
+                      i18n>Exclude</button>
+                  }
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  }
+</section>
+
+<footer footer>
+  @if (pending()) {
+    <button shButton type="button" (click)="close()" i18n>Cancel</button>
+  } @else {
+    <button shButton type="button" (click)="analyze()" i18n>Analyze again</button>
+    <button shButton type="button" (click)="close()" i18n>Close</button>
+  }
+</footer>

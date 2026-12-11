@@ -12,6 +12,7 @@ import { FileTreeState } from '../../core/states/file-tree.state';
 import { SysinfoState } from '../../core/states/sysinfo.state';
 import { ServerSettingsService } from '../../settings/server-settings.service';
 import { BackupState } from '../backup.state';
+import { AnalyzeSizesDialog, AnalyzeSizesDialogData } from './analyze-sizes-dialog';
 import SourceDataComponent from './source-data.component';
 
 // The file tree scrolls to a selected remote source on a timer that can outlive a test; jsdom has no scrollIntoView
@@ -32,6 +33,33 @@ describe('SourceDataComponent form contracts', () => {
     await fixture.whenStable();
     fixture.detectChanges();
   }
+
+  it('analyzes the current selection and adds an extension exclusion once ahead of include rules', async () => {
+    await render('/documents/\0+/documents/note.etl\0-*.etl\0-*.tmp');
+    state.applicationOptions.set([{ Name: '--symlink-policy', Value: 'Store', Filter: null, Argument: {} }]);
+    state.settings.set([
+      { Name: '--symlink-policy', Value: 'Ignore' },
+      { Name: '--passphrase', Value: 'fixture' },
+    ]);
+    fixture.componentInstance.openAnalyzeSizes();
+    const [dialog, config] = openDialog.mock.lastCall as [unknown, { data: AnalyzeSizesDialogData }];
+    expect(dialog).toBe(AnalyzeSizesDialog);
+    expect(config.data.request()).toEqual({
+      sources: ['/documents/'],
+      filters: ['+/documents/note.etl', '-*.etl', '-*.tmp'],
+      options: { 'symlink-policy': 'Ignore', 'skip-files-larger-than': '12MB' },
+    });
+    config.data.exclude('');
+    config.data.exclude('.etl');
+    config.data.exclude('.etl');
+    expect(config.data.request().filters).toEqual([
+      String.raw`-[(?i)(?s:.*)\.etl]`,
+      '+/documents/note.etl',
+      '-*.etl',
+      '-*.tmp',
+    ]);
+    expect(config.data.request().sources).toEqual(['/documents/']);
+  });
 
   async function render(paths = original) {
     const systemInfo = signal({
