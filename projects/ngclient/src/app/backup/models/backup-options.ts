@@ -1,6 +1,9 @@
 export type RetentionType = 'all' | 'time' | 'versions' | 'smart' | 'custom';
 
 export const SMART_RETENTION = '1W:1D,4W:1W,12M:1M';
+export const KEEP_SIZE_OPTION = '--keep-size';
+export const DEFAULT_KEEP_SIZE = '100GB';
+export const KEEP_SIZE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB'];
 
 /** Writes each sync run into its own dated folder below the destination. */
 export const SYNC_SNAPSHOT_FOLDERS_OPTION = 'sync-snapshot-folders';
@@ -23,6 +26,7 @@ export type BackupOptionsFormValue = {
   backupRetentionTime: string;
   backupRetentionVersions: number | null;
   backupRetentionCustom: string;
+  keepSize: string | null;
   syncSnapshotFolders: boolean;
   syncKeepSnapshots: number | null;
   syncSnapshotDisableHardlinks: boolean;

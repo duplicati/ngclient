@@ -14,13 +14,20 @@ import { ShipButton } from '@ship-ui/core/ship-button';
 import { ShipFormField } from '@ship-ui/core/ship-form-field';
 import { ShipIcon } from '@ship-ui/core/ship-icon';
 import { ShipSelect } from '@ship-ui/core/ship-select';
+import { SizeComponent, SIZE_OPTIONS } from '../../core/components/size/size.component';
 import { TimespanComponent } from '../../core/components/timespan/timespan.component';
 import { SysinfoState } from '../../core/states/sysinfo.state';
 import { BackupState } from '../backup.state';
 import { NullableTextControl } from '../general/nullable-text-control';
 import { OptionsListComponent } from './options-list/options-list.component';
 
-import { RetentionType, SYNC_SNAPSHOT_OPTION_NAMES } from '../models/backup-options';
+import {
+  DEFAULT_KEEP_SIZE,
+  KEEP_SIZE_OPTION,
+  KEEP_SIZE_UNITS,
+  RetentionType,
+  SYNC_SNAPSHOT_OPTION_NAMES,
+} from '../models/backup-options';
 
 const RETENTION_OPTIONS: { value: RetentionType; name: string }[] = [
   {
@@ -52,6 +59,7 @@ const RETENTION_OPTIONS: { value: RetentionType; name: string }[] = [
     NullableTextControl,
     OptionsListComponent,
     TimespanComponent,
+    SizeComponent,
     ShipButton,
     ShipIcon,
     ShipSelect,
@@ -81,6 +89,13 @@ export default class OptionsComponent {
   retentionOptions = signal(RETENTION_OPTIONS);
   retentionField = form(linkedSignal<string>(() => this.optionsForm.backupRetention().value()));
   syncSnapshotOptionNames = SYNC_SNAPSHOT_OPTION_NAMES;
+  keepSizeOption = KEEP_SIZE_OPTION;
+  keepSizeOptions = SIZE_OPTIONS.filter(({ value }) => KEEP_SIZE_UNITS.includes(value));
+  keepSize = this.optionsForm.keepSize().value;
+
+  toggleKeepSize(event: Event) {
+    this.keepSize.set((event.target as HTMLInputElement).checked ? DEFAULT_KEEP_SIZE : null);
+  }
 
   onRetentionFocusOut(event: FocusEvent, select: ShipSelect) {
     const host = event.currentTarget as HTMLElement;

@@ -57,7 +57,8 @@ export class SizeComponent implements ControlValueAccessor {
   timespan = signal<number | null>(0);
   unit = signal<string | null>('MB');
   unitField = form(this.unit);
-  sizeOptions = signal(SIZE_OPTIONS);
+  sizeOptions = input(SIZE_OPTIONS);
+  preserveBytes = input(false);
   readonly = signal(false);
   amountField = form(this.timespan, (field) => disabled(field, () => this.readonly()));
   hasPerSecond = computed(() => {
@@ -83,7 +84,7 @@ export class SizeComponent implements ControlValueAccessor {
   writeValue(value: string): void {
     const write = ++this.#pendingWrite;
     if (value) {
-      const parsed = splitSize(value);
+      const parsed = splitSize(value, this.preserveBytes());
       this.#writingValue = true;
       queueMicrotask(() => {
         if (write !== this.#pendingWrite) return;
