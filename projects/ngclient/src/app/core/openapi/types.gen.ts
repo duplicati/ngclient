@@ -2319,6 +2319,24 @@ export type PostApiV1TaskByTaskidAbortResponses = {
     200: unknown;
 };
 
+export type PostApiV1TaskByTaskidMoveData = {
+    body?: never;
+    path: {
+        taskid: number;
+    };
+    query: {
+        position: number;
+    };
+    url: '/api/v1/task/{taskid}/move';
+};
+
+export type PostApiV1TaskByTaskidMoveResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
 export type GetApiV1UisettingsData = {
     body?: never;
     path?: never;
