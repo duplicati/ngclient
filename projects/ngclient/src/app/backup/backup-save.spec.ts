@@ -75,6 +75,32 @@ describe('backup save lifecycle', () => {
     expect(create).toHaveBeenCalledTimes(1);
   });
 
+  it.each(['', '0GB', '-1GB'])('rejects an enabled invalid backup size limit (%s) before saving', (value) => {
+    state.optionsForm.keepSize().value.set(value);
+    expect(state.validateBeforeSubmit()).toBe('options');
+    state.submit();
+    expect(create).not.toHaveBeenCalled();
+    expect(open).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        data: expect.objectContaining({ message: expect.stringContaining('positive backup size limit') }),
+      })
+    );
+  });
+
+  it('sends the backup size limit together with the selected version retention', () => {
+    state.optionsForm.keepSize().value.set('20GB');
+    state.optionsForm.backupRetention().value.set('versions');
+    state.optionsForm.backupRetentionVersions().value.set(3);
+    state.submit();
+    expect(create.mock.calls[0][0].body.Backup.Settings).toEqual(
+      expect.arrayContaining([
+        { Name: '--keep-size', Value: '20GB' },
+        { Name: 'keep-versions', Value: '3' },
+      ])
+    );
+  });
+
   it('sends a chosen existing database only for the matching new destination', () => {
     state.reusedDatabase.set({ url: 'file:///backup', path: '/shared.sqlite' });
     state.submit();

@@ -100,6 +100,34 @@ describe('OptionsComponent form bindings', () => {
     expect(state.mapFormsToSettings()).toContainEqual(expect.objectContaining({ Name: '--retry-delay', Value: '20s' }));
   });
 
+  it('loads the backup size limit separately from advanced options and removes it when unchecked', async () => {
+    await render([
+      { Name: '--keep-size', Value: '5gb' },
+      { Name: 'keep-versions', Value: '3' },
+    ]);
+    const toggle: HTMLInputElement = fixture.nativeElement.querySelector('.keep-size input[type=checkbox]');
+    expect(toggle.checked).toBe(true);
+    expect(fixture.nativeElement.querySelector('#keepSize').value).toBe('5');
+    expect(state.optionsModel().keepSize).toBe('5GB');
+    expect(state.settings()).toEqual([]);
+    toggle.click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('#keepSize')).toBeNull();
+    expect(state.mapFormsToSettings()).not.toContainEqual(expect.objectContaining({ Name: '--keep-size' }));
+
+    toggle.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(state.optionsModel().keepSize).toBe('100GB');
+    await input('#keepSize', '20');
+    expect(state.mapFormsToSettings()).toEqual(
+      expect.arrayContaining([
+        { Name: '--keep-size', Value: '20GB' },
+        { Name: 'keep-versions', Value: '3' },
+      ])
+    );
+  });
+
   it.each([
     ['keep-versions', '5', '#backupRetentionVersions', '7'],
     ['keep-time', '3D', '#backupRetentionTime', '9'],

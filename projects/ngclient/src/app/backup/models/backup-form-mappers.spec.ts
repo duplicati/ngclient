@@ -87,6 +87,7 @@ describe('backup form model boundaries', () => {
         backupRetentionTime: '',
         backupRetentionVersions: 0,
         backupRetentionCustom: '',
+        keepSize: null,
         syncSnapshotFolders: false,
         syncKeepSnapshots: 0,
         syncSnapshotDisableHardlinks: false,
@@ -121,6 +122,7 @@ describe('backup form model boundaries', () => {
       backupRetention: 'versions',
       backupRetentionTime: '14D',
       backupRetentionVersions: 3,
+      keepSize: null,
       syncSnapshotFolders: false,
       syncKeepSnapshots: 0,
       syncSnapshotDisableHardlinks: false,
@@ -143,6 +145,7 @@ describe('Sync snapshot options', () => {
     backupRetentionTime: '',
     backupRetentionVersions: 3,
     backupRetentionCustom: '',
+    keepSize: null,
   };
 
   it('saves snapshot folders and the number to keep for a Sync job, without backup retention', () => {
@@ -227,6 +230,7 @@ describe('Encryption of a backup without an encryption module', () => {
         backupRetentionTime: '',
         backupRetentionVersions: 0,
         backupRetentionCustom: '',
+        keepSize: null,
         syncSnapshotFolders: false,
         syncKeepSnapshots: 0,
         syncSnapshotDisableHardlinks: false,
