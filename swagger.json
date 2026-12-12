@@ -3281,6 +3281,35 @@
         }
       }
     },
+    "/api/v2/filesystem/analyze-sizes": {
+      "post": {
+        "tags": [
+          "Duplicati.Server"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalyzeSizesRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyzeSizesResponseDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v2/filesystem/test-filter": {
       "post": {
         "tags": [
@@ -3654,6 +3683,97 @@
   },
   "components": {
     "schemas": {
+      "AnalyzeSizesExtensionItem": {
+        "type": "object",
+        "properties": {
+          "Extension": {
+            "type": "string",
+            "nullable": true
+          },
+          "FileCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "FileSize": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "AnalyzeSizesRequestDto": {
+        "type": "object",
+        "properties": {
+          "Sources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "Filters": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "Options": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "AnalyzeSizesResponseDto": {
+        "required": [
+          "Error",
+          "StatusCode",
+          "Success"
+        ],
+        "type": "object",
+        "properties": {
+          "Success": {
+            "type": "boolean"
+          },
+          "Error": {
+            "type": "string",
+            "nullable": true
+          },
+          "StatusCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "Data": {
+            "$ref": "#/components/schemas/AnalyzeSizesResponseItem"
+          }
+        },
+        "additionalProperties": false
+      },
+      "AnalyzeSizesResponseItem": {
+        "type": "object",
+        "properties": {
+          "FileCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "FileSize": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "Extensions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalyzeSizesExtensionItem"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "AccessTokenOutputDto": {
         "type": "object",
         "properties": {

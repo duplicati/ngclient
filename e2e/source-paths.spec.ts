@@ -43,6 +43,41 @@ async function openSources(page: Page, filters: { Include: boolean; Expression: 
   await expect(page.getByRole('heading', { name: 'Source Data', exact: true })).toBeVisible();
   return saves;
 }
+
+test('analyzes the current sources and reruns with an excluded extension', async ({ authenticatedPage: page }) => {
+  const extensionFilter = String.raw`-[(?i)(?s:.*)\.etl]`;
+  const requests: { sources: string[]; filters: string[] }[] = [];
+  await page.route('**/api/v2/filesystem/analyze-sizes', (route) => {
+    const body = route.request().postDataJSON();
+    requests.push(body);
+    const excluded = body.filters.includes(extensionFilter);
+    return route.fulfill({
+      json: {
+        Success: true,
+        Data: {
+          FileCount: excluded ? 1 : 3,
+          FileSize: excluded ? 10 : 160,
+          Extensions: [
+            { Extension: '', FileCount: 1, FileSize: 10 },
+            ...(excluded ? [] : [{ Extension: '.etl', FileCount: 2, FileSize: 150 }]),
+          ],
+        },
+      },
+    });
+  });
+  await openSources(page, [{ Include: false, Expression: '*.tmp', Order: 0 }]);
+  await page.getByRole('button', { name: 'Analyze sizes', exact: true }).click();
+  const rows = page.getByRole('row').filter({ has: page.getByRole('rowheader') });
+  await expect(rows.first()).toContainText('.etl');
+  await expect(rows.last()).toContainText('(no extension)');
+  expect(requests[0]).toMatchObject({ sources, filters: ['-*.tmp'] });
+  await page.getByRole('button', { name: 'Exclude .etl files' }).click();
+  await page.getByRole('button', { name: 'Analyze again' }).click();
+  await expect(rows).toHaveCount(1);
+  expect(requests[1].filters).toEqual([extensionFilter, '-*.tmp']);
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(rows).toHaveCount(0);
+});
 for (const width of [1280, 390]) {
   test(`long source paths remain readable without horizontal overflow at ${width}px`, async ({
     authenticatedPage: page,
