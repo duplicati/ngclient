@@ -1,0 +1,24 @@
+section {
+  overflow: auto;
+}
+
+.totals {
+  font-weight: 600;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: start;
+}
+
+th,
+td {
+  border-bottom: 1px solid var(--base-4);
+  padding: 0.5rem;
+  text-align: start;
+}
+
+th[scope='row'] {
+  overflow-wrap: anywhere;
+}

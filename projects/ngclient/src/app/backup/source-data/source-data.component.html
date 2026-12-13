@@ -2,6 +2,9 @@
   <div class="left">
     <div class="header-row">
       <h3 class="title-30" i18n>Source Data</h3>
+      <button shButton class="small" type="button" [disabled]="!canAnalyzeSizes()" (click)="openAnalyzeSizes()" i18n>
+        Analyze sizes
+      </button>
       <button shButton class="small ghost mobile-menu-toggle" type="button" (click)="mobileMenuOpen.set(true)">
         <sh-icon>sliders</sh-icon>
       </button>
