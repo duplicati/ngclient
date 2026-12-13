@@ -1442,6 +1442,7 @@
       </trans-unit>
       <trans-unit id="8446204317972075776" datatype="html">
         <source>Select a version...</source>
+        <target>选择版本...</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/backup/compare-versions/compare-versions.component.html</context>
           <context context-type="linenumber">31,32</context>
@@ -1698,6 +1699,7 @@
       </trans-unit>
       <trans-unit id="1820620914023897651" datatype="html">
         <source>Bug report databases cannot be created while reduced reporting is active on this machine.</source>
+        <target>当此计算机启用精简报告时，无法创建错误报告数据库。</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/backup/database/database.component.html</context>
           <context context-type="linenumber">38,39</context>
@@ -4204,6 +4206,7 @@
       </trans-unit>
       <trans-unit id="5564878180454686333" datatype="html">
         <source>Sia Decentralized Cloud</source>
+        <target>Sia 去中心化云存储</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/backup/destination/destination.config.ts</context>
           <context context-type="linenumber">1838</context>
@@ -4211,6 +4214,7 @@
       </trans-unit>
       <trans-unit id="2433190855747757380" datatype="html">
         <source>Store backups in Sia Decentralized Cloud.</source>
+        <target>将备份存储到 Sia 去中心化云存储。</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/backup/destination/destination.config.ts</context>
           <context context-type="linenumber">1839</context>
@@ -4838,6 +4842,7 @@
       </trans-unit>
       <trans-unit id="3021221570392345721" datatype="html">
         <source>Store backups in Neon Object Storage.</source>
+        <target>将备份存储到 Neon 对象存储。</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/backup/destination/destination.config.ts</context>
           <context context-type="linenumber">2775</context>
@@ -5807,6 +5812,7 @@
       </trans-unit>
       <trans-unit id="6989895500153396241" datatype="html">
         <source> Last sync: <x id="INTERPOLATION" equiv-text="{{ lastRun | relativeTime: false }}"/> </source>
+        <target>上次同步：<x id="INTERPOLATION" equiv-text="{{ lastRun | relativeTime: false }}" /></target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/backup/import-destination/select-config/select-config.component.html</context>
           <context context-type="linenumber">86,88</context>
@@ -5814,6 +5820,7 @@
       </trans-unit>
       <trans-unit id="3288049221448860190" datatype="html">
         <source> Last backup: <x id="INTERPOLATION" equiv-text="{{ lastRun | relativeTime: false }}"/> </source>
+        <target>上次备份：<x id="INTERPOLATION" equiv-text="{{ lastRun | relativeTime: false }}" /></target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/backup/import-destination/select-config/select-config.component.html</context>
           <context context-type="linenumber">91,93</context>
@@ -6132,6 +6139,7 @@
       </trans-unit>
       <trans-unit id="6411648903245614971" datatype="html">
         <source>Synced files</source>
+        <target>已同步文件</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/backup/log/general-log/general-log.component.html</context>
           <context context-type="linenumber">78,79</context>
@@ -6139,6 +6147,7 @@
       </trans-unit>
       <trans-unit id="3992186901430224757" datatype="html">
         <source> Source: <x id="INTERPOLATION" equiv-text="{{ item.data?.SourceFiles }}"/> (<x id="INTERPOLATION_1" equiv-text="{{ item.data?.SizeOfSourceFiles | bytes: true : true }}"/>) </source>
+        <target>来源：<x id="INTERPOLATION" equiv-text="{{ item.data?.SourceFiles }}" />（<x id="INTERPOLATION_1" equiv-text="{{ item.data?.SizeOfSourceFiles | bytes: true : true }}" />）</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/backup/log/general-log/general-log.component.html</context>
           <context context-type="linenumber">83,84</context>
@@ -6146,6 +6155,7 @@
       </trans-unit>
       <trans-unit id="6477346709327001291" datatype="html">
         <source> Uploaded: <x id="INTERPOLATION" equiv-text="{{ item.data?.FilesUploaded }}"/> (<x id="INTERPOLATION_1" equiv-text="{{ item.data?.SizeOfUploadedFiles | bytes: true : true }}"/>) </source>
+        <target>已上传：<x id="INTERPOLATION" equiv-text="{{ item.data?.FilesUploaded }}" />（<x id="INTERPOLATION_1" equiv-text="{{ item.data?.SizeOfUploadedFiles | bytes: true : true }}" />）</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/backup/log/general-log/general-log.component.html</context>
           <context context-type="linenumber">86,87</context>
@@ -6153,6 +6163,7 @@
       </trans-unit>
       <trans-unit id="224720331145055580" datatype="html">
         <source>Unchanged: <x id="INTERPOLATION" equiv-text="{{ item.data?.UnchangedFiles }}"/></source>
+        <target>未更改：<x id="INTERPOLATION" equiv-text="{{ item.data?.UnchangedFiles }}" /></target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/backup/log/general-log/general-log.component.html</context>
           <context context-type="linenumber">88,89</context>
@@ -6160,6 +6171,7 @@
       </trans-unit>
       <trans-unit id="3337031118691977437" datatype="html">
         <source> Deleted: <x id="INTERPOLATION" equiv-text="{{ item.data?.FilesDeleted }}"/> (<x id="INTERPOLATION_1" equiv-text="{{ item.data?.SizeOfDeletedFiles | bytes: true : true }}"/>) </source>
+        <target>已删除：<x id="INTERPOLATION" equiv-text="{{ item.data?.FilesDeleted }}" />（<x id="INTERPOLATION_1" equiv-text="{{ item.data?.SizeOfDeletedFiles | bytes: true : true }}" />）</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/backup/log/general-log/general-log.component.html</context>
           <context context-type="linenumber">90,91</context>
@@ -6167,6 +6179,7 @@
       </trans-unit>
       <trans-unit id="291825083876887434" datatype="html">
         <source>Folders created: <x id="INTERPOLATION" equiv-text="{{ item.data?.FoldersCreated }}"/></source>
+        <target>已创建文件夹：<x id="INTERPOLATION" equiv-text="{{ item.data?.FoldersCreated }}" /></target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/backup/log/general-log/general-log.component.html</context>
           <context context-type="linenumber">92,93</context>
@@ -6174,6 +6187,7 @@
       </trans-unit>
       <trans-unit id="6015370095093418158" datatype="html">
         <source>Folders deleted: <x id="INTERPOLATION" equiv-text="{{ item.data?.FoldersDeleted }}"/></source>
+        <target>已删除文件夹：<x id="INTERPOLATION" equiv-text="{{ item.data?.FoldersDeleted }}" /></target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/backup/log/general-log/general-log.component.html</context>
           <context context-type="linenumber">93,94</context>
@@ -6189,7 +6203,7 @@
       </trans-unit>
       <trans-unit id="1998123414911928906" datatype="html">
         <source> Evaluated: <x id="INTERPOLATION" equiv-text="{{ item.data?.ExaminedFiles }}"/> (<x id="INTERPOLATION_1" equiv-text="{{ item.data?.SizeOfExaminedFiles | bytes: true : true }}"/>) </source>
-        <target> 已审查：<x id="INTERPOLATION" equiv-text="{{ item.data?.ExaminedFiles }}"/> (<x id="INTERPOLATION_1" equiv-text="{{ item.data?.SizeOfExaminedFiles | bytes: true : true }}"/>) </target>
+        <target>已检查：<x id="INTERPOLATION" equiv-text="{{ item.data?.ExaminedFiles }}" />（<x id="INTERPOLATION_1" equiv-text="{{ item.data?.SizeOfExaminedFiles | bytes: true : true }}" />）</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/backup/log/general-log/general-log.component.html</context>
           <context context-type="linenumber">104,105</context>
@@ -6204,7 +6218,7 @@
       </trans-unit>
       <trans-unit id="992770839043662205" datatype="html">
         <source>Added: <x id="INTERPOLATION" equiv-text="{{ item.data?.AddedFiles }}"/> (<x id="INTERPOLATION_1" equiv-text="{{ item.data?.SizeOfAddedFiles | bytes: true : true }}"/>)</source>
-        <target>已增加： <x id="INTERPOLATION" equiv-text="{{ item.data?.AddedFiles }}"/> (<x id="INTERPOLATION_1" equiv-text="{{ item.data?.SizeOfAddedFiles | bytes: true : true }}"/>)</target>
+        <target>已添加：<x id="INTERPOLATION" equiv-text="{{ item.data?.AddedFiles }}" />（<x id="INTERPOLATION_1" equiv-text="{{ item.data?.SizeOfAddedFiles | bytes: true : true }}" />）</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/backup/log/general-log/general-log.component.html</context>
           <context context-type="linenumber">109,110</context>
@@ -6212,7 +6226,7 @@
       </trans-unit>
       <trans-unit id="317209386186463161" datatype="html">
         <source> Modified: <x id="INTERPOLATION" equiv-text="{{ item.data?.ModifiedFiles }}"/> (<x id="INTERPOLATION_1" equiv-text="{{ item.data?.SizeOfModifiedFiles | bytes: true : true }}"/>) </source>
-        <target> 已修改：<x id="INTERPOLATION" equiv-text="{{ item.data?.ModifiedFiles }}"/> (<x id="INTERPOLATION_1" equiv-text="{{ item.data?.SizeOfModifiedFiles | bytes: true : true }}"/>) </target>
+        <target>已修改：<x id="INTERPOLATION" equiv-text="{{ item.data?.ModifiedFiles }}" />（<x id="INTERPOLATION_1" equiv-text="{{ item.data?.SizeOfModifiedFiles | bytes: true : true }}" />）</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/backup/log/general-log/general-log.component.html</context>
           <context context-type="linenumber">111,112</context>
@@ -6746,6 +6760,7 @@
       </trans-unit>
       <trans-unit id="8541023457380904996" datatype="html">
         <source>took <x id="PH" equiv-text="this.#shortDuration(item.data.Duration)"/></source>
+        <target>耗时 <x id="PH" equiv-text="this.#shortDuration(item.data.Duration)" /></target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/backup/log/general-log/general-log.component.ts</context>
           <context context-type="linenumber">298</context>
@@ -6757,6 +6772,7 @@
       </trans-unit>
       <trans-unit id="2241926135908646658" datatype="html">
         <source>uploaded <x id="PH" equiv-text="item.data.FilesUploaded"/> file(s) (<x id="PH_1" equiv-text="this.#sizePipe.transform(item.data.SizeOfUploadedFiles)"/>)</source>
+        <target>上传了 <x id="PH" equiv-text="item.data.FilesUploaded" /> 个文件（<x id="PH_1" equiv-text="this.#sizePipe.transform(item.data.SizeOfUploadedFiles)" />）</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/backup/log/general-log/general-log.component.ts</context>
           <context context-type="linenumber">301</context>
@@ -6764,6 +6780,7 @@
       </trans-unit>
       <trans-unit id="2697710548175316617" datatype="html">
         <source>deleted <x id="PH" equiv-text="item.data.FilesDeleted"/> file(s)</source>
+        <target>删除了 <x id="PH" equiv-text="item.data.FilesDeleted" /> 个文件</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/backup/log/general-log/general-log.component.ts</context>
           <context context-type="linenumber">303</context>
@@ -7572,6 +7589,7 @@
       </trans-unit>
       <trans-unit id="3580365531843681985" datatype="html">
         <source>Remove files from: <x id="INTERPOLATION" equiv-text="{{ backup()?.Backup?.Name }}"/></source>
+        <target>从以下位置移除文件：<x id="INTERPOLATION" equiv-text="{{ backup()?.Backup?.Name }}" /></target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/backup/purge-files/purge-files.component.html</context>
           <context context-type="linenumber">1,3</context>
@@ -7665,6 +7683,7 @@
       </trans-unit>
       <trans-unit id="3562490657634140090" datatype="html">
         <source>Choose which versions to remove the selected files from:</source>
+        <target>选择要从哪些版本中移除所选文件：</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/backup/purge-files/version-scope/version-scope.component.html</context>
           <context context-type="linenumber">16,18</context>
@@ -7672,6 +7691,7 @@
       </trans-unit>
       <trans-unit id="7269968791204411731" datatype="html">
         <source> All versions <x id="TAG_INPUT" ctype="x-input" equiv-text="&lt;input type=&quot;radio&quot; value=&quot;all&quot; [formField]=&quot;versionScopeField&quot; /&gt;"/></source>
+        <target>所有版本</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/backup/purge-files/version-scope/version-scope.component.html</context>
           <context context-type="linenumber">20,22</context>
@@ -7679,6 +7699,7 @@
       </trans-unit>
       <trans-unit id="839412790794218040" datatype="html">
         <source> Active version (<x id="INTERPOLATION" equiv-text="{{ selectedVersionItem()?.Time | date: &apos;medium&apos; }}"/>) <x id="TAG_INPUT" ctype="x-input" equiv-text="&lt;input type=&quot;radio&quot; value=&quot;current&quot; [formField]=&quot;versionScopeField&quot; /&gt;"/></source>
+        <target>活动版本（<x id="INTERPOLATION" equiv-text="{{ selectedVersionItem()?.Time | date: &#x27;medium&#x27; }}" />）</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/backup/purge-files/version-scope/version-scope.component.html</context>
           <context context-type="linenumber">25,27</context>
@@ -7686,6 +7707,7 @@
       </trans-unit>
       <trans-unit id="1468616014442700744" datatype="html">
         <source> Specific versions <x id="TAG_INPUT" ctype="x-input" equiv-text="&lt;input type=&quot;radio&quot; value=&quot;specific&quot; [formField]=&quot;versionScopeField&quot; /&gt;"/></source>
+        <target>指定版本</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/backup/purge-files/version-scope/version-scope.component.html</context>
           <context context-type="linenumber">30,32</context>
@@ -7700,6 +7722,7 @@
       </trans-unit>
       <trans-unit id="8686517127816505475" datatype="html">
         <source> Remove <x id="ICU" equiv-text="{selectedPathsArray().length, plural, =1 {1 file} other {{{selectedPathsArray().length}} files}}" xid="2159106180826349718"/> </source>
+        <target>移除<x id="ICU" equiv-text="{selectedPathsArray().length, plural, =1 {1 file} other {{{selectedPathsArray().length}} files}}" xid="2159106180826349718" /></target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/backup/purge-files/version-scope/version-scope.component.html</context>
           <context context-type="linenumber">84,88</context>
@@ -7707,6 +7730,7 @@
       </trans-unit>
       <trans-unit id="2196507294128097126" datatype="html">
         <source>all versions</source>
+        <target>所有版本</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/backup/purge-files/version-scope/version-scope.component.ts</context>
           <context context-type="linenumber">83</context>
@@ -7714,6 +7738,7 @@
       </trans-unit>
       <trans-unit id="8682800719163960238" datatype="html">
         <source>version <x id="PH" equiv-text="this.selectedVersion()"/></source>
+        <target>版本 <x id="PH" equiv-text="this.selectedVersion()" /></target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/backup/purge-files/version-scope/version-scope.component.ts</context>
           <context context-type="linenumber">85</context>
@@ -7721,6 +7746,7 @@
       </trans-unit>
       <trans-unit id="6439628565734997999" datatype="html">
         <source>version(s) <x id="PH" equiv-text="versions!.join(&apos;, &apos;)"/></source>
+        <target>版本 <x id="PH" equiv-text="versions!.join(&#x27;, &#x27;)" /></target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/backup/purge-files/version-scope/version-scope.component.ts</context>
           <context context-type="linenumber">86</context>
@@ -7728,6 +7754,7 @@
       </trans-unit>
       <trans-unit id="1640194314437667323" datatype="html">
         <source>Confirm removal</source>
+        <target>确认移除</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/backup/purge-files/version-scope/version-scope.component.ts</context>
           <context context-type="linenumber">90</context>
@@ -7735,6 +7762,7 @@
       </trans-unit>
       <trans-unit id="8523995714374719450" datatype="html">
         <source>Are you sure you want to remove <x id="PH" equiv-text="count"/> file(s) from <x id="PH_1" equiv-text="versionText"/>? This cannot be undone.</source>
+        <target>确定要从 <x id="PH_1" equiv-text="versionText" /> 中移除 <x id="PH" equiv-text="count" /> 个文件吗？此操作无法撤销。</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/backup/purge-files/version-scope/version-scope.component.ts</context>
           <context context-type="linenumber">91</context>
@@ -7742,6 +7770,7 @@
       </trans-unit>
       <trans-unit id="1781223253938661418" datatype="html">
         <source>Remove files</source>
+        <target>移除文件</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/backup/purge-files/version-scope/version-scope.component.ts</context>
           <context context-type="linenumber">92</context>
@@ -7753,6 +7782,7 @@
       </trans-unit>
       <trans-unit id="8566013771551695303" datatype="html">
         <source>Failed to remove files</source>
+        <target>移除文件失败</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/backup/purge-files/version-scope/version-scope.component.ts</context>
           <context context-type="linenumber">116</context>
@@ -7847,6 +7877,7 @@
       </trans-unit>
       <trans-unit id="8856905278208146821" datatype="html">
         <source> <x id="ICU" equiv-text="{summary.repeatValue, plural, =1 {Every second} other {Every {{summary.repeatValue}} seconds}}" xid="5419491236737079104"/> </source>
+        <target><x id="ICU" equiv-text="{summary.repeatValue, plural, =1 {Every second} other {Every {{summary.repeatValue}} seconds}}" xid="5419491236737079104" /></target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/backup/schedule-v2/schedule.component.html</context>
           <context context-type="linenumber">42,44</context>
@@ -8192,6 +8223,7 @@
       </trans-unit>
       <trans-unit id="1343473538343444193" datatype="html">
         <source>Google Workspace permissions</source>
+        <target>Google Workspace 权限</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/backup/source-data/custom-remote-permissions-dialog/custom-remote-permissions-dialog.html</context>
           <context context-type="linenumber">3,4</context>
@@ -8206,6 +8238,7 @@
       </trans-unit>
       <trans-unit id="44906551130291084" datatype="html">
         <source>Microsoft 365 permissions</source>
+        <target>Microsoft 365 权限</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/backup/source-data/custom-remote-permissions-dialog/custom-remote-permissions-dialog.html</context>
           <context context-type="linenumber">7,9</context>
@@ -8213,6 +8246,7 @@
       </trans-unit>
       <trans-unit id="8401665358084974456" datatype="html">
         <source>Loading permissions…</source>
+        <target>正在加载权限…</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/backup/source-data/custom-remote-permissions-dialog/custom-remote-permissions-dialog.html</context>
           <context context-type="linenumber">16,17</context>
@@ -8220,6 +8254,7 @@
       </trans-unit>
       <trans-unit id="837553826328586238" datatype="html">
         <source>Permission</source>
+        <target>权限</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/backup/source-data/custom-remote-permissions-dialog/custom-remote-permissions-dialog.html</context>
           <context context-type="linenumber">33,34</context>
@@ -8227,6 +8262,7 @@
       </trans-unit>
       <trans-unit id="4816216590591222133" datatype="html">
         <source>Enabled</source>
+        <target>已启用</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/backup/source-data/custom-remote-permissions-dialog/custom-remote-permissions-dialog.html</context>
           <context context-type="linenumber">34,35</context>
@@ -8234,6 +8270,7 @@
       </trans-unit>
       <trans-unit id="4413124160842287147" datatype="html">
         <source>No permissions are required for this operation.</source>
+        <target>此操作不需要任何权限。</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/backup/source-data/custom-remote-permissions-dialog/custom-remote-permissions-dialog.html</context>
           <context context-type="linenumber">52,53</context>
@@ -8241,6 +8278,7 @@
       </trans-unit>
       <trans-unit id="9135904047379374090" datatype="html">
         <source>Additional permissions</source>
+        <target>其他权限</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/backup/source-data/custom-remote-permissions-dialog/custom-remote-permissions-dialog.html</context>
           <context context-type="linenumber">62,63</context>
@@ -8292,6 +8330,7 @@
       </trans-unit>
       <trans-unit id="1499853751357250836" datatype="html">
         <source>Failed to load permissions</source>
+        <target>加载权限失败</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/backup/source-data/custom-remote-permissions-dialog/custom-remote-permissions-dialog.ts</context>
           <context context-type="linenumber">85</context>
@@ -8299,6 +8338,7 @@
       </trans-unit>
       <trans-unit id="4860023054071540953" datatype="html">
         <source>Google Workspace items found</source>
+        <target>找到的 Google Workspace 项目</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/backup/source-data/googleworkspace-counts-dialog/googleworkspace-counts-dialog.html</context>
           <context context-type="linenumber">2,3</context>
@@ -8334,6 +8374,7 @@
       </trans-unit>
       <trans-unit id="8204176479746810612" datatype="html">
         <source>Active</source>
+        <target>生效中</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/backup/source-data/googleworkspace-counts-dialog/googleworkspace-counts-dialog.html</context>
           <context context-type="linenumber">27,28</context>
@@ -8341,6 +8382,7 @@
       </trans-unit>
       <trans-unit id="5851424994801012357" datatype="html">
         <source>Suspended</source>
+        <target>已暂停</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/backup/source-data/googleworkspace-counts-dialog/googleworkspace-counts-dialog.html</context>
           <context context-type="linenumber">31,32</context>
@@ -8348,6 +8390,7 @@
       </trans-unit>
       <trans-unit id="1562584780596394495" datatype="html">
         <source>Archived</source>
+        <target>已归档</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/backup/source-data/googleworkspace-counts-dialog/googleworkspace-counts-dialog.html</context>
           <context context-type="linenumber">35,36</context>
@@ -8399,6 +8442,7 @@
       </trans-unit>
       <trans-unit id="3216386176498448576" datatype="html">
         <source>Shared drives</source>
+        <target>共享云端硬盘</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/backup/source-data/googleworkspace-counts-dialog/googleworkspace-counts-dialog.html</context>
           <context context-type="linenumber">56,57</context>
@@ -8785,6 +8829,7 @@
       </trans-unit>
       <trans-unit id="7276625679811433882" datatype="html">
         <source><x id="START_TAG_SH_ICON" ctype="x-sh_icon" equiv-text="&lt;sh-icon&gt;"/>shield-check<x id="CLOSE_TAG_SH_ICON" ctype="x-sh_icon" equiv-text="&lt;/sh-icon&gt;"/> Check permissions </source>
+        <target><x id="START_TAG_SH_ICON" ctype="x-sh_icon" equiv-text="&lt;sh-icon&gt;" />shield-check<x id="CLOSE_TAG_SH_ICON" ctype="x-sh_icon" equiv-text="&lt;/sh-icon&gt;" /> 检查权限</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/backup/source-data/target-url-dialog/target-url-dialog.html</context>
           <context context-type="linenumber">47,49</context>
@@ -9687,6 +9732,7 @@
       </trans-unit>
       <trans-unit id="239178614441212406" datatype="html">
         <source><x id="PH" equiv-text="fileName"/> | File processed: <x id="PH_1" equiv-text="this.#bytesPipe.transform(fileOffset)"/>/<x id="PH_2" equiv-text="this.#bytesPipe.transform(fileSize)"/></source>
+        <target><x id="PH" equiv-text="fileName" /> | 已处理文件：<x id="PH_1" equiv-text="this.#bytesPipe.transform(fileOffset)" />/<x id="PH_2" equiv-text="this.#bytesPipe.transform(fileSize)" /></target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/core/components/status-bar/status-bar.state.ts</context>
           <context context-type="linenumber">321</context>
@@ -9865,6 +9911,7 @@
       </trans-unit>
       <trans-unit id="3750886696762054901" datatype="html">
         <source>Testing restore of backup …</source>
+        <target>正在测试备份还原…</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/core/constants/status-states.constant.ts</context>
           <context context-type="linenumber">15</context>
@@ -10016,6 +10063,7 @@
       </trans-unit>
       <trans-unit id="3471750548818458924" datatype="html">
         <source>Starting restore test …</source>
+        <target>正在启动还原测试…</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/core/constants/status-states.constant.ts</context>
           <context context-type="linenumber">31</context>
@@ -10023,6 +10071,7 @@
       </trans-unit>
       <trans-unit id="202171002200983548" datatype="html">
         <source>Rebuilding temporary database …</source>
+        <target>正在重建临时数据库…</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/core/constants/status-states.constant.ts</context>
           <context context-type="linenumber">32</context>
@@ -10030,6 +10079,7 @@
       </trans-unit>
       <trans-unit id="3967636091295414949" datatype="html">
         <source>Selecting files to test …</source>
+        <target>正在选择要测试的文件…</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/core/constants/status-states.constant.ts</context>
           <context context-type="linenumber">33</context>
@@ -10037,6 +10087,7 @@
       </trans-unit>
       <trans-unit id="1425013388376809320" datatype="html">
         <source>Restoring sample files …</source>
+        <target>正在还原示例文件…</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/core/constants/status-states.constant.ts</context>
           <context context-type="linenumber">34</context>
@@ -10044,6 +10095,7 @@
       </trans-unit>
       <trans-unit id="650403013360786990" datatype="html">
         <source>Comparing restored files with source …</source>
+        <target>正在比较还原的文件与源文件…</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/core/constants/status-states.constant.ts</context>
           <context context-type="linenumber">36</context>
@@ -10051,6 +10103,7 @@
       </trans-unit>
       <trans-unit id="3834702222177261084" datatype="html">
         <source>Cleaning up restore test …</source>
+        <target>正在清理还原测试…</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/core/constants/status-states.constant.ts</context>
           <context context-type="linenumber">37</context>
@@ -10058,6 +10111,7 @@
       </trans-unit>
       <trans-unit id="5232473349465329421" datatype="html">
         <source>Restore test complete!</source>
+        <target>还原测试完成！</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/core/constants/status-states.constant.ts</context>
           <context context-type="linenumber">38</context>
@@ -10249,6 +10303,7 @@
       </trans-unit>
       <trans-unit id="4566140032742755983" datatype="html">
         <source>Running script …</source>
+        <target>正在运行脚本…</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/core/constants/status-states.constant.ts</context>
           <context context-type="linenumber">71</context>
@@ -10927,6 +10982,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="6770769801335635194" datatype="html">
         <source>Restore</source>
+        <target>还原</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/home/backup-actions-dialog/backup-actions-dialog.ts</context>
           <context context-type="linenumber">89</context>
@@ -11219,6 +11275,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="7011897687680683254" datatype="html">
         <source>Search backups...</source>
+        <target>搜索备份...</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/home/home.component.html</context>
           <context context-type="linenumber">52</context>
@@ -11328,6 +11385,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="5148976398552148048" datatype="html">
         <source><x id="START_TAG_SH_ICON" ctype="x-sh_icon" equiv-text="&lt;sh-icon&gt;"/>arrows-left-right<x id="CLOSE_TAG_SH_ICON" ctype="x-sh_icon" equiv-text="&lt;/sh-icon&gt;"/> Sync </source>
+        <target><x id="START_TAG_SH_ICON" ctype="x-sh_icon" equiv-text="&lt;sh-icon&gt;" />arrows-left-right<x id="CLOSE_TAG_SH_ICON" ctype="x-sh_icon" equiv-text="&lt;/sh-icon&gt;" /> 同步</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/home/home.component.html</context>
           <context context-type="linenumber">182,183</context>
@@ -11460,6 +11518,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="5429451044409473017" datatype="html">
         <source>No backups match &quot;<x id="INTERPOLATION" equiv-text="{{ searchTerm() }}"/>&quot;</source>
+        <target>没有与“<x id="INTERPOLATION" equiv-text="{{ searchTerm() }}" />”匹配的备份</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/home/home.component.html</context>
           <context context-type="linenumber">371,372</context>
@@ -11613,6 +11672,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="3368417786821334758" datatype="html">
         <source>Abort</source>
+        <target>中止</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/home/home.component.ts</context>
           <context context-type="linenumber">103</context>
@@ -11856,6 +11916,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="297381350184272930" datatype="html">
         <source><x id="START_TAG_SH_ICON" ctype="x-sh_icon" equiv-text="&lt;sh-icon&gt;"/>pulse<x id="CLOSE_TAG_SH_ICON" ctype="x-sh_icon" equiv-text="&lt;/sh-icon&gt;"/> System status </source>
+        <target><x id="START_TAG_SH_ICON" ctype="x-sh_icon" equiv-text="&lt;sh-icon&gt;" />pulse<x id="CLOSE_TAG_SH_ICON" ctype="x-sh_icon" equiv-text="&lt;/sh-icon&gt;" /> 系统状态</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/layout/layout.component.html</context>
           <context context-type="linenumber">80,84</context>
@@ -12528,6 +12589,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="192229890682034004" datatype="html">
         <source>Hyper-V virtual machines</source>
+        <target>Hyper-V 虚拟机</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/restore-flow/options/options.component.html</context>
           <context context-type="linenumber">347</context>
@@ -12535,6 +12597,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="8130429143654907268" datatype="html">
         <source> Register the restored virtual machines with Hyper-V <x id="TAG_INPUT" ctype="x-input" equiv-text="&lt;input type=&quot;checkbox&quot; formControlName=&quot;registerRestoredItems&quot; /&gt;"/></source>
+        <target>在 Hyper-V 中注册还原的虚拟机 <x id="TAG_INPUT" ctype="x-input" equiv-text="&lt;input type=&quot;checkbox&quot; formControlName=&quot;registerRestoredItems&quot; /&gt;" /></target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/restore-flow/options/options.component.html</context>
           <context context-type="linenumber">350,352</context>
@@ -12542,6 +12605,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="4614506473213689035" datatype="html">
         <source> A machine restored to its original location is registered with its own ID. A machine restored to another folder is registered as a copy with a new ID. Only machines with all of their files selected are registered. </source>
+        <target>还原到原始位置的计算机会使用其原有 ID 注册。还原到其他文件夹的计算机将作为副本注册，并分配新的 ID。只有选中了全部文件的计算机才会被注册。</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/restore-flow/options/options.component.html</context>
           <context context-type="linenumber">355,356</context>
@@ -13001,6 +13065,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="8273275767664695575" datatype="html">
         <source>Restore database repair failed</source>
+        <target>还原数据库修复失败</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/restore-flow/select-files/select-files.component.ts</context>
           <context context-type="linenumber">237</context>
@@ -13008,6 +13073,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="3918455911939651750" datatype="html">
         <source>The restore database repair failed.</source>
+        <target>还原数据库修复失败。</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/restore-flow/select-files/select-files.component.ts</context>
           <context context-type="linenumber">238</context>
@@ -13030,6 +13096,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="2408592509022291281" datatype="html">
         <source>Sync jobs cannot be restored.</source>
+        <target>同步任务无法还原。</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/restore/restore-from-config/restore-from-config.component.ts</context>
           <context context-type="linenumber">89</context>
@@ -13892,6 +13959,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="8971651371945962652" datatype="html">
         <source>File tree sorting</source>
+        <target>文件树排序</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/settings/settings.component.html</context>
           <context context-type="linenumber">275,276</context>
@@ -13899,6 +13967,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="5129207905481876527" datatype="html">
         <source>Configure how files and folders are sorted in the file tree.</source>
+        <target>配置文件树中文件和文件夹的排序方式。</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/settings/settings.component.html</context>
           <context context-type="linenumber">276,277</context>
@@ -13906,6 +13975,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="6754344606868942222" datatype="html">
         <source>Folders are shown before files</source>
+        <target>文件夹排在文件之前</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/settings/settings.component.html</context>
           <context context-type="linenumber">285,286</context>
@@ -13913,6 +13983,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="5896756000586155045" datatype="html">
         <source>Files and folders are mixed together</source>
+        <target>文件和文件夹混合排序</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/settings/settings.component.html</context>
           <context context-type="linenumber">287,288</context>
@@ -13920,6 +13991,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="8256650140008972757" datatype="html">
         <source>Sorting is case sensitive</source>
+        <target>排序区分大小写</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/settings/settings.component.html</context>
           <context context-type="linenumber">296,297</context>
@@ -13927,6 +13999,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="5850649976681629248" datatype="html">
         <source>Sorting is case insensitive</source>
+        <target>排序不区分大小写</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/settings/settings.component.html</context>
           <context context-type="linenumber">298,299</context>
@@ -14232,6 +14305,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="5200159073475977981" datatype="html">
         <source>Reduced reporting</source>
+        <target>精简报告</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/settings/settings.component.html</context>
           <context context-type="linenumber">581,582</context>
@@ -14239,6 +14313,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="1067508100937070416" datatype="html">
         <source> Switch this on when the machine handles confidential or protected information. Every report leaving the machine then carries log message ids, counters and dates only. </source>
+        <target>当此计算机处理机密或受保护信息时，请开启此选项。此后所有从此计算机发出的报告仅包含日志消息 ID、计数器和日期。</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/settings/settings.component.html</context>
           <context context-type="linenumber">583,584</context>
@@ -14246,6 +14321,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="5189164421284867792" datatype="html">
         <source>Reduced reporting enforced by the console</source>
+        <target>由控制台强制启用精简报告</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/settings/settings.component.html</context>
           <context context-type="linenumber">596,597</context>
@@ -14253,6 +14329,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="3159633954087502717" datatype="html">
         <source>Reduced reporting enabled</source>
+        <target>精简报告已启用</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/settings/settings.component.html</context>
           <context context-type="linenumber">598,599</context>
@@ -14260,6 +14337,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="2057813355837966523" datatype="html">
         <source>Reduced reporting disabled</source>
+        <target>精简报告已禁用</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/settings/settings.component.html</context>
           <context context-type="linenumber">600,601</context>
@@ -14428,6 +14506,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="1438765242895355638" datatype="html">
         <source>Reduced reporting is enforced by the console for this machine and cannot be switched off here.</source>
+        <target>控制台已对此计算机强制启用精简报告，无法在此处关闭。</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/settings/settings.component.ts</context>
           <context context-type="linenumber">221</context>
@@ -14435,6 +14514,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="6921480752627321705" datatype="html">
         <source>When switched on, every report leaving this machine carries log message ids, counters and dates only: no message text, file names or error messages. Bug reports cannot be created while it is on.</source>
+        <target>开启后，从此计算机发出的所有报告仅包含日志消息 ID、计数器和日期：不包含消息文本、文件名或错误消息。开启时无法创建错误报告。</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/settings/settings.component.ts</context>
           <context context-type="linenumber">222</context>
@@ -14572,6 +14652,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="6052766076365105714" datatype="html">
         <source>now</source>
+        <target>现在</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status-chart/status-chart.component.ts</context>
           <context context-type="linenumber">71</context>
@@ -14579,6 +14660,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="1596944634698756138" datatype="html">
         <source>System status</source>
+        <target>系统状态</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.html</context>
           <context context-type="linenumber">6,7</context>
@@ -14586,6 +14668,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="1694318954882691377" datatype="html">
         <source>Server started <x id="INTERPOLATION" equiv-text="{{ serverProcess()?.StartTime | relativeTime: false : now() }}"/></source>
+        <target>服务器已启动 <x id="INTERPOLATION" equiv-text="{{ serverProcess()?.StartTime | relativeTime: false : now() }}" /></target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.html</context>
           <context context-type="linenumber">9,10</context>
@@ -14593,6 +14676,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="1056261782784177994" datatype="html">
         <source><x id="INTERPOLATION" equiv-text="{{ runningTask() ? 1 : 0 }}"/> running, <x id="INTERPOLATION_1" equiv-text="{{ waitingTasks().length }}"/> queued</source>
+        <target><x id="INTERPOLATION" equiv-text="{{ runningTask() ? 1 : 0 }}" /> 个正在运行，<x id="INTERPOLATION_1" equiv-text="{{ waitingTasks().length }}" /> 个排队中</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.html</context>
           <context context-type="linenumber">12,14</context>
@@ -14600,6 +14684,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="2306298992226853070" datatype="html">
         <source>Active task</source>
+        <target>活动任务</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.html</context>
           <context context-type="linenumber">27</context>
@@ -14607,6 +14692,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="9068794389967614228" datatype="html">
         <source> Stop after current file </source>
+        <target>当前文件完成后停止</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.html</context>
           <context context-type="linenumber">39</context>
@@ -14621,6 +14707,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="2220189650515905897" datatype="html">
         <source>started <x id="INTERPOLATION" equiv-text="{{ task.TaskStarted | relativeTime: false : now() }}"/></source>
+        <target>已于 <x id="INTERPOLATION" equiv-text="{{ task.TaskStarted | relativeTime: false : now() }}" /> 开始</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.html</context>
           <context context-type="linenumber">60,61</context>
@@ -14628,6 +14715,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="56040196740380555" datatype="html">
         <source>Current action</source>
+        <target>当前操作</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.html</context>
           <context context-type="linenumber">67,68</context>
@@ -14635,6 +14723,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="6168773670734286349" datatype="html">
         <source>still counting …</source>
+        <target>仍在统计…</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.html</context>
           <context context-type="linenumber">83,84</context>
@@ -14642,6 +14731,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="2789470198117284549" datatype="html">
         <source>Throughput</source>
+        <target>吞吐量</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.html</context>
           <context context-type="linenumber">94,95</context>
@@ -14649,6 +14739,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="282139404461788062" datatype="html">
         <source><x id="INTERPOLATION" equiv-text="{{ eta.currentFilesPerSecond | number: &apos;1.1-1&apos; }}"/> files/s</source>
+        <target><x id="INTERPOLATION" equiv-text="{{ eta.currentFilesPerSecond | number: &#x27;1.1-1&#x27; }}" /> 个文件/秒</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.html</context>
           <context context-type="linenumber">97,98</context>
@@ -14656,6 +14747,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="3658754635173432379" datatype="html">
         <source><x id="INTERPOLATION" equiv-text="{{ latestSample()?.readSpeed | bytes: false : true }}"/>/s read</source>
+        <target>读取 <x id="INTERPOLATION" equiv-text="{{ latestSample()?.readSpeed | bytes: false : true }}" />/秒</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.html</context>
           <context context-type="linenumber">103,104</context>
@@ -14663,6 +14755,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="3313063645488579833" datatype="html">
         <source>ETA</source>
+        <target>预计剩余时间</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.html</context>
           <context context-type="linenumber">107,108</context>
@@ -14670,6 +14763,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="8745123220935981154" datatype="html">
         <source>No task is running</source>
+        <target>当前没有运行中的任务</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.html</context>
           <context context-type="linenumber">124,125</context>
@@ -14684,6 +14778,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="6903527471930161583" datatype="html">
         <source>Waiting for the next task.</source>
+        <target>等待下一个任务。</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.html</context>
           <context context-type="linenumber">132,133</context>
@@ -14699,6 +14794,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="9118332687336675202" datatype="html">
         <source>Runner queue</source>
+        <target>运行器队列</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.html</context>
           <context context-type="linenumber">147</context>
@@ -14706,6 +14802,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="1329543680361077936" datatype="html">
         <source><x id="INTERPOLATION" equiv-text="{{ queue().length }}"/> tasks</source>
+        <target><x id="INTERPOLATION" equiv-text="{{ queue().length }}" /> 个任务</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.html</context>
           <context context-type="linenumber">149,150</context>
@@ -14713,6 +14810,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="3352691138967511644" datatype="html">
         <source>Running · <x id="INTERPOLATION" equiv-text="{{ progress() | number: &apos;1.0-0&apos; }}"/>%</source>
+        <target>运行中 · <x id="INTERPOLATION" equiv-text="{{ progress() | number: &#x27;1.0-0&#x27; }}" />%</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.html</context>
           <context context-type="linenumber">166,167</context>
@@ -14720,6 +14818,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="9001216289639080925" datatype="html">
         <source>Waiting</source>
+        <target>等待中</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.html</context>
           <context context-type="linenumber">168</context>
@@ -14727,6 +14826,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="3457785728254826125" datatype="html">
         <source>The queue is empty</source>
+        <target>队列为空</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.html</context>
           <context context-type="linenumber">177,178</context>
@@ -14734,6 +14834,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="4628631198156453335" datatype="html">
         <source>Next scheduled</source>
+        <target>下次计划</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.html</context>
           <context context-type="linenumber">183,184</context>
@@ -14741,6 +14842,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="3533997613035696111" datatype="html">
         <source>Current files</source>
+        <target>当前文件</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.html</context>
           <context context-type="linenumber">200</context>
@@ -14748,6 +14850,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="9155387182259025015" datatype="html">
         <source>Processing</source>
+        <target>处理中</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.html</context>
           <context context-type="linenumber">206</context>
@@ -14755,6 +14858,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="3904402830726176244" datatype="html">
         <source>Recently processed</source>
+        <target>最近处理</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.html</context>
           <context context-type="linenumber">225,226</context>
@@ -14762,6 +14866,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="8262235233507837644" datatype="html">
         <source>Remote transfers</source>
+        <target>远程传输</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.html</context>
           <context context-type="linenumber">242</context>
@@ -14769,6 +14874,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="5021099572431619578" datatype="html">
         <source>No active transfers</source>
+        <target>没有活动的传输</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.html</context>
           <context context-type="linenumber">267,268</context>
@@ -14776,6 +14882,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="2696733763338837247" datatype="html">
         <source>Backend activity</source>
+        <target>后端活动</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.html</context>
           <context context-type="linenumber">276</context>
@@ -14783,6 +14890,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="6932865105766151309" datatype="html">
         <source>Upload</source>
+        <target>上传</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.html</context>
           <context context-type="linenumber">289</context>
@@ -14794,6 +14902,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="4891831773645098507" datatype="html">
         <source>Transferred this task</source>
+        <target>本任务已传输</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.html</context>
           <context context-type="linenumber">303</context>
@@ -14801,6 +14910,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="5466625051787619092" datatype="html">
         <source>Transferred last task</source>
+        <target>上个任务已传输</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.html</context>
           <context context-type="linenumber">305</context>
@@ -14808,6 +14918,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="1224770523323579455" datatype="html">
         <source>Transferred</source>
+        <target>已传输</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.html</context>
           <context context-type="linenumber">307</context>
@@ -14822,6 +14933,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="2885840307007437390" datatype="html">
         <source>CPU</source>
+        <target>CPU</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.html</context>
           <context context-type="linenumber">338</context>
@@ -14829,6 +14941,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="3666282550671345163" datatype="html">
         <source><x id="INTERPOLATION" equiv-text="{{ m.ProcessorCount }}"/> cores · <x id="INTERPOLATION_1" equiv-text="{{ threadCount() }}"/> threads</source>
+        <target><x id="INTERPOLATION" equiv-text="{{ m.ProcessorCount }}" /> 核 · <x id="INTERPOLATION_1" equiv-text="{{ threadCount() }}" /> 线程</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.html</context>
           <context context-type="linenumber">341,343</context>
@@ -14836,6 +14949,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="492731212914442494" datatype="html">
         <source>Runner</source>
+        <target>运行器</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.html</context>
           <context context-type="linenumber">362</context>
@@ -14855,6 +14969,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="315259254364928278" datatype="html">
         <source>Not running</source>
+        <target>未运行</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.html</context>
           <context context-type="linenumber">368,369</context>
@@ -14866,6 +14981,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="5689249925115993488" datatype="html">
         <source>System total</source>
+        <target>系统总计</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.html</context>
           <context context-type="linenumber">376</context>
@@ -14877,6 +14993,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="3841989706323728259" datatype="html">
         <source>Not available</source>
+        <target>不可用</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.html</context>
           <context context-type="linenumber">382,383</context>
@@ -14888,6 +15005,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="4567667915826972598" datatype="html">
         <source>CPU usage requires a newer server version</source>
+        <target>CPU 使用率需要更新的服务器版本</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.html</context>
           <context context-type="linenumber">394,395</context>
@@ -14895,6 +15013,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="1548129644093494406" datatype="html">
         <source>Memory</source>
+        <target>内存</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.html</context>
           <context context-type="linenumber">403</context>
@@ -14902,6 +15021,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="5611958491894728617" datatype="html">
         <source><x id="INTERPOLATION" equiv-text="{{ total | bytes }}"/> installed</source>
+        <target>已安装 <x id="INTERPOLATION" equiv-text="{{ total | bytes }}" /></target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.html</context>
           <context context-type="linenumber">406,407</context>
@@ -14909,6 +15029,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="3955868613858648955" datatype="html">
         <source>Available</source>
+        <target>可用</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.html</context>
           <context context-type="linenumber">439,440</context>
@@ -14916,6 +15037,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="4728174656903003922" datatype="html">
         <source>Memory usage requires a newer server version</source>
+        <target>内存使用率需要更新的服务器版本</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.html</context>
           <context context-type="linenumber">456,457</context>
@@ -14923,6 +15045,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="6007877849365436137" datatype="html">
         <source>Source read</source>
+        <target>源数据读取</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.html</context>
           <context context-type="linenumber">465</context>
@@ -14934,6 +15057,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="6603000223840533819" datatype="html">
         <source>Current</source>
+        <target>当前</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.html</context>
           <context context-type="linenumber">473</context>
@@ -14941,6 +15065,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="6685892931357659955" datatype="html">
         <source>Average</source>
+        <target>平均</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.html</context>
           <context context-type="linenumber">478,479</context>
@@ -14948,6 +15073,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="3793369544094948306" datatype="html">
         <source>Latest log messages</source>
+        <target>最新日志消息</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.html</context>
           <context context-type="linenumber">496</context>
@@ -14955,6 +15081,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="5621597867547268354" datatype="html">
         <source>Backup</source>
+        <target>备份</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.ts</context>
           <context context-type="linenumber">35</context>
@@ -14962,6 +15089,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="8913794084097958305" datatype="html">
         <source>Verify</source>
+        <target>验证</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.ts</context>
           <context context-type="linenumber">39</context>
@@ -14969,6 +15097,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="4046649033157042513" datatype="html">
         <source>Compact</source>
+        <target>压缩</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.ts</context>
           <context context-type="linenumber">40</context>
@@ -14976,6 +15105,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="7080486612606778476" datatype="html">
         <source>Bug report</source>
+        <target>错误报告</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.ts</context>
           <context context-type="linenumber">41</context>
@@ -14983,6 +15113,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="4548089653403262520" datatype="html">
         <source>List remote</source>
+        <target>列出远程文件</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.ts</context>
           <context context-type="linenumber">42</context>
@@ -14990,6 +15121,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="123725844860459059" datatype="html">
         <source>Vacuum</source>
+        <target>数据库清理</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.ts</context>
           <context context-type="linenumber">44</context>
@@ -14997,6 +15129,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="729013827036491965" datatype="html">
         <source>Purge files</source>
+        <target>清除文件</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.ts</context>
           <context context-type="linenumber">46</context>
@@ -15004,6 +15137,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="6641081965918091250" datatype="html">
         <source>List broken files</source>
+        <target>列出损坏的文件</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.ts</context>
           <context context-type="linenumber">48</context>
@@ -15011,6 +15145,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="3626081836648411525" datatype="html">
         <source>Restore test</source>
+        <target>还原测试</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.ts</context>
           <context context-type="linenumber">49</context>
@@ -15018,6 +15153,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="4578192247039196794" datatype="html">
         <source>Task</source>
+        <target>任务</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.ts</context>
           <context context-type="linenumber">50</context>
@@ -15032,6 +15168,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="9117037278353775491" datatype="html">
         <source>Managed heap</source>
+        <target>托管堆</target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.ts</context>
           <context context-type="linenumber">236</context>
@@ -15039,6 +15176,7 @@ with the REPORTED host key: <x id="PH_1" equiv-text="reportedhostkey"/>?</source
       </trans-unit>
       <trans-unit id="539416665173628581" datatype="html">
         <source>Task <x id="PH" equiv-text="item.TaskID"/></source>
+        <target>任务 <x id="PH" equiv-text="item.TaskID" /></target>
         <context-group purpose="location">
           <context context-type="sourcefile">projects/ngclient/src/app/status/status.component.ts</context>
           <context context-type="linenumber">288</context>
