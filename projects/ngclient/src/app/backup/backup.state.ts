@@ -49,7 +49,7 @@ import {
   secondaryDestinationCount,
   secondaryDestinationError,
 } from './models/backup-form-mappers';
-import { BackupOptionsFormValue } from './models/backup-options';
+import { BackupOptionsFormValue, KEEP_SIZE_UNITS } from './models/backup-options';
 import { createGeneralForm, NONE_OPTION } from './models/general-form';
 import {
   evaluateTimeString,
@@ -112,6 +112,7 @@ export class BackupState {
     backupRetentionTime: '',
     backupRetentionVersions: 0,
     backupRetentionCustom: '',
+    keepSize: null,
     syncSnapshotFolders: false,
     syncKeepSnapshots: 0,
     syncSnapshotDisableHardlinks: false,
@@ -378,6 +379,22 @@ export class BackupState {
   }
 
   #validateOptionRanges() {
+    const keepSize = this.optionsModel().keepSize;
+    if (!this.isSyncMode() && keepSize !== null) {
+      const size = /^(\d+)([A-Z]+)$/.exec(keepSize);
+      const unit = size ? KEEP_SIZE_UNITS.indexOf(size[2]) : -1;
+      if (!size || unit < 0 || BigInt(size[1]) <= 0n || BigInt(size[1]) * 1024n ** BigInt(unit) >= 2n ** 63n) {
+        this.#dialog.open(ConfirmDialogComponent, {
+          data: {
+            title: $localize`Validation Error`,
+            message: $localize`Enter a positive backup size limit within the supported range.`,
+            confirmText: $localize`OK`,
+          },
+        });
+        return true;
+      }
+    }
+
     const info = this.#sysinfo.systemInfo();
     const modules = [
       ...(info?.GenericModules ?? []),
@@ -593,6 +610,7 @@ export class BackupState {
     if (fields.backupRetentionCustom !== undefined)
       this.optionsForm.backupRetentionCustom().value.set(fields.backupRetentionCustom);
     this.optionsForm.backupRetention().value.set(fields.backupRetention);
+    this.optionsForm.keepSize().reset(fields.keepSize ?? null);
     this.optionsForm.syncSnapshotFolders().value.set(fields.syncSnapshotFolders ?? false);
     this.optionsForm.syncKeepSnapshots().value.set(fields.syncKeepSnapshots ?? 0);
     this.optionsForm.syncSnapshotDisableHardlinks().value.set(fields.syncSnapshotDisableHardlinks ?? false);
@@ -820,6 +838,7 @@ export class BackupState {
     this.runAfterAlways.set(false);
     // this.optionsForm.remoteVolumeSize.set('50MB');
     this.optionsForm.backupRetention().value.set('all');
+    this.optionsForm.keepSize().reset(null);
     this.optionsForm.syncSnapshotFolders().value.set(false);
     this.optionsForm.syncKeepSnapshots().value.set(0);
     this.optionsForm.syncSnapshotDisableHardlinks().value.set(false);

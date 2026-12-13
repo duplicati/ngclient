@@ -9,6 +9,7 @@ import {
 import { resolveBackupEncryptionSettings } from '../backup-encryption-settings';
 import {
   BackupOptionsFormValue,
+  KEEP_SIZE_OPTION,
   SMART_RETENTION,
   SYNC_KEEP_SNAPSHOTS_OPTION,
   SYNC_SNAPSHOT_DISABLE_HARDLINKS_OPTION,
@@ -140,6 +141,8 @@ export function mapBackupFormToSettings(
   const modulesToIgnore = [
     '--no-encryption',
     '--skip-files-larger-than',
+    KEEP_SIZE_OPTION,
+    'keep-size',
     'encryption-module',
     'passphrase',
     'keep-time',
@@ -240,6 +243,10 @@ export function mapBackupFormToSettings(
     }
   }
 
+  if (!isSyncMode && optionsFields.keepSize !== null) {
+    optionFields.push({ Name: KEEP_SIZE_OPTION, Value: optionsFields.keepSize });
+  }
+
   const _settingsIgnoreList = [...settingsIgnoreList, ...modulesToIgnore];
   const settings = formSettings
     .filter((x) => !_settingsIgnoreList.includes(x.Name!))
@@ -320,6 +327,8 @@ export function mapBackupToOptionsForm(
   const settingsToExclude = [
     '--no-encryption',
     '--skip-files-larger-than',
+    KEEP_SIZE_OPTION,
+    'keep-size',
     'passphrase',
     'keep-time',
     'keep-versions',
@@ -358,11 +367,18 @@ export function mapBackupToOptionsForm(
   });
 
   var retentionValue: BackupOptionsFormValue['backupRetention'] = 'all';
+  fields.keepSize = null;
   fields.syncSnapshotFolders = false;
   fields.syncKeepSnapshots = 0;
   fields.syncSnapshotDisableHardlinks = false;
   excludedSettings?.forEach((x) => {
     const name = x.Name?.replace(/^--/, '');
+    if (name === 'keep-size') {
+      const value = x.Value?.trim().toUpperCase() ?? '';
+      // The server interprets unitless values as MB and accepts binary unit aliases.
+      fields.keepSize = /^\d+$/.test(value) ? value + 'MB' : value.replace(/^(\d+)\s*([KMGT]?)I?B$/, '$1$2B');
+      return;
+    }
     if (name === SYNC_SNAPSHOT_FOLDERS_OPTION) {
       fields.syncSnapshotFolders = (x.Value ?? '').toLowerCase() === 'true';
       return;

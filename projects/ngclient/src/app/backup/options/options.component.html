@@ -42,7 +42,9 @@
     </sh-select>
 
     @if (optionsForm.backupRetention().value() === 'all') {
-      <p i18n>Nothing will be deleted. The backup size will grow with each change.</p>
+      @if (keepSize() === null) {
+        <p i18n>Nothing will be deleted. The backup size will grow with each change.</p>
+      }
     } @else if (optionsForm.backupRetention().value() === 'time') {
       <p i18n>If at least one newer backup is found, all backups older than this date are deleted.</p>
       <app-timespan [customId]="'backupRetentionTime'" [formField]="optionsForm.backupRetentionTime">
@@ -71,6 +73,26 @@
         <input type="text" id="backupRetentionCustom" [formField]="optionsForm.backupRetentionCustom" />
       </sh-form-field>
     }
+    <div class="keep-size">
+      <label class="sync-snapshots-toggle">
+        <input type="checkbox" [checked]="keepSize() !== null" (change)="toggleKeepSize($event)" />
+        <span i18n>Limit backup size</span>
+      </label>
+      @if (keepSize() !== null) {
+        <app-size
+          customId="keepSize"
+          [preserveBytes]="true"
+          [sizeOptions]="keepSizeOptions"
+          [formField]="optionsForm.keepSize"
+          (sizeChange)="keepSize.set($event)">
+          <label for="keepSize" i18n>Maximum backup size</label>
+        </app-size>
+        <p i18n>
+          If the estimated size exceeds this limit, Duplicati deletes the oldest versions that the retention settings
+          above would keep. Size is estimated from the local database. The newest version is always kept.
+        </p>
+      }
+    </div>
   } @else if (hasSyncSnapshots()) {
     <div class="sync-snapshots">
       <label class="sync-snapshots-toggle">
@@ -115,6 +137,8 @@
     [hasFreeTextSettings]="true"
     [hiddenOptions]="[
       '--skip-files-larger-than',
+      keepSizeOption,
+      'keep-size',
       'encryption-module',
       'no-encryption',
       '--no-encryption',
