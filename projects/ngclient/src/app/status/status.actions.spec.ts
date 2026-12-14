@@ -18,7 +18,7 @@ vi.mock('@ship-ui/core/ship-table', () => ({ ShipTable: [] }));
 describe('StatusComponent task action lifecycle', () => {
   afterEach(() => TestBed.resetTestingModule());
 
-  function setup(removeWaiting = false) {
+  function setup(removeWaiting = false, moveWaiting = false) {
     const progress = signal<{ TaskID: number } | null>({ TaskID: 73 });
     const queue = signal<SystemStatusQueueItem[]>([
       { TaskID: 73, Status: 'Running', BackupID: null, BackupName: null, Operation: '', TaskStarted: null },
@@ -34,6 +34,7 @@ describe('StatusComponent task action lifecycle', () => {
       });
     const stop = operation('stop');
     const abort = operation('abort');
+    const move = vi.fn(() => new Subject<unknown>());
     TestBed.configureTestingModule({
       imports: [StatusComponent],
       providers: [
@@ -44,17 +45,27 @@ describe('StatusComponent task action lifecycle', () => {
         { provide: StatusPageState, useValue: { progress, queue, activateView: vi.fn(), deactivateView: vi.fn() } },
         SysinfoState,
         { provide: BackupsState, useValue: {} },
-        { provide: DuplicatiServer, useValue: { postApiV1TaskByTaskidStop: stop, postApiV1TaskByTaskidAbort: abort } },
+        {
+          provide: DuplicatiServer,
+          useValue: {
+            postApiV1TaskByTaskidStop: stop,
+            postApiV1TaskByTaskidAbort: abort,
+            postApiV1TaskByTaskidMove: move,
+          },
+        },
         { provide: BytesPipe, useValue: { transform: String } },
         { provide: ServerSettingsService, useValue: { refreshServerSettings: vi.fn() } },
       ],
     }).overrideComponent(StatusComponent, { set: { template: '', imports: [] } });
     TestBed.inject(SysinfoState).systemInfo.set({
-      APIExtensions: removeWaiting ? ['v1:task:remove-waiting'] : [],
+      APIExtensions: [
+        ...(removeWaiting ? ['v1:task:remove-waiting'] : []),
+        ...(moveWaiting ? ['v1:task:move-waiting'] : []),
+      ],
     } as SystemInfoDto);
     const fixture = TestBed.createComponent(StatusComponent);
     fixture.detectChanges();
-    return { fixture, component: fixture.componentInstance, progress, stop, abort, responses };
+    return { fixture, component: fixture.componentInstance, progress, stop, abort, move, responses };
   }
 
   it('does not send actions without a task', () => {
@@ -85,6 +96,34 @@ describe('StatusComponent task action lifecycle', () => {
     expect(component.waitingTaskRemovalPending(75)).toBe(false);
     responses.stop[0].complete();
     expect(component.waitingTaskRemovalPending(74)).toBe(false);
+  });
+
+  it('does not send a queue move without the server capability', () => {
+    const { component, move } = setup(true);
+    component.moveWaitingTask(75, -1);
+    expect(move).not.toHaveBeenCalled();
+  });
+
+  it('moves only waiting tasks, uses waiting positions, and releases the pending guard on failure', () => {
+    const { component, move } = setup(true, true);
+    const response = new Subject<unknown>();
+    move.mockReturnValueOnce(response);
+
+    component.moveWaitingTask(73, 1);
+    component.moveWaitingTask(74, -1);
+    component.moveWaitingTask(75, 1);
+    expect(move).not.toHaveBeenCalled();
+
+    component.moveWaitingTask(75, -1);
+    component.moveWaitingTask(75, -1);
+    expect(move).toHaveBeenCalledExactlyOnceWith({ path: { taskid: 75 }, query: { position: 0 } });
+    expect(component.waitingTaskMovePending(75)).toBe(true);
+    expect(component.canMoveWaitingTask(74, 1)).toBe(true);
+
+    response.error(new Error('task left the queue'));
+    expect(component.waitingTaskMovePending(75)).toBe(false);
+    component.moveWaitingTask(74, 1);
+    expect(move).toHaveBeenLastCalledWith({ path: { taskid: 74 }, query: { position: 1 } });
   });
 
   it.each(['stop', 'abort'] as const)('sends one pending %s request per task', (action) => {

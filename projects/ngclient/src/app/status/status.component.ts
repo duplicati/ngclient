@@ -96,9 +96,11 @@ export default class StatusComponent implements OnInit, OnDestroy {
   #bytesPipe = inject(BytesPipe);
   #serverSettings = inject(ServerSettingsService);
   #stoppingTasks = signal(new Set<number>());
+  #movingTasks = signal(new Set<number>());
   #abortingTasks = signal(new Set<number>());
   stopAllPending = signal(false);
   canRemoveWaitingTasks = inject(SysinfoState).canRemoveWaitingTasks;
+  canMoveWaitingTasks = inject(SysinfoState).canMoveWaitingTasks;
 
   /** The active transfer throttles in bytes per second, or null for a direction that is not throttled */
   throttle = computed(() => {
@@ -133,6 +135,11 @@ export default class StatusComponent implements OnInit, OnDestroy {
   stopPending = computed(() => this.#stoppingTasks().has(this.progressData()?.TaskID ?? 0));
   abortPending = computed(() => this.#abortingTasks().has(this.progressData()?.TaskID ?? 0));
   queue = this.#statusPageState.queue;
+  waitingTaskIds = computed(() =>
+    this.queue()
+      .filter((item) => item.Status === 'Waiting')
+      .map((item) => item.TaskID)
+  );
   hasSystemStatus = this.#statusPageState.hasSystemStatus;
   machine = this.#statusPageState.machine;
   serverProcess = this.#statusPageState.serverProcess;
@@ -347,9 +354,58 @@ export default class StatusComponent implements OnInit, OnDestroy {
     return this.#stoppingTasks().has(taskId);
   }
 
+  moveWaitingTaskLabel(item: SystemStatusQueueItem, direction: -1 | 1) {
+    const name = this.queueItemName(item);
+    return direction === -1 ? $localize`Move ${name}:taskName: up` : $localize`Move ${name}:taskName: down`;
+  }
+
+  waitingTaskMovePending(taskId: number) {
+    return this.#movingTasks().has(taskId);
+  }
+
+  #waitingTaskPosition(taskId: number, direction: -1 | 1) {
+    const waiting = this.waitingTaskIds();
+    const index = waiting.indexOf(taskId);
+    const position = index + direction;
+    return index >= 0 && position >= 0 && position < waiting.length ? position : null;
+  }
+
+  canMoveWaitingTask(taskId: number, direction: -1 | 1) {
+    return (
+      this.canMoveWaitingTasks() &&
+      !this.stopAllPending() &&
+      !this.waitingTaskMovePending(taskId) &&
+      !this.waitingTaskRemovalPending(taskId) &&
+      this.serverState()?.ActiveTask?.Item1 !== taskId &&
+      this.progressData()?.TaskID !== taskId &&
+      this.#waitingTaskPosition(taskId, direction) !== null
+    );
+  }
+
+  moveWaitingTask(taskId: number, direction: -1 | 1) {
+    if (this.#destroyRef.destroyed || !this.canMoveWaitingTask(taskId, direction)) return;
+    const position = this.#waitingTaskPosition(taskId, direction);
+    if (position === null) return;
+
+    this.#movingTasks.update((tasks) => new Set([...tasks, taskId]));
+    defer(() => this.#dupServer.postApiV1TaskByTaskidMove({ path: { taskid: taskId }, query: { position } }))
+      .pipe(
+        takeUntilDestroyed(this.#destroyRef),
+        finalize(() =>
+          this.#movingTasks.update((tasks) => {
+            const remaining = new Set(tasks);
+            remaining.delete(taskId);
+            return remaining;
+          })
+        )
+      )
+      .subscribe({ error: () => {} });
+  }
+
   removeWaitingTask(taskId: number) {
     if (
       !this.canRemoveWaitingTasks() ||
+      this.waitingTaskMovePending(taskId) ||
       this.serverState()?.ActiveTask?.Item1 === taskId ||
       this.progressData()?.TaskID === taskId ||
       !this.queue().some((item) => item.TaskID === taskId && item.Status === 'Waiting')

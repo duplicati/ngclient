@@ -288,6 +288,7 @@ sh-card {
 
 .queue-item {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: p2r(12);
   padding: p2r(10 12);
@@ -320,6 +321,17 @@ sh-card {
   .queue-body {
     flex: 1;
     min-width: 0;
+  }
+
+  &:has(.queue-actions) .queue-body {
+    flex-basis: p2r(100);
+  }
+
+  .queue-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: p2r(4);
+    margin-inline-start: auto;
   }
 
   .queue-name {
