@@ -56,3 +56,9 @@ test.describe('English UI with Czech browser language', () => {
     for (const request of authenticated) expect(request.headers()['x-ui-language']).toBe('en');
   });
 });
+
+test('shows the user the server runs as under the machine name', async ({ authenticatedPage: page }) => {
+  const machine = page.locator('.machine-name');
+  await expect(machine).toContainText('Browser test server');
+  await expect(machine.locator('.machine-user')).toHaveText('browser-test-user');
+});

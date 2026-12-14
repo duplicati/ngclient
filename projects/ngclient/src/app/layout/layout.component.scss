@@ -30,3 +30,15 @@ div[sidenav] {
   margin: 0;
   cursor: default;
 }
+
+.machine-details {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.machine-user {
+  font: var(--paragraph-40);
+  color: var(--base-8);
+}

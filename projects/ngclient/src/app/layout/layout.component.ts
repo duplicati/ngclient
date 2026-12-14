@@ -89,6 +89,10 @@ export default class LayoutComponent {
     return this.#sysInfoState.systemInfo()?.MachineName ?? 'Unknown';
   });
 
+  /** The operating system account the server process runs as. */
+  userName = computed(() => this.#sysInfoState.systemInfo()?.UserName?.trim() || null);
+  runningAsLabel = computed(() => $localize`Running as ${this.userName()}:userName:`);
+
   ngOnInit() {
     this.#notificationState.init();
     this.#backupsState.getBackups(true);

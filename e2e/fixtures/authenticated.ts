@@ -51,6 +51,7 @@ async function setupAuthentication(
       Version: 'Browser test',
       DefaultUsageReportLevel: 'information',
       StartedBy: 'TrayIcon',
+      UserName: 'browser-test-user',
       BackendModules: [],
       EncryptionModules: [],
       CompressionModules: [],
