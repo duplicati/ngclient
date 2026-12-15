@@ -12,6 +12,11 @@ header {
   flex-direction: column;
   gap: p2r(16);
 
+  // Without a destination card the header has no content, but it would still take a form gap above the first element
+  &:empty {
+    display: none;
+  }
+
   h2,
   sh-alert {
     width: 100%;
