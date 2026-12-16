@@ -4,8 +4,8 @@ import { ShipIcon } from '@ship-ui/core/ship-icon';
 import { ImportedConfigNotice } from './imported-config-notices';
 
 /**
- * Lists the scripts and programs an imported configuration runs and the paths it writes to. It informs only:
- * nothing is removed from the configuration and nothing is blocked.
+ * Lists the scripts and programs an imported configuration runs, the paths it writes to and the checks it
+ * turns off. It informs only: nothing is removed from the configuration and nothing is blocked.
  */
 @Component({
   selector: 'app-imported-config-notices',
@@ -31,11 +31,19 @@ import { ImportedConfigNotice } from './imported-config-notices';
                   @case ('database') {
                     <ng-container i18n>This configuration sets the local database path:</ng-container>
                   }
+                  @case ('unencrypted-volumes') {
+                    <ng-container i18n>
+                      This configuration accepts unencrypted files in an encrypted backup. Anyone who can write to the
+                      destination can then change what is restored.
+                    </ng-container>
+                  }
                 }
               </span>
               &ngsp;
-              <code>{{ notice.value }}</code>
-              &ngsp;
+              @if (notice.value) {
+                <code>{{ notice.value }}</code>
+                &ngsp;
+              }
               <span class="option">(--{{ notice.option }})</span>
             </li>
           }

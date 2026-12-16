@@ -86,6 +86,19 @@ describe('findImportedConfigNotices', () => {
     ).toEqual([{ kind: 'script', option: 'run-script-before', value: '/tmp/a.sh' }]);
   });
 
+  it.each(['true', 'True', '1', '', null, 'something'])(
+    'finds that unencrypted files are accepted with %j',
+    (Value) => {
+      expect(findImportedConfigNotices({ Settings: [{ Name: '--allow-unencrypted-volumes', Value }] })).toEqual([
+        { kind: 'unencrypted-volumes', option: 'allow-unencrypted-volumes', value: '' },
+      ]);
+    }
+  );
+
+  it.each(['false', 'False', ' no ', 'off', '0'])('ignores that unencrypted files are refused with %j', (Value) => {
+    expect(findImportedConfigNotices({ Settings: [{ Name: '--allow-unencrypted-volumes', Value }] })).toEqual([]);
+  });
+
   it('finds the WebDAV debug file as a setting and in destination and source URLs', () => {
     expect(
       findImportedConfigNotices({
@@ -133,6 +146,7 @@ describe('import notices rendering', () => {
       { kind: 'file-write', option: 'debug-propfind-file', value: '/tmp/b.xml' },
       { kind: 'program', option: 'rclone-executable', value: '/tmp/c' },
       { kind: 'database', option: 'dbpath', value: '/tmp/d.sqlite' },
+      { kind: 'unencrypted-volumes', option: 'allow-unencrypted-volumes', value: '' },
     ]);
     fixture.detectChanges();
     const lines = [...fixture.nativeElement.querySelectorAll('li')].map((x: HTMLElement) =>
@@ -143,6 +157,7 @@ describe('import notices rendering', () => {
       'This configuration writes a file: /tmp/b.xml (--debug-propfind-file)',
       'This configuration runs a program: /tmp/c (--rclone-executable)',
       'This configuration sets the local database path: /tmp/d.sqlite (--dbpath)',
+      'This configuration accepts unencrypted files in an encrypted backup. Anyone who can write to the destination can then change what is restored. (--allow-unencrypted-volumes)',
     ]);
   });
 });
