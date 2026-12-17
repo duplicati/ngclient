@@ -959,6 +959,8 @@ export type SystemInfoDto = {
     DataFolder: string | null;
     UpdateInstallSupported: boolean;
     UpdateInstallUnsupportedReason: string | null;
+    RestartSupported: boolean;
+    RestartUnsupportedReason: string | null;
     UserName: string | null;
     NewLine: string | null;
     CLRVersion: string | null;
@@ -1291,6 +1293,8 @@ export type SystemInfoDtoWritable = {
     DataFolder: string | null;
     UpdateInstallSupported: boolean;
     UpdateInstallUnsupportedReason: string | null;
+    RestartSupported: boolean;
+    RestartUnsupportedReason: string | null;
     UserName: string | null;
     NewLine: string | null;
     CLRVersion: string | null;
@@ -2196,6 +2200,20 @@ export type PostApiV1ServerstateResumeData = {
 };
 
 export type PostApiV1ServerstateResumeResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
+export type PostApiV1ServerstateRestartData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/serverstate/restart';
+};
+
+export type PostApiV1ServerstateRestartResponses = {
     /**
      * OK
      */

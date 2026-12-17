@@ -33,14 +33,16 @@ section {
   gap: p2r(8);
 }
 
-.update-status {
+.update-status,
+.restart-status {
   display: flex;
   flex-direction: column;
   gap: p2r(8);
   max-width: p2r(480);
 }
 
-.update-note {
+.update-note,
+.restart-note {
   color: var(--base-8);
 }
 
