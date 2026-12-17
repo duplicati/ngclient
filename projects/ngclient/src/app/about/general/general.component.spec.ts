@@ -1,12 +1,17 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { ShipDialogService } from '@ship-ui/core/ship-dialog';
 import { config, ObservableInput, of, Subject, throwError } from 'rxjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DuplicatiServer, ServerStatusDto, SystemInfoDto } from '../../core/openapi';
+import { ServerRestartService } from '../../core/services/server-restart.service';
 import { ServerStateService } from '../../core/services/server-state.service';
 import { UpdateInstallService } from '../../core/services/update-install.service';
 import { SysinfoState } from '../../core/states/sysinfo.state';
 import GeneralComponent from './general.component';
+
+// A server that does not offer a restart, for the tests of other parts of the page
+const RESTART_NOT_OFFERED = { supported: () => false, unsupportedReason: () => null, restarting: () => false };
 
 // Render the real template so disabled state and request guards are checked together.
 describe('GeneralComponent update check lifecycle', () => {
@@ -30,6 +35,7 @@ describe('GeneralComponent update check lifecycle', () => {
         },
         { provide: ServerStateService, useValue: { serverState } },
         { provide: SysinfoState, useValue: { systemInfo: signal({ ServerVersionName: 'Test version' }) } },
+        { provide: ServerRestartService, useValue: RESTART_NOT_OFFERED },
         {
           provide: UpdateInstallService,
           useValue: {
@@ -247,6 +253,7 @@ describe('GeneralComponent database encryption and preload settings', () => {
           },
         },
         { provide: ServerStateService, useValue: { serverState: signal<Partial<ServerStatusDto>>({}) } },
+        { provide: ServerRestartService, useValue: RESTART_NOT_OFFERED },
         {
           provide: UpdateInstallService,
           useValue: { installSupported: () => false, canCancel: () => false, installing: () => false },
@@ -310,6 +317,7 @@ describe('GeneralComponent with a branding name', () => {
         },
         { provide: ServerStateService, useValue: { serverState: signal<Partial<ServerStatusDto>>({}) } },
         { provide: SysinfoState, useValue: { systemInfo: signal({ ServerVersionName: 'Test version' }) } },
+        { provide: ServerRestartService, useValue: RESTART_NOT_OFFERED },
         {
           provide: UpdateInstallService,
           useValue: {
@@ -324,5 +332,116 @@ describe('GeneralComponent with a branding name', () => {
     const fixture = TestBed.createComponent(GeneralComponent);
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain("You're running Acme Backup with - Test version");
+  });
+});
+
+// The real restart service, with the confirmation and the server mocked (issue duplicati/duplicati#1724)
+describe('GeneralComponent server restart', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  function render(systemInfo: Partial<SystemInfoDto>) {
+    const info = signal(systemInfo);
+    const connectionStatus = signal<'connected' | 'disconnected'>('connected');
+    const confirmations: ((value: boolean) => void)[] = [];
+    const open = vi.fn((_component: unknown, options: { closed: (value: boolean) => void }) => {
+      confirmations.push(options.closed);
+    });
+    const requests: Subject<unknown>[] = [];
+    const restart = vi.fn(() => {
+      const response = new Subject<unknown>();
+      requests.push(response);
+      return response;
+    });
+    TestBed.configureTestingModule({
+      imports: [GeneralComponent],
+      providers: [
+        {
+          provide: DuplicatiServer,
+          useValue: { getApiV1Acknowledgements: () => new Subject(), postApiV1ServerstateRestart: restart },
+        },
+        {
+          provide: ServerStateService,
+          useValue: {
+            serverState: signal<Partial<ServerStatusDto>>({ UpdaterState: 'Waiting' }),
+            connectionStatus,
+            getConnectionMethod: () => 'websocket',
+          },
+        },
+        { provide: SysinfoState, useValue: { systemInfo: info } },
+        { provide: ShipDialogService, useValue: { open } },
+        {
+          provide: UpdateInstallService,
+          useValue: {
+            installSupported: () => false,
+            canCancel: () => false,
+            installing: () => false,
+            unsupportedReason: () => null,
+          },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(GeneralComponent);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    const button = () => element.querySelector<HTMLButtonElement>('.restart-button');
+    return { fixture, element, button, connectionStatus, open, confirmations, restart, requests };
+  }
+
+  const supported: Partial<SystemInfoDto> = {
+    RestartSupported: true,
+    RestartUnsupportedReason: null,
+    APIExtensions: ['v1:serverstate:restart'],
+  };
+
+  it('shows the reason and no button when the server cannot restart', () => {
+    const { element, button } = render({
+      RestartSupported: false,
+      RestartUnsupportedReason: 'Restarting is not supported when running in Docker',
+      APIExtensions: ['v1:serverstate:restart'],
+    });
+    expect(button()).toBeNull();
+    expect(element.querySelector('.restart-note')?.textContent).toContain(
+      'cannot be restarted from here: Restarting is not supported when running in Docker'
+    );
+  });
+
+  it('shows neither the button nor a reason for a server without the restart API', () => {
+    const { element, button } = render({ ServerVersionName: 'Old server' });
+    expect(button()).toBeNull();
+    expect(element.querySelector('.restart-note')).toBeNull();
+  });
+
+  it('posts after confirmation and says it is restarting until the page reconnects', () => {
+    const { fixture, element, button, connectionStatus, open, confirmations, restart, requests } = render(supported);
+    expect(element.querySelector('.restart-note')).toBeNull();
+    button()!.click();
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(restart).not.toHaveBeenCalled();
+    confirmations[0](true);
+    expect(restart).toHaveBeenCalledTimes(1);
+    requests[0].next(null);
+    requests[0].complete();
+    fixture.detectChanges();
+    expect(button()!.disabled).toBe(true);
+    expect(element.querySelector('.restart-status')?.textContent).toContain(
+      'is restarting. This page reconnects when it is back.'
+    );
+
+    connectionStatus.set('disconnected');
+    fixture.detectChanges();
+    connectionStatus.set('connected');
+    fixture.detectChanges();
+    expect(element.querySelector('.restart-status')).toBeNull();
+    expect(button()!.disabled).toBe(false);
+  });
+
+  it('does not say it is restarting when the server refuses', () => {
+    const { fixture, element, button, confirmations, requests } = render(supported);
+    button()!.click();
+    confirmations[0](true);
+    requests[0].error({ error: { status: 409 }, message: 'A task is running or waiting' });
+    fixture.detectChanges();
+    expect(element.querySelector('.restart-status')).toBeNull();
+    expect(button()!.disabled).toBe(false);
   });
 });

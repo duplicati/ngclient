@@ -71,6 +71,32 @@
     </p>
   }
 
+  @if (serverRestart.supported()) {
+    <div class="actions">
+      <button
+        class="outlined restart-button"
+        shButton
+        (click)="serverRestart.restart()"
+        [disabled]="!serverRestart.canRestart()"
+        [class.loading]="serverRestart.requestPending()"
+        i18n>
+        <sh-icon>arrows-clockwise</sh-icon>
+        Restart {{ appName }}
+      </button>
+    </div>
+  } @else if (serverRestart.unsupportedReason()) {
+    <p class="restart-note" i18n>
+      {{ appName }} cannot be restarted from here: {{ serverRestart.unsupportedReason() }}
+    </p>
+  }
+
+  @if (serverRestart.restarting()) {
+    <div class="restart-status">
+      <span i18n>{{ appName }} is restarting. This page reconnects when it is back.</span>
+      <sh-progress-bar class="indeterminate primary" />
+    </div>
+  }
+
   @if (databaseFieldsEncrypted() === true) {
     <p class="database-encryption" i18n>The server database is encrypted.</p>
   } @else if (databaseFieldsEncrypted() === false) {

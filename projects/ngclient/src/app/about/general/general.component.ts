@@ -6,6 +6,7 @@ import { ShipProgressBar } from '@ship-ui/core/ship-progress-bar';
 import { defer, finalize, map } from 'rxjs';
 import { getAppName } from '../../core/functions/app-name';
 import { DuplicatiServer } from '../../core/openapi';
+import { ServerRestartService } from '../../core/services/server-restart.service';
 import { ServerStateService } from '../../core/services/server-state.service';
 import { UpdateInstallService } from '../../core/services/update-install.service';
 import { SysinfoState } from '../../core/states/sysinfo.state';
@@ -26,6 +27,7 @@ export default class GeneralComponent {
   #serverState = inject(ServerStateService);
   #sysinfo = inject(SysinfoState);
   updateInstall = inject(UpdateInstallService);
+  serverRestart = inject(ServerRestartService);
 
   isLoading = signal(true);
   checkingForUpdates = signal(false);
