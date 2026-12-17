@@ -1,6 +1,6 @@
 @if (isVisible()) {
   <div class="progress-section">
-    @if (isActive()) {
+    @if (backupId() ? isTargetRunningTask() : isActive()) {
       <div>
         @if (backupId() === null) {
           {{ statusData()!.actionText }} -

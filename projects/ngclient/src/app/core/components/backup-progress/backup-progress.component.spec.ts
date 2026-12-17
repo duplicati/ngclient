@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { signal } from '@angular/core';
+import { computed, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BackupsState } from '../../states/backups.state';
@@ -23,18 +23,38 @@ describe('BackupProgressComponent task visibility', () => {
       CurrentFilename: '/source/first.txt',
     });
     const serverState = signal<any>({ ProposedSchedule: [], ActiveTask: null });
+    // The other running tasks of a server that runs more than one at a time, by backup id
+    const otherTasks = signal<Record<string, any>>({});
     TestBed.configureTestingModule({
       imports: [BackupProgressComponent],
       providers: [
         DatePipe,
-        { provide: StatusBarState, useValue: { runningBackupId, statusData, serverState } },
+        {
+          provide: StatusBarState,
+          useValue: {
+            runningBackupId,
+            statusData,
+            serverState,
+            runningBackupIds: computed(
+              () =>
+                new Set([
+                  ...(runningBackupId() == null ? [] : [String(runningBackupId())]),
+                  ...Object.keys(otherTasks()),
+                ])
+            ),
+            statusForBackup: (id: string | number) =>
+              runningBackupId() != null && String(runningBackupId()) === String(id)
+                ? statusData()
+                : (otherTasks()[String(id)] ?? null),
+          },
+        },
         { provide: BackupsState, useValue: { backups: signal([]) } },
       ],
     });
     fixture = TestBed.createComponent(BackupProgressComponent);
     if (backupId !== undefined) fixture.componentRef.setInput('backupId', backupId);
     fixture.detectChanges();
-    return { component: fixture.componentInstance, runningBackupId, statusData, serverState };
+    return { component: fixture.componentInstance, runningBackupId, statusData, serverState, otherTasks };
   }
 
   it('shows an idle message in global mode', () => {
@@ -97,6 +117,20 @@ describe('BackupProgressComponent task visibility', () => {
     fixture.detectChanges();
     expect(bar.classList.contains('indeterminate')).toBe(false);
     expect(bar.getAttribute('aria-valuenow')).toBe('25');
+  });
+
+  it('shows the progress of its own task when the backup is not the first running task', () => {
+    const { runningBackupId, otherTasks } = setup('7');
+    runningBackupId.set('42');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.progress-section')).toBeNull();
+
+    otherTasks.set({ '7': { actionText: 'Photos', statusText: 'Uploading photos', progress: 0.5 } });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.classList.contains('is-visible')).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain('Uploading photos');
+    expect(fixture.nativeElement.textContent).not.toContain('Scanning');
+    expect(fixture.nativeElement.querySelector('sh-progress-bar').getAttribute('aria-valuenow')).toBe('50');
   });
 
   it('renders the next scheduled job while idle', () => {

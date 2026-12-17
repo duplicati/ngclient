@@ -27,8 +27,13 @@ export class BackupProgressComponent {
   #statusBarState = inject(StatusBarState);
   #backupsState = inject(BackupsState);
 
-  statusData = this.#statusBarState.statusData;
   serverState = this.#statusBarState.serverState;
+
+  // A backup shows the progress of its own task; with more than one running task it may not be the first one
+  statusData = computed(() => {
+    const id = this.backupId();
+    return id ? this.#statusBarState.statusForBackup(id) : this.#statusBarState.statusData();
+  });
 
   isActive = computed(() => {
     return this.#statusBarState.runningBackupId() !== null;
@@ -37,7 +42,7 @@ export class BackupProgressComponent {
   isTargetRunningTask = computed(() => {
     const id = this.backupId();
     if (id) {
-      return String(this.#statusBarState.runningBackupId()) === String(id);
+      return this.#statusBarState.runningBackupIds().has(String(id)) && this.statusData() !== null;
     }
     return true; // If no id is specified, it targets the global active task
   });
@@ -46,12 +51,8 @@ export class BackupProgressComponent {
     const targetId = this.backupId();
     if (!targetId) return true; // Global mode always shows something (progress, next backup, or "No tasks")
 
-    // Specific mode only shows if it's the currently active running task
-    if (this.isActive()) {
-      return this.isTargetRunningTask();
-    }
-
-    return false;
+    // Specific mode only shows if it's a running task
+    return this.isTargetRunningTask();
   });
 
   nextBackup = computed(() => {

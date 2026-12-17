@@ -9,7 +9,7 @@
           <span i18n>Server started {{ serverProcess()?.StartTime | relativeTime: false : now() }}</span>
           ·
         }
-        <span i18n>{{ runningTask() ? 1 : 0 }} running, {{ waitingTasks().length }} queued</span>
+        <span i18n>{{ runningTaskCount() }} running, {{ waitingTasks().length }} queued</span>
       </p>
     </div>
 
@@ -138,6 +138,44 @@
             }
           </div>
         </div>
+
+        @if (otherRunningTasks().length > 0) {
+          <div class="other-tasks">
+            <div class="label" i18n>Also running</div>
+            <ul>
+              @for (task of otherRunningTasks(); track task.taskId) {
+                <li class="other-task" data-testid="other-running-task">
+                  <div class="other-task-text">
+                    <span class="task-name">{{ task.name }}</span>
+                    <span class="muted">{{ task.status?.statusText }}</span>
+                  </div>
+                  <span class="pct">{{ taskProgress(task) | number: '1.0-0' }}%</span>
+                  <div class="card-actions">
+                    <button
+                      shButton
+                      class="outlined small"
+                      (click)="stopTask(task.taskId)"
+                      [disabled]="taskStopPending(task.taskId) || taskAbortPending(task.taskId) || stopAllPending()"
+                      [class.loading]="taskStopPending(task.taskId)"
+                      i18n>
+                      Stop after current file
+                    </button>
+                    <button
+                      shButton
+                      class="outlined small error"
+                      (click)="abortTask(task.taskId)"
+                      [disabled]="taskAbortPending(task.taskId) || stopAllPending()"
+                      [class.loading]="taskAbortPending(task.taskId)"
+                      i18n>
+                      Abort
+                    </button>
+                  </div>
+                  <sh-progress-bar class="other-task-progress" [value]="taskProgress(task)" />
+                </li>
+              }
+            </ul>
+          </div>
+        }
       } @else {
         <div class="idle">
           <sh-icon class="idle-icon">check-circle</sh-icon>
@@ -177,14 +215,14 @@
               @if (item.Status === 'Running') {
                 <sh-icon>play</sh-icon>
               } @else {
-                {{ $index }}
+                {{ waitingPosition($index) }}
               }
             </span>
             <div class="queue-body">
               <div class="queue-name">{{ queueItemName(item) }}</div>
               <div class="queue-detail">
                 @if (item.Status === 'Running') {
-                  <ng-container i18n>Running · {{ progress() | number: '1.0-0' }}%</ng-container>
+                  <ng-container i18n>Running · {{ queueItemProgress(item) | number: '1.0-0' }}%</ng-container>
                 } @else {
                   <ng-container i18n>Waiting</ng-container>
                 }

@@ -634,6 +634,37 @@
     </div>
   </section>
 
+  <section>
+    <div class="left">
+      <h3 i18n>Tasks that run at the same time</h3>
+      <p id="max-concurrent-tasks-help" i18n>
+        Backups and other tasks wait in the queue until one of these places is free. Two tasks for the same backup never
+        run at the same time, and the upload and download limits are shared between the running tasks.
+      </p>
+    </div>
+
+    <form class="right max-concurrent-tasks-form" (submit)="$event.preventDefault(); saveMaxConcurrentTasks()">
+      <sh-form-field>
+        <label for="max-concurrent-tasks" i18n>Number of tasks</label>
+        <input
+          id="max-concurrent-tasks"
+          type="number"
+          step="1"
+          [formField]="maxConcurrentTasksField"
+          aria-describedby="max-concurrent-tasks-help" />
+      </sh-form-field>
+      <button
+        shButton
+        type="submit"
+        class="raised primary"
+        [class.loading]="maxConcurrentTasksSaving()"
+        [disabled]="!canSaveMaxConcurrentTasks()"
+        i18n>
+        Save
+      </button>
+    </form>
+  </section>
+
   @if (hasPauseSchedule()) {
     <section>
       <div class="left">

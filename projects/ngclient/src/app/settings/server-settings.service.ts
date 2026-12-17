@@ -5,6 +5,7 @@ import { DuplicatiServer, GetApiV1ServersettingsResponse } from '../core/openapi
 import { ServerStateService } from '../core/services/server-state.service';
 import { ServerStatusWebSocketService } from '../core/services/server-status-websocket.service';
 import { SysinfoState } from '../core/states/sysinfo.state';
+import { MAX_CONCURRENT_TASKS_KEY } from './max-concurrent-tasks-settings';
 import { REDUCED_REPORTING_KEY, toReducedReportingState } from './reduced-reporting-settings';
 import { SERVER_TIMEZONE_KEY } from './server-timezone-settings';
 
@@ -243,6 +244,11 @@ export class ServerSettingsService {
 
   setPauseSchedule(schedule: string) {
     return this.patchServerSetting(PAUSE_SCHEDULE_KEY, schedule);
+  }
+
+  /** Saves how many tasks the server runs at the same time */
+  setMaxConcurrentTasks(count: number) {
+    return this.patchServerSetting(MAX_CONCURRENT_TASKS_KEY, String(count));
   }
 
   setUsageReporterLevel(level: string) {

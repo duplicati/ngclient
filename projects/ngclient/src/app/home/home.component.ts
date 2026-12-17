@@ -121,7 +121,6 @@ export default class HomeComponent {
   startingBackup = this.#backupsState.startingBackup;
   deletingBackup = this.#backupsState.deletingBackup;
   startingAllBackups = this.#backupsState.startingAllBackups;
-  runningBackupId = this.#statusBarState.runningBackupId;
 
   getBackendType = getBackendType;
   getBackendIcon = getBackendIcon;
@@ -131,20 +130,21 @@ export default class HomeComponent {
   clientIsRunning = this.#statusBarState.clientIsRunning;
   isResuming = this.#statusBarState.isResuming;
 
-  // Progress of the running backup as a whole percentage, or null when the phase has no measurable progress
-  runningProgress = computed(() => {
-    const progress = this.#statusBarState.statusData()?.progress ?? -1;
+  // Progress of a running backup as a whole percentage, or null when the phase has no measurable progress
+  runningProgress(backupId: string | null | undefined) {
+    const progress = this.#statusBarState.statusForBackup(backupId)?.progress ?? -1;
     return progress < 0 ? null : Math.round(Math.min(progress, 1) * 100);
-  });
+  }
 
-  // Backup IDs waiting in the scheduler queue (the running one is reported separately)
+  // Backups with a running task; a server can run more than one at a time
+  runningBackupIds = this.#statusBarState.runningBackupIds;
+
+  // Backup IDs waiting in the scheduler queue (the running ones are reported separately)
   queuedBackupIds = computed(() => {
-    const running = this.runningBackupId();
+    const running = this.runningBackupIds();
     const queue = this.#serverState.serverState()?.SchedulerQueueIds ?? [];
     return new Set(
-      queue
-        .map((x) => (x.Item2 == null ? null : String(x.Item2)))
-        .filter((x): x is string => !!x && x !== String(running))
+      queue.map((x) => (x.Item2 == null ? null : String(x.Item2))).filter((x): x is string => !!x && !running.has(x))
     );
   });
 
@@ -157,8 +157,7 @@ export default class HomeComponent {
   );
 
   isRunning(backupId: string | null | undefined) {
-    const running = this.runningBackupId();
-    return running != null && backupId != null && String(running) === String(backupId);
+    return backupId != null && this.runningBackupIds().has(String(backupId));
   }
 
   isQueued(backupId: string | null | undefined) {
@@ -170,8 +169,11 @@ export default class HomeComponent {
     return this.hasEnableDisable() && backup?.Backup?.Enabled === false;
   }
 
-  runningTask = computed(() => this.#statusBarState.serverState()?.ActiveTask?.Item1);
-  isStopping = computed(() => this.runningTask() == this.#taskStopRequested());
+  // The task to stop for a backup; with one running task it is the active task
+  isStopping(backupId: string | null | undefined) {
+    const taskId = this.#statusBarState.taskIdForBackup(backupId);
+    return taskId != null && taskId == this.#taskStopRequested();
+  }
   scheduledTimes = computed(() => {
     const schedule = this.#serverState.serverState()?.ProposedSchedule ?? [];
     const backups = this.#backupsState.backups();
@@ -314,15 +316,15 @@ export default class HomeComponent {
     this.#statusBarState.pauseResume().subscribe();
   }
 
-  stop() {
-    const taskId = this.runningTask();
+  stop(backupId: string | null | undefined) {
+    const taskId = this.#statusBarState.taskIdForBackup(backupId);
     if (!taskId) return;
     this.#taskStopRequested.set(taskId);
     defer(() => this.#dupServer.postApiV1TaskByTaskidStop({ path: { taskid: taskId } })).subscribe();
   }
 
-  abort() {
-    const taskId = this.runningTask();
+  abort(backupId: string | null | undefined) {
+    const taskId = this.#statusBarState.taskIdForBackup(backupId);
     if (!taskId) return;
     defer(() => this.#dupServer.postApiV1TaskByTaskidAbort({ path: { taskid: taskId } })).subscribe();
   }

@@ -87,6 +87,16 @@ section {
   }
 }
 
+.max-concurrent-tasks-form {
+  display: flex;
+  flex-direction: column;
+  gap: p2r(16);
+
+  button {
+    align-self: flex-start;
+  }
+}
+
 .remote-access-form {
   display: flex;
   flex-direction: column;

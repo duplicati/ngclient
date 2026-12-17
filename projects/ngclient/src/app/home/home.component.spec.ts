@@ -87,7 +87,7 @@ describe('home start all backups', () => {
 
   function setup(
     list: ReturnType<typeof backup>[],
-    running: string | null = null,
+    running: string | string[] | null = null,
     queued: string[] = [],
     canSetAfterAction = true,
     supportedActions: string[] | 'fails' = ['Shutdown', 'Reboot']
@@ -103,7 +103,11 @@ describe('home start all backups', () => {
       getApiV1Backups: vi.fn(),
     };
     const dialog = { open: vi.fn() };
-    const statusBar = { runningBackupId: signal(running), resumeDialogCheck: vi.fn((cb: () => void) => cb()) };
+    const runningIds = running === null ? [] : Array.isArray(running) ? running : [running];
+    const statusBar = {
+      runningBackupIds: signal(new Set(runningIds)),
+      resumeDialogCheck: vi.fn((cb: () => void) => cb()),
+    };
     const serverState = {
       isConnectionMethodSet: signal(true),
       getConnectionMethod: signal('websocket'),
@@ -157,6 +161,16 @@ describe('home start all backups', () => {
     expect(statusBar.resumeDialogCheck).toHaveBeenCalledOnce();
     expect(dupServer.postApiV1BackupByIdStart.mock.calls).toEqual([[{ path: { id: '3' } }]]);
     expect(dupServer.postApiV1ServerstateQueueCompletionAction).not.toHaveBeenCalled();
+  });
+
+  it('leaves out every backup with a running task when the server runs more than one at a time', () => {
+    const { component, dialog } = setup([backup('1'), backup('2'), backup('3'), backup('4')], ['2', '3'], ['4']);
+
+    expect(component.isRunning('2')).toBe(true);
+    expect(component.isRunning('3')).toBe(true);
+    expect(component.isRunning('1')).toBe(false);
+    component.startAllBackups();
+    expect(dialog.open.mock.calls[0][1].data.backups).toEqual([{ id: '1', name: 'Backup 1' }]);
   });
 
   it('asks the server to shut down after the picked backups are queued', () => {
