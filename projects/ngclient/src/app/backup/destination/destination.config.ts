@@ -182,6 +182,8 @@ export function applyPastedS3Endpoint(
 }
 
 const NEXTCLOUD_KEY = 'nextcloud';
+const YANDEX_DISK_KEY = 'yandex';
+const YANDEX_DISK_HOST = 'webdav.yandex.ru';
 const NEXTCLOUD_DAV_PATH = '/remote.php/dav/files/';
 const NEXTCLOUD_CUSTOM_FIELDS = ['server', 'port', 'installationPath', 'userId', 'path'] as const;
 
@@ -1688,6 +1690,54 @@ export const DESTINATION_CONFIG: DestinationConfig = [
           ...fromSearchParams(destinationType, urlObj),
         };
       },
+    },
+  },
+
+  {
+    key: 'webdav',
+    customKey: YANDEX_DISK_KEY,
+    backupDestinationOnly: true,
+    displayName: $localize`Yandex Disk`,
+    description: $localize`Store backups in Yandex Disk using WebDAV.`,
+    sourceDescription: null,
+    icon: 'assets/dest-icons/webdav.png',
+    searchTerms: 'yandex',
+    customFields: {
+      path: {
+        type: 'Path',
+        name: 'path',
+        shortDescription: $localize`Folder`,
+        formElement: (defaultValue?: string) => fb.control<string>(defaultValue ?? ''),
+      },
+    },
+    dynamicFields: [
+      { name: 'auth-username', shortDescription: $localize`Username`, isMandatory: true },
+      {
+        name: 'auth-password',
+        shortDescription: $localize`Password`,
+        longDescription: $localize`Create a WebDAV app password in Yandex ID and use it here.`,
+        isMandatory: true,
+      },
+    ],
+    ignoredAdvancedFields: ['use-ssl'],
+    mapper: {
+      to: ({ custom, advanced, dynamic }) => {
+        const folder = encodePathPreservingSlashes((custom.path ?? '').replace(/^\/+/, ''));
+        const options = { ...advanced, ...dynamic };
+        delete options['use-ssl'];
+        return `webdav://${YANDEX_DISK_HOST}/${folder}${toSearchParams([['use-ssl', 'true'], ...Object.entries(options)])}`;
+      },
+      from: (_destinationType, urlObj) => {
+        const { advanced, dynamic } = fromSearchParams(YANDEX_DISK_KEY, urlObj);
+        delete advanced['use-ssl'];
+        if (urlObj.username) dynamic['auth-username'] ??= decodeURIComponent(urlObj.username);
+        if (urlObj.password) dynamic['auth-password'] ??= decodeURIComponent(urlObj.password);
+        return { destinationType: YANDEX_DISK_KEY, custom: { path: fromUrlObj(urlObj).path }, advanced, dynamic };
+      },
+      default: () => `webdav://${YANDEX_DISK_HOST}/?use-ssl=true`,
+      intercept: (urlObj) =>
+        ['webdav:', 'webdavs:'].includes(urlObj.protocol) &&
+        [YANDEX_DISK_HOST, 'webdav.yandex.com'].includes(urlObj.hostname.toLowerCase()),
     },
   },
 

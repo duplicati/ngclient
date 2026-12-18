@@ -51,15 +51,16 @@ describe('DestinationConfigState provider options', () => {
       module('custombackend', 'Custom storage', 'Custom source description'),
     ]);
     const options = state.backendDestinationOptions();
-    expect(options.map((x) => x.key)).toEqual(['webdav', 'nextcloud', 'custombackend']);
+    expect(options.map((x) => x.key)).toEqual(['webdav', 'yandex', 'nextcloud', 'custombackend']);
     expect(options[0].displayName).toBe('WebDAV');
-    expect(options[1]).toMatchObject({
+    expect(options[1]).toMatchObject({ key: 'yandex', customKey: 'yandex', displayName: 'Yandex Disk' });
+    expect(options[2]).toMatchObject({
       key: 'nextcloud',
       customKey: 'nextcloud',
       displayName: 'Nextcloud / ownCloud',
       searchTerms: expect.stringContaining('nextcloud owncloud'),
     });
-    expect(options[2]).toMatchObject({
+    expect(options[3]).toMatchObject({
       key: 'custombackend',
       customKey: null,
       displayName: 'Custom storage',
@@ -67,8 +68,8 @@ describe('DestinationConfigState provider options', () => {
       sourceDescription: 'Custom source description',
       icon: 'assets/dest-icons/file-system.png',
     });
-    expect(options[2].searchTerms).toContain('Custom storage');
-    expect(options[2].searchTerms).toContain('custombackend');
+    expect(options[3].searchTerms).toContain('Custom storage');
+    expect(options[3].searchTerms).toContain('custombackend');
   });
 
   it('offers both Storj authentication variants with distinct searchable keys', () => {
@@ -115,7 +116,7 @@ describe('DestinationConfigState provider options', () => {
     sourceProviderModules.set([]);
     restoreDestinationProviderModules.set([]);
     backendModules.set([module('webdav')]);
-    expect(state.destinationTypeOptions().map((x) => x.key)).toEqual(['webdav', 'nextcloud']);
+    expect(state.destinationTypeOptions().map((x) => x.key)).toEqual(['webdav', 'yandex', 'nextcloud']);
     expect(state.sourceProviderOptions().map((x) => x.key)).toEqual(['webdav']);
     expect(state.restoreDestinationOptions().map((x) => x.key)).toEqual(['webdav']);
   });
