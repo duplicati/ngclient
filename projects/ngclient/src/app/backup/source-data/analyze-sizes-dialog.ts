@@ -28,7 +28,8 @@ export type AnalyzeSizesRequest = {
 type SizeTotals = { fileCount: number; fileSize: number };
 type ExtensionSize = SizeTotals & { extension: string };
 type Analysis = SizeTotals & { extensions: ExtensionSize[] };
-type Response = { success: boolean; error?: string; data?: Analysis } | AnalyzeSizesResponseDto;
+type ErrorDetails = { status?: number; error?: { Error?: unknown; error?: unknown } | null };
+type Response ={ success: boolean; error?: string; data?: Analysis } | AnalyzeSizesResponseDto;
 
 export type AnalyzeSizesDialogData = {
   request: () => AnalyzeSizesRequest;
@@ -98,12 +99,18 @@ export class AnalyzeSizesDialog {
             this.showError(response.error);
           }
         },
-        error: (error: { error?: { Error?: string; error?: string }; status?: number }) => {
+        // The HTTP interceptor rethrows failures as { error: failure, message }, and turns a
+        // 200 response with Success: false into such a failure, so unwrap it first
+        error: (error: HttpErrorResponse | { error?: ErrorDetails }) => {
           this.pending.set(false);
+          const failure: ErrorDetails | undefined = error instanceof HttpErrorResponse ? error : error.error;
+          const message = failure?.error?.Error ?? failure?.error?.error;
           this.showError(
-            error instanceof HttpErrorResponse && error.status === 404
+            failure?.status === 404
               ? $localize`This server does not support source size analysis.`
-              : (error.error?.Error ?? error.error?.error)
+              : typeof message === 'string'
+                ? message
+                : undefined
           );
         },
       });

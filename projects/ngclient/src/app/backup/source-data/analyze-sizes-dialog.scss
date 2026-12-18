@@ -1,5 +1,24 @@
+@use '@ship-ui/core/styles/helpers' as *;
+
+:host {
+  --dialog-py: #{p2r(24)};
+  --dialog-px: #{p2r(24)};
+  display: flex;
+  flex-direction: column;
+  gap: p2r(16);
+}
+
+header {
+  display: flex;
+  padding: p2r(24 24 0);
+}
+
 section {
   overflow: auto;
+}
+
+footer {
+  z-index: 1;
 }
 
 .totals {
