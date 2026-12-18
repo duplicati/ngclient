@@ -27,6 +27,11 @@ export class PurgeFilesState {
       .filter((x) => x.trim() !== '')
   );
 
+  /** The number of selected entries; what is left out under a selected folder starts with "-" and is not removed */
+  selectedCount = computed(
+    () => this.selectedPathsArray().filter((x) => !x.startsWith('-') && !x.startsWith('+')).length
+  );
+
   selectedVersionItem = computed(() => {
     const version = this.selectedVersion();
     if (version === null) return null;

@@ -47,6 +47,7 @@ export default class PurgeVersionScopeComponent {
   selectedVersion = this.#state.selectedVersion;
   selectedVersionItem = this.#state.selectedVersionItem;
   selectedPathsArray = this.#state.selectedPathsArray;
+  selectedCount = this.#state.selectedCount;
   performCompact = this.#state.performCompact;
   canSuppressCompact = this.#sysinfo.hasV2PurgeFilesSuppressCompact;
   isPurging = signal(false);
@@ -84,7 +85,7 @@ export default class PurgeVersionScopeComponent {
 
     // Servers without the extension always compact, so the field is left out for them
     const suppressCompact = this.canSuppressCompact() ? { SuppressCompact: !this.performCompact() } : {};
-    const count = paths.length;
+    const count = this.selectedCount();
     const versionText =
       scope === 'all'
         ? $localize`all versions`

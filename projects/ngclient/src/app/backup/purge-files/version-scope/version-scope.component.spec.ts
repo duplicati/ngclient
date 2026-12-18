@@ -118,6 +118,15 @@ describe('PurgeVersionScopeComponent removal confirmation', () => {
       },
     });
   });
+  it('counts the selected entries without what is left out', () => {
+    const { component, state, open, fixture } = setup();
+    state.selectedPaths.set('C:\\a\\\0-C:\\a\\b\\\0-C:\\a\\c.txt\0C:\\d.txt');
+    fixture.detectChanges();
+    const button = fixture.nativeElement.querySelector('button.error') as HTMLButtonElement;
+    expect(button.textContent?.replace(/\s+/g, ' ').trim()).toBe('Remove 2 files');
+    component.purgeFiles();
+    expect(open.mock.calls[0][1].data.message).toContain('remove 2 file(s)');
+  });
   it('sends the selected paths as Filters when nothing is left out, or the server has no selection filters', () => {
     const { component, state, open, purge } = setup(['v2:backup:purge-files']);
     state.selectedPaths.set('C:\\a\\\0-C:\\a\\b\\');
