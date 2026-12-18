@@ -598,6 +598,49 @@ export class SingleDestinationComponent {
     });
   }
 
+  /** The URLs of a UrlList field, with at least its fewest number of fields to fill in */
+  urlListValues(fieldGroup: 'custom' | 'dynamic' | 'advanced', formView: FormView): string[] {
+    const value = this.destinationForm()[fieldGroup][formView.name];
+    const urls = Array.isArray(value) ? value.map((url) => String(url ?? '')) : [];
+    while (urls.length < (formView.minItems ?? 1)) urls.push('');
+    return urls;
+  }
+
+  setUrlListItem(fieldGroup: 'custom' | 'dynamic' | 'advanced', formView: FormView, index: number, url: string) {
+    const urls = this.urlListValues(fieldGroup, formView);
+    urls[index] = url;
+    this.updateFieldValue(fieldGroup, formView.name, urls);
+  }
+
+  addUrlListItem(fieldGroup: 'custom' | 'dynamic' | 'advanced', formView: FormView) {
+    const urls = this.urlListValues(fieldGroup, formView);
+    if (formView.maxItems !== undefined && urls.length >= formView.maxItems) return;
+    this.updateFieldValue(fieldGroup, formView.name, [...urls, '']);
+  }
+
+  removeUrlListItem(fieldGroup: 'custom' | 'dynamic' | 'advanced', formView: FormView, index: number) {
+    const urls = this.urlListValues(fieldGroup, formView);
+    if (urls.length <= (formView.minItems ?? 1)) return;
+    urls.splice(index, 1);
+    this.updateFieldValue(fieldGroup, formView.name, urls);
+  }
+
+  removeUrlListItemLabel(number: number) {
+    return $localize`Remove destination ${number}:number:`;
+  }
+
+  isUrlListEmpty(urls: string[]) {
+    return urls.every((url) => url.trim() === '');
+  }
+
+  /** The error of a UrlList field, once any of its URLs is filled in */
+  urlListError(fieldGroup: 'custom' | 'dynamic' | 'advanced', formView: FormView): string | null {
+    const urls = this.urlListValues(fieldGroup, formView);
+    if (!formView.validate || this.isUrlListEmpty(urls)) return null;
+    const result = formView.validate(urls as unknown as string);
+    return result?.type === 'error' ? result.message : null;
+  }
+
   #multilineValues = linkedSignal(() => {
     const values = this.destinationForm();
     const config = this.destinationFormConfig();

@@ -36,6 +36,15 @@ import {
   postgresqlConnectionStringToOptions,
   postgresqlOptionsInUrlOrder,
 } from './destination.postgresql';
+import {
+  fromRaid0DestinationOptions,
+  isRaid0DestinationOption,
+  RAID0_DESTINATION_OPTIONS,
+  RAID0_MAX_DESTINATIONS,
+  RAID0_MIN_DESTINATIONS,
+  raid0DestinationsError,
+  toRaid0DestinationOptions,
+} from './destination.raid0';
 import { parseS3EndpointUrl } from './destination.s3-endpoint';
 import {
   DIGITALOCEAN_SERVERS,
@@ -2768,6 +2777,56 @@ export const DESTINATION_CONFIG: DestinationConfig = [
             path: getSimplePath(urlObj),
           },
           ...fromSearchParams(destinationType, urlObj),
+        };
+      },
+    },
+  },
+  {
+    key: 'raid0',
+    displayName: $localize`RAID 0 (striping)`,
+    description: $localize`Spread the backup over two or more destinations.`,
+    icon: 'assets/dest-icons/nas.png',
+    searchTerms: 'raid raid0 striping stripe multiple destinations',
+    backupDestinationOnly: true,
+    customFields: {
+      destinations: {
+        type: 'UrlList',
+        name: 'destinations',
+        shortDescription: $localize`Destinations`,
+        longDescription: $localize`The full URL of each destination. The remote files are spread over them, so every destination is needed to restore.`,
+        formElement: (defaultValue?: string[]) => fb.control<string[]>(defaultValue ?? ['', '']),
+        isMandatory: true,
+        minItems: RAID0_MIN_DESTINATIONS,
+        maxItems: RAID0_MAX_DESTINATIONS,
+        validate: (value: unknown) => {
+          const message = raid0DestinationsError(value as string[]);
+          return message ? { type: 'error', message } : null;
+        },
+      },
+    },
+    // The destinations are edited in their own fields
+    ignoredAdvancedFields: RAID0_DESTINATION_OPTIONS,
+    mapper: {
+      to: (fields: ValueOfDestinationFormGroup): string => {
+        const advanced = Object.entries(fields.advanced ?? {}).filter(([name]) => !isRaid0DestinationOption(name));
+        return buildUrl('raid0', null, null, null, [
+          ...advanced,
+          ...Object.entries(fields.dynamic ?? {}),
+          ...toRaid0DestinationOptions(fields.custom?.destinations),
+        ]);
+      },
+      from: (destinationType: string, urlObj: UrlLike) => {
+        const { advanced, dynamic } = fromSearchParams(destinationType, urlObj);
+        for (const name of Object.keys(advanced)) {
+          if (isRaid0DestinationOption(name)) delete advanced[name];
+        }
+        return <ValueOfDestinationFormGroup>{
+          destinationType,
+          custom: {
+            destinations: fromRaid0DestinationOptions(urlObj.searchParams),
+          },
+          advanced,
+          dynamic,
         };
       },
     },

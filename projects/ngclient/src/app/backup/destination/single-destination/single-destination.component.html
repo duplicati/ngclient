@@ -283,6 +283,59 @@
             </button>
           }
         </sh-form-field>
+      } @else if (item.formView.type === 'UrlList') {
+        @let urls = urlListValues(item.fieldGroup, item.formView);
+        @let urlListErrorMessage = urlListError(item.fieldGroup, item.formView);
+        <fieldset class="url-list" [attr.aria-describedby]="urlListErrorMessage ? formFieldId + '-error' : null">
+          <legend>
+            @if (item.formView.isMandatory && isUrlListEmpty(urls)) {
+              <sup i18n-shTooltip shTooltip="This field is mandatory">*</sup>
+            }
+            {{ labelContent }}
+            @if (item.formView.longDescription) {
+              <sh-icon class="primary" [shTooltip]="item.formView.longDescription">question</sh-icon>
+            }
+          </legend>
+
+          @for (url of urls; track $index) {
+            @let number = $index + 1;
+            <div class="url-list-item">
+              <sh-form-field>
+                <label [for]="formFieldId + '-' + $index" i18n>Destination {{ number }}</label>
+                <input
+                  type="text"
+                  [id]="formFieldId + '-' + $index"
+                  [value]="url"
+                  autocomplete="off"
+                  (input)="setUrlListItem(item.fieldGroup, item.formView, $index, $any($event.target).value)" />
+                <sh-icon prefix>link</sh-icon>
+              </sh-form-field>
+              <button
+                shButton
+                type="button"
+                class="outlined small"
+                [attr.aria-label]="removeUrlListItemLabel(number)"
+                [disabled]="urls.length <= (item.formView.minItems ?? 1)"
+                (click)="removeUrlListItem(item.fieldGroup, item.formView, $index)">
+                <sh-icon>trash</sh-icon>
+              </button>
+            </div>
+          }
+
+          <button
+            shButton
+            type="button"
+            class="outlined small"
+            [disabled]="item.formView.maxItems !== undefined && urls.length >= item.formView.maxItems"
+            (click)="addUrlListItem(item.fieldGroup, item.formView)"
+            i18n>
+            Add destination
+          </button>
+
+          @if (urlListErrorMessage) {
+            <p class="url-list-error" [id]="formFieldId + '-error'" role="alert">{{ urlListErrorMessage }}</p>
+          }
+        </fieldset>
       } @else if (item.formView.type === 'Password') {
         <sh-form-field>
           <label [for]="formFieldId">

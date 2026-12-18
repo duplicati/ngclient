@@ -83,8 +83,12 @@ export type FormView = {
     | 'Hostname'
     | 'Bucketname'
     | 'DuplicatiBackupId'
-    | 'Filen2FACode';
+    | 'Filen2FACode'
+    | 'UrlList';
   accepts?: string;
+  /** For a UrlList: the fewest and the most URLs the list can hold */
+  minItems?: number;
+  maxItems?: number;
   shortDescription?: string;
   longDescription?: string;
   deprecatedDescription?: string;
