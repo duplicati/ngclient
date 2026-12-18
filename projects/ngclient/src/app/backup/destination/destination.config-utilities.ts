@@ -83,8 +83,17 @@ export type FormView = {
     | 'Hostname'
     | 'Bucketname'
     | 'DuplicatiBackupId'
-    | 'Filen2FACode';
+    | 'Filen2FACode'
+    | 'UrlList';
   accepts?: string;
+  /** For a UrlList: the fewest and the most URLs the list can hold */
+  minItems?: number;
+  maxItems?: number;
+  /**
+   * For a UrlList: why the URLs cannot be saved, or null when they can. The server's password
+   * placeholder stands for a saved URL it masked.
+   */
+  validateUrls?: (urls: string[], passwordPlaceholder: string | null) => string | null;
   shortDescription?: string;
   longDescription?: string;
   deprecatedDescription?: string;

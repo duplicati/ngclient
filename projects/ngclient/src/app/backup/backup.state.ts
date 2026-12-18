@@ -38,6 +38,7 @@ import { findOutOfRangeOption } from './options/options-list/option-value-range'
 import { SysinfoState } from '../core/states/sysinfo.state';
 import { ServerSettingsService } from '../settings/server-settings.service';
 import { FormView, getConfigurationByUrl } from './destination/destination.config-utilities';
+import { raid0TargetUrlError } from './destination/destination.raid0';
 import { removeLegacyS3Client } from './destination/legacy-s3-client';
 import {
   BackupTargetUrl,
@@ -462,6 +463,20 @@ export class BackupState {
           message: this.isNew()
             ? $localize`You must setup a destination before creating the backup.`
             : $localize`Please setup a destination before saving.`,
+          confirmText: $localize`OK`,
+        },
+      });
+      return 'destination';
+    }
+
+    const raid0Error = targetUrls
+      .map((target) => raid0TargetUrlError(target.url, this.#sysinfo.systemInfo()?.PasswordPlaceholder ?? null))
+      .find((error) => error !== null);
+    if (raid0Error) {
+      this.#dialog.open(ConfirmDialogComponent, {
+        data: {
+          title: $localize`Invalid RAID 0 destinations`,
+          message: raid0Error,
           confirmText: $localize`OK`,
         },
       });
