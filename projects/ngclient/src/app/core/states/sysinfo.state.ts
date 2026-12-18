@@ -2,6 +2,7 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { defer, finalize, Observable, tap } from 'rxjs';
 import { FormView } from '../../backup/destination/destination.config-utilities';
 import { ArgumentType, DuplicatiServer, ICommandLineArgument, SystemInfoDto } from '../openapi';
+import { SELECTION_FILTERS_EXTENSION } from '../functions/selection-filters';
 
 type FilterGroups = {
   FilterGroups: {
@@ -196,6 +197,9 @@ export class SysinfoState {
   });
 
   // Older servers always compact after purging files and do not accept the SuppressCompact field
+  // Older servers read the entries left out of a restore or purge as paths, so they need the filters as paths
+  hasSelectionFilters = computed(() => (this.systemInfo()?.APIExtensions ?? []).includes(SELECTION_FILTERS_EXTENSION));
+
   hasV2PurgeFilesSuppressCompact = computed(() => {
     const apiExtensions = this.systemInfo()?.APIExtensions ?? [];
     return apiExtensions.includes('v2:backup:purge-files:suppress-compact');

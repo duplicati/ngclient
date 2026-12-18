@@ -38,6 +38,7 @@ describe('RestoreFlowState restore from a secondary destination', () => {
             systemInfo: signal({ APIExtensions: extensions }),
             hasRestoreOptions: signal(true),
             hasRegisterRestoredItems: signal(false),
+            hasSelectionFilters: signal(false),
           },
         },
         { provide: ServerSettingsService, useValue: { serverSettings: signal({}) } },

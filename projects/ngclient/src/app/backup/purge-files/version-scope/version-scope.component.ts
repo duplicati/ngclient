@@ -11,6 +11,7 @@ import { ShipRadio } from '@ship-ui/core/ship-radio';
 import { defer, finalize } from 'rxjs';
 import { ConfirmDialogComponent } from '../../../core/components/confirm-dialog/confirm-dialog.component';
 import { getAppName } from '../../../core/functions/app-name';
+import { toRequestSelection } from '../../../core/functions/selection-filters';
 import { DuplicatiServer } from '../../../core/openapi';
 import { BytesPipe } from '../../../core/pipes/byte.pipe';
 import { SysinfoState } from '../../../core/states/sysinfo.state';
@@ -46,6 +47,7 @@ export default class PurgeVersionScopeComponent {
   selectedVersion = this.#state.selectedVersion;
   selectedVersionItem = this.#state.selectedVersionItem;
   selectedPathsArray = this.#state.selectedPathsArray;
+  selectedCount = this.#state.selectedCount;
   performCompact = this.#state.performCompact;
   canSuppressCompact = this.#sysinfo.hasV2PurgeFilesSuppressCompact;
   isPurging = signal(false);
@@ -59,6 +61,12 @@ export default class PurgeVersionScopeComponent {
     this.specificVersions.update((versions) =>
       checked ? [...versions, version] : versions.filter((x) => x !== version)
     );
+  }
+
+  /** Without Paths the server reads Filters as the paths to purge, as older servers do */
+  #purgeSelection(entries: string[]) {
+    const { paths, filters } = toRequestSelection(entries, this.#sysinfo.hasSelectionFilters());
+    return filters.length > 0 ? { Paths: paths, Filters: filters } : { Filters: paths };
   }
 
   goBack() {
@@ -77,7 +85,7 @@ export default class PurgeVersionScopeComponent {
 
     // Servers without the extension always compact, so the field is left out for them
     const suppressCompact = this.canSuppressCompact() ? { SuppressCompact: !this.performCompact() } : {};
-    const count = paths.length;
+    const count = this.selectedCount();
     const versionText =
       scope === 'all'
         ? $localize`all versions`
@@ -99,7 +107,7 @@ export default class PurgeVersionScopeComponent {
           this.#dupServer.postApiV2BackupPurgeFiles({
             body: {
               BackupId: this.#state.backupId()!,
-              Filters: paths.map((x) => (x.endsWith('/') || x.endsWith('\\') ? `${x}*` : x)),
+              ...this.#purgeSelection(paths),
               Versions: versions,
               ...suppressCompact,
             },

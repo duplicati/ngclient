@@ -104,6 +104,38 @@ describe('PurgeVersionScopeComponent removal confirmation', () => {
       body: { BackupId: '42', Filters: expect.any(Array), Versions: null },
     });
   });
+  it('sends what is left out under a selected folder as filters inside the paths', () => {
+    const { component, state, open, purge } = setup(['v2:backup:purge-files', 'v1:backup:selection-filters']);
+    state.selectedPaths.set('C:\\a\\\0-C:\\a\\b\\\0-C:\\a\\c.txt');
+    component.purgeFiles();
+    open.mock.calls[0][1].closed(true);
+    expect(purge).toHaveBeenCalledExactlyOnceWith({
+      body: {
+        BackupId: '42',
+        Paths: ['C:\\a\\*'],
+        Filters: ['-C:\\a\\b\\*', '-C:\\a\\c.txt'],
+        Versions: null,
+      },
+    });
+  });
+  it('counts the selected entries without what is left out', () => {
+    const { component, state, open, fixture } = setup();
+    state.selectedPaths.set('C:\\a\\\0-C:\\a\\b\\\0-C:\\a\\c.txt\0C:\\d.txt');
+    fixture.detectChanges();
+    const button = fixture.nativeElement.querySelector('button.error') as HTMLButtonElement;
+    expect(button.textContent?.replace(/\s+/g, ' ').trim()).toBe('Remove 2 files');
+    component.purgeFiles();
+    expect(open.mock.calls[0][1].data.message).toContain('remove 2 file(s)');
+  });
+  it('sends the selected paths as Filters when nothing is left out, or the server has no selection filters', () => {
+    const { component, state, open, purge } = setup(['v2:backup:purge-files']);
+    state.selectedPaths.set('C:\\a\\\0-C:\\a\\b\\');
+    component.purgeFiles();
+    open.mock.calls[0][1].closed(true);
+    expect(purge).toHaveBeenLastCalledWith({
+      body: { BackupId: '42', Filters: ['C:\\a\\*', '-C:\\a\\b\\*'], Versions: null },
+    });
+  });
   it('shows a deletion error, stops pending state and permits a retry', () => {
     const { component, open, purge, response, navigate } = setup();
     component.purgeFiles();

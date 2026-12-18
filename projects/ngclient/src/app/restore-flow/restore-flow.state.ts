@@ -35,6 +35,7 @@ import {
 } from './options/restore-option-defaults';
 import { form } from '@angular/forms/signals';
 import { createRestoreSelectFilesForm } from './select-files/select-files.component';
+import { toRequestSelection } from '../core/functions/selection-filters';
 
 type ListResultFileset = {
   readonly Version: number;
@@ -221,7 +222,7 @@ export class RestoreFlowState implements OnDestroy {
       this.#dupServer.postApiV1BackupByIdRestore({
         path: { id: id ?? '' },
         body: {
-          paths: this.#getRestorePaths(selectFilesFormValue.filesToRestore),
+          ...this.#getRestoreSelection(selectFilesFormValue.filesToRestore),
           passphrase: selectFilesFormValue.passphrase ?? null,
           time: selectedOption?.Time,
           restore_path: download ? null : (this.alternateRestorePath() ?? optionsValue.restoreFromPath),
@@ -253,14 +254,15 @@ export class RestoreFlowState implements OnDestroy {
       });
   }
 
-  #getRestorePaths(filesToRestore: string | null | undefined) {
+  #getRestoreSelection(filesToRestore: string | null | undefined) {
     const selected = filesToRestore?.split('\0') ?? [];
     // Without a selection everything is restored, which already includes what the target needs
     const additional = selected.some((x) => x !== '')
       ? this.additionalRestorePaths().filter((x) => !selected.includes(x))
       : [];
 
-    return [...selected, ...additional].map((x) => (x.endsWith('/') || x.endsWith('\\') ? `${x}*` : x));
+    const { paths, filters } = toRequestSelection([...selected, ...additional], this.#sysinfo.hasSelectionFilters());
+    return filters.length > 0 ? { paths, filters } : { paths };
   }
 
   #getRestoreOptions(registerRestoredItems: boolean, skipExistingFiles: boolean) {

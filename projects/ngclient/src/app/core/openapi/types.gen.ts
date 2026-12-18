@@ -702,7 +702,8 @@ export type PurgeBrokenFilesRequestDto = {
 
 export type PurgeFilesRequestDto = {
     BackupId: string | null;
-    Filters: Array<string> | null;
+    Paths?: Array<string> | null;
+    Filters?: Array<string> | null;
     Versions?: Array<number> | null;
     SuppressCompact?: boolean | null;
 };
@@ -752,6 +753,7 @@ export type RepairInputDto = {
 
 export type RestoreInputDto = {
     paths?: Array<string> | null;
+    filters?: Array<string> | null;
     passphrase?: string | null;
     time?: string | null;
     restore_path?: string | null;
