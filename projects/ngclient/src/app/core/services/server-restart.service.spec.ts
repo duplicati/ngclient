@@ -168,9 +168,11 @@ describe('ServerRestartService request', () => {
       TestBed.inject(HttpTestingController).verify();
     } finally {
       TestBed.resetTestingModule();
-      // setConfig merges the headers, so giving back the saved ones would double every value
+      // setConfig merges the headers, so giving back the saved ones would double every value.
+      // It keeps a key that is not given, so the ones set here are named to clear those the saved config lacks.
       const { headers: _headers, ...config } = originalConfig;
-      client.setConfig(config);
+      client.setConfig({ baseUrl: undefined, httpClient: undefined, throwOnError: undefined, ...config });
+      expect(client.getConfig().baseUrl).toBe(originalConfig.baseUrl);
     }
   });
 
