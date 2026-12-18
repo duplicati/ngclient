@@ -169,6 +169,8 @@ export class StatusBarState {
   #progressRequest: Subscription | null = null;
   #concurrentPollingInterval: ReturnType<typeof setInterval> | undefined;
   #concurrentRequest: Subscription | null = null;
+  #readingTasksById = false;
+  #syncedTasks: ActiveTaskRef[] = [];
 
   constructor() {
     this.#destroyRef.onDestroy(() => {
@@ -176,24 +178,6 @@ export class StatusBarState {
       this.#stopConcurrentPolling();
     });
   }
-
-  // The progress endpoint without a task id and the progress subscription report the task that started last,
-  // so with more than one task the progress of each task is read by its id. When only one is left, it may not be
-  // the one that started last, so the reads go on until no task runs.
-  #concurrentTasksEffect = effect(() => {
-    const tasks = this.activeTasks();
-
-    untracked(() => {
-      const ids = new Set(tasks.map((task) => task.taskId));
-      const others = this.#otherStatuses();
-      if ([...others.keys()].some((id) => !ids.has(id))) {
-        this.#otherStatuses.set(new Map([...others].filter(([id]) => ids.has(id))));
-      }
-
-      if (tasks.length > 1) this.#startConcurrentPolling();
-      else if (tasks.length === 0) this.#stopConcurrentPolling();
-    });
-  });
 
   #serverStateEffect = effect(() => {
     const serverState = this.#serverState.serverState();
@@ -216,7 +200,42 @@ export class StatusBarState {
     } else if (!serverState?.ActiveTask) {
       this.stopPollingProgress();
     }
+
+    // After the reset above, so a progress read for the new first task is not cleared by it
+    const tasks = this.activeTasks();
+    const isPushed = this.hasProgressOnWebsocket();
+    untracked(() => this.#syncConcurrentProgress(tasks, isPushed));
   });
+
+  // The server pushes the progress of every running task with its task id, so on the progress subscription each
+  // task is read by its id only once, when the running tasks change, to show it before its next push.
+  // Without the subscription, the progress endpoint without a task id reports the task that started last, so each
+  // task is read by its id on an interval. When only one is left, it may not be the one that started last, so the
+  // reads by id go on until no task runs.
+  #syncConcurrentProgress(tasks: ActiveTaskRef[], isPushed: boolean) {
+    const changed = tasks !== this.#syncedTasks;
+    this.#syncedTasks = tasks;
+
+    if (changed) {
+      const ids = new Set(tasks.map((task) => task.taskId));
+      const others = this.#otherStatuses();
+      if ([...others.keys()].some((id) => !ids.has(id))) {
+        this.#otherStatuses.set(new Map([...others].filter(([id]) => ids.has(id))));
+      }
+    }
+
+    if (tasks.length > 1) this.#readingTasksById = true;
+    else if (tasks.length === 0) this.#readingTasksById = false;
+
+    if (!this.#readingTasksById) {
+      this.#stopConcurrentPolling();
+    } else if (!isPushed) {
+      this.#startConcurrentPolling();
+    } else {
+      this.#stopConcurrentInterval();
+      if (changed) this.#readConcurrentProgress(true);
+    }
+  }
 
   #progressStateEffect = effect(() => {
     const progressState = this.#serverState.progressState();
@@ -234,7 +253,7 @@ export class StatusBarState {
   });
 
   #isReadingTasksById() {
-    return this.#concurrentPollingInterval !== undefined;
+    return this.#readingTasksById;
   }
 
   #isActiveTask(taskId: number | null | undefined) {
@@ -257,20 +276,34 @@ export class StatusBarState {
 
   #startConcurrentPolling() {
     if (this.#destroyRef.destroyed || this.#concurrentPollingInterval !== undefined) return;
-    this.#pollConcurrentProgress();
-    this.#concurrentPollingInterval = setInterval(() => this.#pollConcurrentProgress(), 1000);
+    this.#readConcurrentProgress();
+    this.#concurrentPollingInterval = setInterval(() => this.#readConcurrentProgress(), 1000);
+  }
+
+  #stopConcurrentInterval() {
+    if (this.#concurrentPollingInterval !== undefined) clearInterval(this.#concurrentPollingInterval);
+    this.#concurrentPollingInterval = undefined;
   }
 
   #stopConcurrentPolling() {
-    if (this.#concurrentPollingInterval !== undefined) clearInterval(this.#concurrentPollingInterval);
-    this.#concurrentPollingInterval = undefined;
+    this.#stopConcurrentInterval();
+    this.#cancelConcurrentRequest();
+  }
+
+  #cancelConcurrentRequest() {
     const request = this.#concurrentRequest;
     this.#concurrentRequest = null;
     request?.unsubscribe();
   }
 
-  #pollConcurrentProgress() {
-    if (this.#destroyRef.destroyed || this.#concurrentRequest) return;
+  /**
+   * Reads the progress of every running task by its id.
+   * @param restart True to replace a read that is in flight, as it is for tasks that have changed
+   */
+  #readConcurrentProgress(restart = false) {
+    if (this.#destroyRef.destroyed) return;
+    if (restart) this.#cancelConcurrentRequest();
+    if (this.#concurrentRequest) return;
     const tasks = this.activeTasks();
     if (tasks.length === 0) return;
 

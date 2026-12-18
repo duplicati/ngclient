@@ -154,6 +154,44 @@ describe('StatusBarState with more than one running task', () => {
     expect(state.taskIdForBackup('1')).toBe(7);
   });
 
+  it('reads each task once and then follows the pushed progress on the progress subscription', async () => {
+    const { getProgress, pushed } = setup(twoTasks, true);
+    await vi.advanceTimersByTimeAsync(5000);
+
+    expect(getProgress.mock.calls).toEqual([[{ query: { taskid: 7 } }], [{ query: { taskid: 8 } }]]);
+    expect(state.taskStatuses().map((x) => [x.taskId, x.status?.progress])).toEqual([
+      [7, 0.2],
+      [8, 0.6],
+    ]);
+
+    pushed.set(progress(7, '1', 4));
+    TestBed.tick();
+    pushed.set(progress(8, '2', 7));
+    TestBed.tick();
+    await vi.advanceTimersByTimeAsync(5000);
+
+    expect(getProgress).toHaveBeenCalledTimes(2);
+    expect(state.taskStatuses().map((x) => [x.taskId, x.status?.progress])).toEqual([
+      [7, 0.4],
+      [8, 0.7],
+    ]);
+  });
+
+  it('shows the task that is left when the first task finishes on the progress subscription', async () => {
+    const { getProgress, pushed, serverState } = setup(twoTasks, true);
+    await vi.advanceTimersByTimeAsync(1100);
+
+    serverState.set({ ActiveTask: { Item1: 8, Item2: '2' }, ActiveTasks: [{ Item1: 8, Item2: '2' }] });
+    TestBed.tick();
+    pushed.set({ ...progress(7, '1', 10), Phase: 'Backup_Complete' });
+    TestBed.tick();
+
+    expect(getProgress).toHaveBeenLastCalledWith({ query: { taskid: 8 } });
+    expect(getProgress).toHaveBeenCalledTimes(3);
+    expect(state.statusData()?.TaskID).toBe(8);
+    expect(state.taskStatuses().map((x) => [x.taskId, x.status?.TaskID])).toEqual([[8, 8]]);
+  });
+
   it('keeps the progress the server pushes for a later task apart from the first task', async () => {
     const { pushed } = setup(twoTasks, true);
     await vi.advanceTimersByTimeAsync(1100);
@@ -169,7 +207,7 @@ describe('StatusBarState with more than one running task', () => {
     const { pushed, serverState } = setup(twoTasks, true);
     await vi.advanceTimersByTimeAsync(1100);
 
-    // Task 8 finishes; the subscription goes on reporting it since it started last
+    // Task 8 finishes; its final progress is still pushed
     serverState.set({ ActiveTask: { Item1: 7, Item2: '1' }, ActiveTasks: [{ Item1: 7, Item2: '1' }] });
     TestBed.tick();
     pushed.set({ ...progress(8, '2', 10), Phase: 'Backup_Complete' });
