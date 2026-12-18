@@ -110,6 +110,7 @@ const WINDOWS_SHORTCUT_NAMES: Record<string, string> = {
   '%MY_VIDEOS%': 'My Videos',
 };
 const QNAP_SHARE_PREFIX = '%QNAP_SHARE_';
+const USER_HOME_PREFIX = '%USER_HOME_';
 const HYPERV_VM_PATH = /^%HYPERV%[\\/]+([^\\/]+)/i;
 
 /** The tree node kind the server reports for a source path, so the list shows the same badge as the tree */
@@ -126,6 +127,7 @@ function sourcePathKind(path: string): string | null {
   if (segments > 0) return null;
   if (upper === '%MSSQL%') return 'mssql';
   if (token.startsWith(QNAP_SHARE_PREFIX)) return 'qnap:share';
+  if (token.startsWith(USER_HOME_PREFIX)) return 'special:user_home';
   return 'special:' + token.slice(1, -1).toLowerCase();
 }
 
@@ -335,9 +337,13 @@ export default class SourceDataComponent {
     if (!token) return null;
 
     const isWindows = this.#sysInfo.systemInfo()?.OSType === 'Windows';
-    const name = token.startsWith(QNAP_SHARE_PREFIX)
-      ? token.slice(QNAP_SHARE_PREFIX.length, -1)
-      : ((isWindows ? WINDOWS_SHORTCUT_NAMES[token] : undefined) ?? SHORTCUT_NAMES[token]);
+    let name = (isWindows ? WINDOWS_SHORTCUT_NAMES[token] : undefined) ?? SHORTCUT_NAMES[token];
+    if (token.startsWith(QNAP_SHARE_PREFIX)) {
+      name = token.slice(QNAP_SHARE_PREFIX.length, -1);
+    } else if (token.startsWith(USER_HOME_PREFIX)) {
+      const username = token.slice(USER_HOME_PREFIX.length, -1);
+      name = $localize`Home (${username}:username:)`;
+    }
     if (!name) return null;
 
     let rest = path.slice(token.length).replace(/[\\/]+$/, '');

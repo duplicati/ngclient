@@ -25,6 +25,7 @@ export const TREE_NODE_BADGES: Record<string, TreeNodeBadge> = {
   'drive:removable': { icon: shIcon('shicon:usb'), label: $localize`Removable drive` },
   special: { icon: shIcon('shicon:star'), label: $localize`Special folder` },
   'special:home': { icon: shIcon('shicon:user'), label: $localize`Home folder` },
+  'special:user_home': { icon: shIcon('shicon:user'), label: $localize`Home folder of a user` },
   'special:my_documents': { icon: shIcon('shicon:file-text'), label: $localize`Documents folder` },
   'special:my_music': { icon: shIcon('shicon:music-note'), label: $localize`Music folder` },
   'special:my_pictures': { icon: shIcon('shicon:image'), label: $localize`Pictures folder` },

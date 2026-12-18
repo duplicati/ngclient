@@ -309,6 +309,7 @@ describe('file tree listing contracts', () => {
     expect(badge('special:my_documents')?.icon).toBe('file-text');
     expect(badge('special:unknown')?.icon).toBe('star');
     expect(badge('qnap:share')?.icon).toBe('share-network');
+    expect(badge('special:user_home')).toMatchObject({ icon: 'user', label: 'Home folder of a user' });
     expect(badge('hyperv:root')?.icon).toBe('cube');
     expect(badge('hyperv:virtualmachine')?.icon).toBe('monitor');
     expect(badge('mssql:instance')?.icon).toBe('stack');
