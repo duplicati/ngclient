@@ -315,7 +315,7 @@
                 type="button"
                 class="outlined small"
                 [attr.aria-label]="removeUrlListItemLabel(number)"
-                [disabled]="urls.length <= (item.formView.minItems ?? 1)"
+                [disabled]="!canRemoveUrlListItem(urls, item.formView, $index)"
                 (click)="removeUrlListItem(item.fieldGroup, item.formView, $index)">
                 <sh-icon>trash</sh-icon>
               </button>

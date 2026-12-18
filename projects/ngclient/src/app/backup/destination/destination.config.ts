@@ -2798,10 +2798,7 @@ export const DESTINATION_CONFIG: DestinationConfig = [
         isMandatory: true,
         minItems: RAID0_MIN_DESTINATIONS,
         maxItems: RAID0_MAX_DESTINATIONS,
-        validate: (value: unknown) => {
-          const message = raid0DestinationsError(value as string[]);
-          return message ? { type: 'error', message } : null;
-        },
+        validateUrls: raid0DestinationsError,
       },
     },
     // The destinations are edited in their own fields

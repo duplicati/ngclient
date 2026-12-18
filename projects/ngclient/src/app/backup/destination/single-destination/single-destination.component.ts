@@ -60,6 +60,7 @@ import {
   isValidHostname,
   parseKeyValueTextToObject,
 } from '../destination.config-utilities';
+import { canRemoveListUrl } from '../destination.raid0';
 import { BrowsePathDialog } from './browse-path-dialog/browse-path-dialog';
 
 /** ShipSelect serializes multiple choices into a comma-separated input value. */
@@ -618,9 +619,16 @@ export class SingleDestinationComponent {
     this.updateFieldValue(fieldGroup, formView.name, [...urls, '']);
   }
 
+  /** The server shows a saved password, such as a masked destination URL, as this placeholder */
+  #passwordPlaceholder = computed(() => this.#sysinfo.systemInfo()?.PasswordPlaceholder ?? null);
+
+  canRemoveUrlListItem(urls: string[], formView: FormView, index: number) {
+    return canRemoveListUrl(urls, index, formView.minItems ?? 1, this.#passwordPlaceholder());
+  }
+
   removeUrlListItem(fieldGroup: 'custom' | 'dynamic' | 'advanced', formView: FormView, index: number) {
     const urls = this.urlListValues(fieldGroup, formView);
-    if (urls.length <= (formView.minItems ?? 1)) return;
+    if (!this.canRemoveUrlListItem(urls, formView, index)) return;
     urls.splice(index, 1);
     this.updateFieldValue(fieldGroup, formView.name, urls);
   }
@@ -636,9 +644,8 @@ export class SingleDestinationComponent {
   /** The error of a UrlList field, once any of its URLs is filled in */
   urlListError(fieldGroup: 'custom' | 'dynamic' | 'advanced', formView: FormView): string | null {
     const urls = this.urlListValues(fieldGroup, formView);
-    if (!formView.validate || this.isUrlListEmpty(urls)) return null;
-    const result = formView.validate(urls as unknown as string);
-    return result?.type === 'error' ? result.message : null;
+    if (!formView.validateUrls || this.isUrlListEmpty(urls)) return null;
+    return formView.validateUrls(urls, this.#passwordPlaceholder());
   }
 
   #multilineValues = linkedSignal(() => {

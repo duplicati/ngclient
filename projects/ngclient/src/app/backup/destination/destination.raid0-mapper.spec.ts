@@ -6,7 +6,7 @@ import {
   toTargetPath,
   type ValueOfDestinationFormGroup,
 } from './destination.config-utilities';
-import { raid0DestinationsError, raid0TargetUrlError } from './destination.raid0';
+import { canRemoveListUrl, raid0DestinationsError, raid0TargetUrlError } from './destination.raid0';
 
 const first = 'file:///mnt/one';
 const second = 'ssh://example.com/backups?auth-username=jane&auth-password=A%2BB%26';
@@ -96,5 +96,40 @@ describe('RAID 0 destination', () => {
     ).toBeNull();
     expect(raid0TargetUrlError(first)).toBeNull();
     expect(raid0TargetUrlError('')).toBeNull();
+  });
+
+  describe('with the destinations the server masked', () => {
+    const masked = '***************';
+
+    it('can save the masked destinations as they are', () => {
+      expect(raid0DestinationsError([masked, masked], masked)).toBeNull();
+      expect(raid0DestinationsError([masked, masked, third], masked)).toBeNull();
+      expect(
+        raid0TargetUrlError(`raid0://?raid0-destination-1=${masked}&raid0-destination-2=${masked}`, masked)
+      ).toBeNull();
+    });
+
+    it('still checks the destinations the user typed', () => {
+      expect(raid0DestinationsError([masked, 'not a url'], masked)).toBe('Destination 2 is not a URL.');
+      expect(raid0DestinationsError([masked], masked)).toBe('RAID 0 needs at least two destinations.');
+    });
+
+    it('treats the placeholder as a URL only when the server says it is one', () => {
+      expect(raid0DestinationsError([masked, masked])).toBe('Destination 1 is not a URL.');
+    });
+
+    it('cannot save an empty destination before a masked one, as the masked one would get another number', () => {
+      expect(raid0DestinationsError([masked, '', masked], masked)).toBe(
+        'Destination 2 is empty. A saved destination after it would move to another number, so fill it in.'
+      );
+      expect(raid0DestinationsError([masked, masked, ''], masked)).toBeNull();
+    });
+
+    it('can remove a destination only when no masked destination comes after it', () => {
+      expect(canRemoveListUrl([masked, masked, third], 2, 2, masked)).toBe(true);
+      expect(canRemoveListUrl([first, masked, third], 0, 2, masked)).toBe(false);
+      expect(canRemoveListUrl([first, masked, third], 0, 2, null)).toBe(true);
+      expect(canRemoveListUrl([first, second], 1, 2, masked)).toBe(false);
+    });
   });
 });

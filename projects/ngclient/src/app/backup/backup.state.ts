@@ -469,7 +469,9 @@ export class BackupState {
       return 'destination';
     }
 
-    const raid0Error = targetUrls.map((target) => raid0TargetUrlError(target.url)).find((error) => error !== null);
+    const raid0Error = targetUrls
+      .map((target) => raid0TargetUrlError(target.url, this.#sysinfo.systemInfo()?.PasswordPlaceholder ?? null))
+      .find((error) => error !== null);
     if (raid0Error) {
       this.#dialog.open(ConfirmDialogComponent, {
         data: {
