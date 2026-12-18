@@ -11,6 +11,8 @@ RUN --mount=type=cache,target=/root/.bun/install/cache,sharing=locked \
 COPY . .
 
 ARG WS_URL=wss://localhost:8080
+# Comma separated console origins that may frame the interface; empty keeps the ones in the environment files
+ARG CONSOLE_ORIGINS=
 ARG BUILD_ENV=dev
 # Kaniko (used by the App Platform build) does not support heredocs in RUN,
 # so keep this step a single shell command.

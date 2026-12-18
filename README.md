@@ -82,7 +82,9 @@ docker buildx build --build-arg BUILD_ENV=prod --output type=local,dest=./dist/d
 
 The browser bundle is under `dist/docker/app/dist/ngclient/browser`. Omit
 `BUILD_ENV=prod` for a development build, or pass `--build-arg WS_URL=...` to
-override the default `wss://localhost:8080`. The `build` stage contains Bun and
+override the default `wss://localhost:8080`. Pass `--build-arg CONSOLE_ORIGINS=...`,
+a comma separated list, to replace the console origins that may show the interface
+in a frame; without it the ones in the environment files apply. The `build` stage contains Bun and
 the dependencies for debugging with `--target build`. The default stage contains
 the build output and has no web server.
 

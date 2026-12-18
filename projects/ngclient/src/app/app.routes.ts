@@ -1,5 +1,5 @@
 import { inject, Injector } from '@angular/core';
-import { Routes } from '@angular/router';
+import { Router, Routes } from '@angular/router';
 import { map, of, switchMap, zip } from 'rxjs';
 import { RestoreJobGuard, SyncRestoreGuard } from './core/guards/restore-job.guard';
 import { StatusBarState } from './core/components/status-bar/status-bar.state';
@@ -25,6 +25,16 @@ export const TokenInMemoryGuard = () => {
       })
     );
   }
+};
+
+/**
+ * In a frame the requests are sent through the console's relay, which signs them in, so the passphrase
+ * is never asked for there. The start page is shown instead, which waits for the console's configuration.
+ */
+export const RelayLoginGuard = () => {
+  if (!inject(RelayconfigState).relayIsEnabled()) return true;
+
+  return inject(Router).createUrlTree(['/']);
 };
 
 export const PreloadGuard = () => {
@@ -73,6 +83,7 @@ export const routes: Routes = [
       {
         path: 'login',
         canActivate: [
+          RelayLoginGuard,
           // () => {
           //   const appAuthState = inject(AppAuthState);
           //   const router = inject(Router);
