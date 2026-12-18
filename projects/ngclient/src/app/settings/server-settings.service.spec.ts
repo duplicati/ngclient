@@ -175,6 +175,29 @@ describe('ServerSettingsService', () => {
     expect(service.isFileWatcherDisabled()).toBe(disable);
   });
 
+  it.each([
+    [true, 'True'],
+    [false, 'False'],
+  ] as const)('writes the pause on metered connections %s as %s', (enabled, value) => {
+    const { service, getResponses, patchSettings } = setup();
+    getResponses[0].next({ 'pause-on-metered-connection': enabled ? 'False' : 'True' });
+    subscriptions.push(service.setPauseOnMeteredConnection(enabled).subscribe());
+    expect(patchSettings).toHaveBeenCalledExactlyOnceWith({ body: { 'pause-on-metered-connection': value } });
+    expect(service.isPauseOnMeteredConnectionEnabled()).toBe(enabled);
+  });
+
+  it.each([
+    [undefined, false],
+    ['', false],
+    ['False', false],
+    ['true', true],
+    ['True', true],
+  ] as const)('reads the pause on metered connections %j as %s', (stored, enabled) => {
+    const { service, getResponses } = setup();
+    getResponses[0].next(stored === undefined ? {} : { 'pause-on-metered-connection': stored });
+    expect(service.isPauseOnMeteredConnectionEnabled()).toBe(enabled);
+  });
+
   it('optimistically patches settings, removes null-valued keys, and retains the update after success', () => {
     const { service, getResponses, patchSettings, patchResponses } = setup();
     const original = Object.freeze({ retained: 'keep', changed: 'old', removed: 'remove me' });

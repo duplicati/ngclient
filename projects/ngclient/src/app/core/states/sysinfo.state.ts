@@ -107,6 +107,11 @@ export class SysinfoState {
 
   hasPauseSchedule = computed(() => (this.systemInfo()?.APIExtensions ?? []).includes('v1:server:pause-schedule'));
 
+  // True if the server can pause itself while the connection is metered
+  hasPauseOnMeteredConnection = computed(() =>
+    (this.systemInfo()?.APIExtensions ?? []).includes('v1:server:pause-on-metered-connection')
+  );
+
   hasWebSocket = computed(() => {
     const apiExtensions = this.systemInfo()?.APIExtensions ?? [];
     return apiExtensions.includes('v1:websocket');

@@ -627,6 +627,27 @@ export default class SettingsComponent {
       });
   }
 
+  // Pausing while the connection is metered, on a server with that feature
+  hasPauseOnMeteredConnection = this.#sysinfo.hasPauseOnMeteredConnection;
+  isPauseOnMeteredConnectionEnabled = this.#serverSettingsService.isPauseOnMeteredConnectionEnabled;
+  updatingPauseOnMeteredConnection = signal(false);
+  pauseOnMeteredConnectionField = form(
+    linkedSignal(() => this.isPauseOnMeteredConnectionEnabled()),
+    (field) => disabled(field, () => this.updatingPauseOnMeteredConnection())
+  );
+
+  savePauseOnMeteredConnection(enabled: boolean) {
+    this.updatingPauseOnMeteredConnection.set(true);
+
+    this.#serverSettingsService
+      .setPauseOnMeteredConnection(enabled)
+      .pipe(finalize(() => this.updatingPauseOnMeteredConnection.set(false)))
+      .subscribe({
+        // The service restores the previous settings and the HTTP interceptor reports the error.
+        error: () => {},
+      });
+  }
+
   #setStartupDelayTimeoutId?: ReturnType<typeof setTimeout>;
 
   constructor() {
