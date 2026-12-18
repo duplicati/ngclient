@@ -11,6 +11,7 @@ import { ShipRadio } from '@ship-ui/core/ship-radio';
 import { defer, finalize } from 'rxjs';
 import { ConfirmDialogComponent } from '../../../core/components/confirm-dialog/confirm-dialog.component';
 import { getAppName } from '../../../core/functions/app-name';
+import { toRequestSelection } from '../../../core/functions/selection-filters';
 import { DuplicatiServer } from '../../../core/openapi';
 import { BytesPipe } from '../../../core/pipes/byte.pipe';
 import { SysinfoState } from '../../../core/states/sysinfo.state';
@@ -61,6 +62,12 @@ export default class PurgeVersionScopeComponent {
     );
   }
 
+  /** Without Paths the server reads Filters as the paths to purge, as older servers do */
+  #purgeSelection(entries: string[]) {
+    const { paths, filters } = toRequestSelection(entries, this.#sysinfo.hasSelectionFilters());
+    return filters.length > 0 ? { Paths: paths, Filters: filters } : { Filters: paths };
+  }
+
   goBack() {
     this.#router.navigate(['../select-files'], { relativeTo: this.#route });
   }
@@ -99,7 +106,7 @@ export default class PurgeVersionScopeComponent {
           this.#dupServer.postApiV2BackupPurgeFiles({
             body: {
               BackupId: this.#state.backupId()!,
-              Filters: paths.map((x) => (x.endsWith('/') || x.endsWith('\\') ? `${x}*` : x)),
+              ...this.#purgeSelection(paths),
               Versions: versions,
               ...suppressCompact,
             },

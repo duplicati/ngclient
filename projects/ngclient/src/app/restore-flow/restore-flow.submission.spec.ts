@@ -14,7 +14,7 @@ describe('RestoreFlowState restore request submission', () => {
     TestBed.resetTestingModule();
     vi.restoreAllMocks();
   });
-  function setup(hasOptions = true, supportsSkipping = true) {
+  function setup(hasOptions = true, supportsSkipping = true, selectionFilters = false) {
     const response = new Subject<{ ID: number }>();
     const restore = vi.fn((_request: unknown) => response);
     const navigate = vi.fn();
@@ -31,6 +31,7 @@ describe('RestoreFlowState restore request submission', () => {
           useValue: {
             hasRestoreOptions: signal(hasOptions),
             hasRegisterRestoredItems: signal(false),
+            hasSelectionFilters: signal(selectionFilters),
             systemInfo: signal({ Options: supportsSkipping ? [{ Name: 'skip-existing-files' }] : [] }),
           },
         },
@@ -155,6 +156,31 @@ describe('RestoreFlowState restore request submission', () => {
         }),
       })
     );
+  });
+  it('sends what is left out under a selected folder as filters, not as paths', () => {
+    const { state, restore } = setup(true, true, true);
+    state.selectFilesForm.patchValue({ filesToRestore: 'C:\\a\\\0-C:\\a\\b\\\0-C:\\a\\c.txt' });
+    state.submit();
+    const body = (restore.mock.lastCall![0] as { body: Record<string, unknown> }).body;
+    expect(body['paths']).toEqual(['C:\\a\\*']);
+    expect(body['filters']).toEqual(['-C:\\a\\b\\*', '-C:\\a\\c.txt']);
+  });
+  it('keeps an entry a target needs inside a folder that is left out', () => {
+    const { state, restore } = setup(true, true, true);
+    state.selectFilesForm.patchValue({ filesToRestore: '/data/\0-/data/db/' });
+    state.setAdditionalRestorePaths(['/data/db/toc']);
+    state.submit();
+    const body = (restore.mock.lastCall![0] as { body: Record<string, unknown> }).body;
+    expect(body['paths']).toEqual(['/data/*', '/data/db/toc']);
+    expect(body['filters']).toEqual(['+/data/db/toc', '-/data/db/*']);
+  });
+  it('sends what is left out as paths to a server without selection filters, as before', () => {
+    const { state, restore } = setup();
+    state.selectFilesForm.patchValue({ filesToRestore: 'C:\\a\\\0-C:\\a\\b\\' });
+    state.submit();
+    const body = (restore.mock.lastCall![0] as { body: Record<string, unknown> }).body;
+    expect(body['paths']).toEqual(['C:\\a\\*', '-C:\\a\\b\\*']);
+    expect(body).not.toHaveProperty('filters');
   });
   it('adds nothing when everything is restored, and forgets what another target needed', () => {
     const { state, restore } = setup();
