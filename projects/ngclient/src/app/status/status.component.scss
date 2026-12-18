@@ -254,6 +254,57 @@ sh-card {
   }
 }
 
+// Other running tasks, when the server runs more than one at a time
+.other-tasks {
+  margin-top: p2r(18);
+  padding-top: p2r(16);
+  border-top: 1px solid var(--base-4);
+
+  ul {
+    display: flex;
+    flex-direction: column;
+    gap: p2r(12);
+    margin: p2r(8 0 0);
+    padding: 0;
+    list-style: none;
+  }
+
+  .other-task {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: p2r(8 12);
+  }
+
+  .other-task-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .task-name {
+    font: var(--paragraph-10);
+    font-weight: 700;
+  }
+
+  .pct {
+    font-weight: 700;
+    color: var(--primary-8);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: p2r(8);
+  }
+
+  .other-task-progress {
+    grid-column: 1 / -1;
+  }
+}
+
 .idle {
   display: flex;
   align-items: center;

@@ -238,7 +238,7 @@
                       }
                     </h3>
 
-                    @if (runningBackupId() !== backup.Backup.ID) {
+                    @if (!isRunning(backup.Backup.ID)) {
                       <p>
                         @if (backup.Backup.OperationType === 'Sync') {
                           <span i18n>Last completed sync:</span>
@@ -441,7 +441,7 @@
               </td>
               <td>
                 @if (running) {
-                  @let progress = runningProgress();
+                  @let progress = runningProgress(backup.Backup.ID);
                   <div class="row-progress">
                     @if (progress === null) {
                       <sh-progress-bar class="indeterminate primary" />
@@ -552,15 +552,23 @@
 <ng-template #actions let-backup>
   @if (isRunning(backup.Backup.ID)) {
     @let compact = viewMode() === 'details';
-    @if (isStopping()) {
-      <button shButton [shTooltip]="compact ? abortLabel : null" [attr.aria-label]="abortLabel" (click)="abort()">
+    @if (isStopping(backup.Backup.ID)) {
+      <button
+        shButton
+        [shTooltip]="compact ? abortLabel : null"
+        [attr.aria-label]="abortLabel"
+        (click)="abort(backup.Backup.ID)">
         <sh-icon>skull</sh-icon>
         @if (!compact) {
           {{ abortLabel }}
         }
       </button>
     } @else {
-      <button shButton [shTooltip]="compact ? stopLabel : null" [attr.aria-label]="stopLabel" (click)="stop()">
+      <button
+        shButton
+        [shTooltip]="compact ? stopLabel : null"
+        [attr.aria-label]="stopLabel"
+        (click)="stop(backup.Backup.ID)">
         <sh-icon>stop</sh-icon>
         @if (!compact) {
           {{ stopLabel }}

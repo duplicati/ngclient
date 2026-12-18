@@ -1,7 +1,40 @@
 <div class="current-backup">
   <app-mobile-menu-toggle />
 
-  <app-backup-progress class="global-progress" />
+  @if (hasConcurrentTasks()) {
+    <ul class="global-progress task-list" aria-label="Running tasks" i18n-aria-label>
+      @for (task of taskStatuses(); track task.taskId) {
+        @let progress = task.status?.progress ?? -1;
+        <li class="task-row" data-testid="running-task">
+          <div class="task-text">
+            <span class="task-name">{{ task.name }}</span>
+            @if (task.status; as status) {
+              <span class="task-status">{{ status.statusText }}</span>
+            }
+          </div>
+
+          <sh-progress-bar
+            class="raised primary"
+            [class.indeterminate]="progress < 0"
+            [value]="progress < 0 ? undefined : progress * 100" />
+
+          @if (isTaskStopping(task.taskId)) {
+            <button shButton class="small" i18n (click)="abortTask(task.taskId)">
+              <sh-icon>skull</sh-icon>
+              Abort
+            </button>
+          } @else {
+            <button shButton class="small" i18n (click)="stopTask(task.taskId)">
+              <sh-icon>stop</sh-icon>
+              Stop
+            </button>
+          }
+        </li>
+      }
+    </ul>
+  } @else {
+    <app-backup-progress class="global-progress" />
+  }
 
   <div class="current-backup-actions">
     <div class="desktop-actions">
@@ -9,7 +42,7 @@
         <app-remote-connectivity-status />
       }
 
-      @if (runningTask()) {
+      @if (runningTask() && !hasConcurrentTasks()) {
         @if (isStopping()) {
           <button shButton i18n (click)="abort()">
             <sh-icon>skull</sh-icon>
@@ -56,7 +89,14 @@
             <app-remote-connectivity-status class="in-menu" />
           }
 
-          @if (runningTask()) {
+          @if (hasConcurrentTasks()) {
+            @for (task of taskStatuses(); track task.taskId) {
+              <button (click)="isTaskStopping(task.taskId) ? abortTask(task.taskId) : stopTask(task.taskId)">
+                <sh-icon>{{ isTaskStopping(task.taskId) ? 'skull' : 'stop' }}</sh-icon>
+                {{ isTaskStopping(task.taskId) ? 'Abort' : 'Stop' }} {{ task.name }}
+              </button>
+            }
+          } @else if (runningTask()) {
             <button (click)="isStopping() ? abort() : stop()">
               <sh-icon>{{ isStopping() ? 'skull' : 'stop' }}</sh-icon>
               {{ isStopping() ? 'Abort' : 'Stop' }}

@@ -53,6 +53,11 @@ import { FileTreeState } from '../core/states/file-tree.state';
 import { DateTimeFormat, DateTimePreference } from '../core/services/date-time-preference';
 import { IdleLogoutState } from '../core/states/idle-logout.state';
 import { toIdleLogoutMinutes, toIdleLogoutOptions } from './idle-logout-settings';
+import {
+  isValidMaxConcurrentTasks,
+  MAX_CONCURRENT_TASKS_KEY,
+  toMaxConcurrentTasks,
+} from './max-concurrent-tasks-settings';
 import { RelayconfigState } from '../core/states/relayconfig.state';
 import {
   toUsageReporterLevel,
@@ -575,6 +580,35 @@ export default class SettingsComponent {
   pauseScheduleField = form(linkedSignal(this.savedPauseSchedule), (path) => {
     disabled(path, () => this.pauseScheduleSaving());
   });
+
+  savedMaxConcurrentTasks = computed(() =>
+    toMaxConcurrentTasks(this.#serverSettingsService.serverSettings()?.[MAX_CONCURRENT_TASKS_KEY])
+  );
+  maxConcurrentTasksSaving = signal(false);
+  maxConcurrentTasksField = form(linkedSignal(this.savedMaxConcurrentTasks), (path) => {
+    disabled(path, () => this.maxConcurrentTasksSaving());
+    min(path, 1);
+  });
+  canSaveMaxConcurrentTasks = computed(() => {
+    const count = this.maxConcurrentTasksField().value();
+    return (
+      !this.maxConcurrentTasksSaving() && isValidMaxConcurrentTasks(count) && count !== this.savedMaxConcurrentTasks()
+    );
+  });
+
+  saveMaxConcurrentTasks() {
+    const count = this.maxConcurrentTasksField().value();
+    if (!this.canSaveMaxConcurrentTasks() || !isValidMaxConcurrentTasks(count)) return;
+
+    this.maxConcurrentTasksSaving.set(true);
+    this.#serverSettingsService
+      .setMaxConcurrentTasks(count)
+      .pipe(finalize(() => this.maxConcurrentTasksSaving.set(false)))
+      .subscribe({
+        // The service restores the previous value and the HTTP interceptor reports the failure.
+        error: () => {},
+      });
+  }
 
   savePauseSchedule() {
     const schedule = this.pauseScheduleField().value();

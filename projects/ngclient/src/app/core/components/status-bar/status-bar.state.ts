@@ -1,12 +1,13 @@
 import { formatNumber } from '@angular/common';
-import { computed, DestroyRef, effect, inject, Injectable, LOCALE_ID, signal } from '@angular/core';
+import { computed, DestroyRef, effect, inject, Injectable, LOCALE_ID, signal, untracked } from '@angular/core';
 import { ShipDialogService } from '@ship-ui/core/ship-dialog';
-import { defer, EMPTY, finalize, map, of, Subscription, switchMap } from 'rxjs';
+import { catchError, defer, EMPTY, finalize, map, merge, of, Subscription, switchMap } from 'rxjs';
 import { resolveStatusText, STATUS_STATES } from '../../constants/status-states.constant';
 import {
   DuplicatiServer,
   GetApiV1ProgressstateResponse,
   GetApiV1TaskByTaskidResponse,
+  Int64StringTuple,
   ServerStatusDto,
 } from '../../openapi';
 import { BytesPipe } from '../../pipes/byte.pipe';
@@ -28,6 +29,40 @@ export type StatusWithContent = Status & {
   fileCountProgressText: string;
   actionText: string;
 };
+
+/** A task the server is running, and the backup it runs for */
+export type ActiveTaskRef = { taskId: number; backupId: string | null };
+
+/** A running task with its name, and its progress or null while the progress has not been read */
+export type TaskStatus = ActiveTaskRef & { name: string; status: StatusWithContent | null };
+
+/** The server state of a server that can run more than one task at a time */
+type ServerStateWithTasks = ServerStatusDto & { ActiveTasks?: Int64StringTuple[] | null };
+
+/**
+ * Reads the running tasks in the order they started.
+ * A server that runs one task at a time does not send `ActiveTasks`, so its `ActiveTask` is the only one.
+ */
+export function toActiveTasks(state: ServerStateWithTasks | null | undefined): ActiveTaskRef[] {
+  const listed = Array.isArray(state?.ActiveTasks) && state.ActiveTasks.length > 0 ? state.ActiveTasks : null;
+  const tuples = listed ?? (state?.ActiveTask ? [state.ActiveTask] : []);
+  const seen = new Set<number>();
+
+  return tuples.flatMap((tuple) => {
+    const taskId = tuple?.Item1;
+    if (taskId == null || seen.has(taskId)) return [];
+    seen.add(taskId);
+    const backupId = tuple.Item2 == null || tuple.Item2 === '' ? null : String(tuple.Item2);
+    return [{ taskId, backupId }];
+  });
+}
+
+const sameTasks = (a: ActiveTaskRef[], b: ActiveTaskRef[]) =>
+  a.length === b.length && a.every((task, i) => task.taskId === b[i].taskId && task.backupId === b[i].backupId);
+
+/** The options for reading the progress of one task; the generated client predates the `taskid` parameter */
+const progressOfTask = (taskid: number) =>
+  ({ query: { taskid } }) as unknown as Parameters<DuplicatiServer['getApiV1Progressstate']>[0];
 
 @Injectable({
   providedIn: 'root',
@@ -75,15 +110,73 @@ export class StatusBarState {
     return isActive ? (data?.BackupID ?? null) : null;
   });
 
+  /** Every running task, in the order they started; the first is `ActiveTask` */
+  activeTasks = computed(() => toActiveTasks(this.serverState()), { equal: sameTasks });
+
+  /** True when the server runs more than one task at the same time */
+  hasConcurrentTasks = computed(() => this.activeTasks().length > 1);
+
+  #otherStatuses = signal<ReadonlyMap<number, StatusWithContent>>(new Map());
+
+  /** Every running task with its progress. The first task's progress is `statusData` */
+  taskStatuses = computed<TaskStatus[]>(() => {
+    const primary = this.statusData();
+    const others = this.#otherStatuses();
+
+    return this.activeTasks().map((task, i) => {
+      const isPrimary = primary != null && (primary.TaskID === task.taskId || (i === 0 && primary.TaskID == null));
+      const status = isPrimary ? primary : (others.get(task.taskId) ?? null);
+      const backupName = task.backupId ? this.#backupState.getBackupById(task.backupId)?.Backup?.Name : null;
+      return { ...task, name: backupName || status?.actionText || $localize`Running task`, status };
+    });
+  });
+
+  /** The backups with a running task */
+  runningBackupIds = computed(() => {
+    const ids = new Set<string>();
+    const primary = this.runningBackupId();
+    if (primary != null) ids.add(String(primary));
+    if (this.hasConcurrentTasks()) {
+      for (const task of this.activeTasks()) if (task.backupId) ids.add(task.backupId);
+    }
+    return ids;
+  });
+
+  /** The progress of the task running for a backup, or null when none is running or it has not been read */
+  statusForBackup(backupId: string | number | null | undefined): StatusWithContent | null {
+    if (backupId == null) return null;
+    const id = String(backupId);
+    const primary = this.runningBackupId();
+    if (primary != null && String(primary) === id) return this.statusData();
+    if (!this.hasConcurrentTasks()) return null;
+
+    return this.taskStatuses().find((task) => task.backupId === id)?.status ?? null;
+  }
+
+  /** The task running for a backup; with one task, it is the active task */
+  taskIdForBackup(backupId: string | number | null | undefined): number | null {
+    if (!this.hasConcurrentTasks()) return this.serverState()?.ActiveTask?.Item1 ?? null;
+    if (backupId == null) return null;
+
+    return this.activeTasks().find((task) => task.backupId === String(backupId))?.taskId ?? null;
+  }
+
   isResuming = signal<boolean>(false);
   isFetching = this.#isFetching.asReadonly();
   connectionStatus = this.#serverState.connectionStatus;
   pollingInterval: number | undefined;
   #activeTaskId: number | null = null;
   #progressRequest: Subscription | null = null;
+  #concurrentPollingInterval: ReturnType<typeof setInterval> | undefined;
+  #concurrentRequest: Subscription | null = null;
+  #readingTasksById = false;
+  #syncedTasks: ActiveTaskRef[] = [];
 
   constructor() {
-    this.#destroyRef.onDestroy(() => this.stopPollingProgress());
+    this.#destroyRef.onDestroy(() => {
+      this.stopPollingProgress();
+      this.#stopConcurrentPolling();
+    });
   }
 
   #serverStateEffect = effect(() => {
@@ -107,16 +200,146 @@ export class StatusBarState {
     } else if (!serverState?.ActiveTask) {
       this.stopPollingProgress();
     }
+
+    // After the reset above, so a progress read for the new first task is not cleared by it
+    const tasks = this.activeTasks();
+    const isPushed = this.hasProgressOnWebsocket();
+    untracked(() => this.#syncConcurrentProgress(tasks, isPushed));
   });
+
+  // The server pushes the progress of every running task with its task id, so on the progress subscription each
+  // task is read by its id only once, when the running tasks change, to show it before its next push.
+  // Without the subscription, the progress endpoint without a task id reports the task that started last, so each
+  // task is read by its id on an interval. When only one is left, it may not be the one that started last, so the
+  // reads by id go on until no task runs.
+  #syncConcurrentProgress(tasks: ActiveTaskRef[], isPushed: boolean) {
+    const changed = tasks !== this.#syncedTasks;
+    this.#syncedTasks = tasks;
+
+    if (changed) {
+      const ids = new Set(tasks.map((task) => task.taskId));
+      const others = this.#otherStatuses();
+      if ([...others.keys()].some((id) => !ids.has(id))) {
+        this.#otherStatuses.set(new Map([...others].filter(([id]) => ids.has(id))));
+      }
+    }
+
+    if (tasks.length > 1) this.#readingTasksById = true;
+    else if (tasks.length === 0) this.#readingTasksById = false;
+
+    if (!this.#readingTasksById) {
+      this.#stopConcurrentPolling();
+    } else if (!isPushed) {
+      this.#startConcurrentPolling();
+    } else {
+      this.#stopConcurrentInterval();
+      if (changed) this.#readConcurrentProgress(true);
+    }
+  }
 
   #progressStateEffect = effect(() => {
     const progressState = this.#serverState.progressState();
     const taskqueue = this.#serverState.taskQueueState();
     if (progressState) {
       const task = taskqueue?.find((x) => x.ID === progressState.TaskID) ?? null;
-      this.#onProgressStateFetched({ ...progressState, task: task });
+      const status = { ...progressState, task: task };
+      untracked(() => {
+        if (this.#isOtherActiveTask(progressState.TaskID)) this.#setOtherStatus(status);
+        // While tasks are read by id, a task that is not running (one that has finished) must not replace them
+        else if (!this.#isReadingTasksById() || this.#isActiveTask(progressState.TaskID))
+          this.#onProgressStateFetched(status);
+      });
     }
   });
+
+  #isReadingTasksById() {
+    return this.#readingTasksById;
+  }
+
+  #isActiveTask(taskId: number | null | undefined) {
+    return taskId != null && this.activeTasks().some((x) => x.taskId === taskId);
+  }
+
+  /** True for a running task that is not the first one, whose progress is not `statusData` */
+  #isOtherActiveTask(taskId: number | null | undefined) {
+    const tasks = this.activeTasks();
+    return tasks.length > 1 && taskId != null && taskId !== tasks[0].taskId && tasks.some((x) => x.taskId === taskId);
+  }
+
+  #setOtherStatus(status: Status) {
+    const taskId = status.TaskID;
+    if (taskId == null) return;
+    const next = new Map(this.#otherStatuses());
+    next.set(taskId, this.#toStatusWithContent(status));
+    this.#otherStatuses.set(next);
+  }
+
+  #startConcurrentPolling() {
+    if (this.#destroyRef.destroyed || this.#concurrentPollingInterval !== undefined) return;
+    this.#readConcurrentProgress();
+    this.#concurrentPollingInterval = setInterval(() => this.#readConcurrentProgress(), 1000);
+  }
+
+  #stopConcurrentInterval() {
+    if (this.#concurrentPollingInterval !== undefined) clearInterval(this.#concurrentPollingInterval);
+    this.#concurrentPollingInterval = undefined;
+  }
+
+  #stopConcurrentPolling() {
+    this.#stopConcurrentInterval();
+    this.#cancelConcurrentRequest();
+  }
+
+  #cancelConcurrentRequest() {
+    const request = this.#concurrentRequest;
+    this.#concurrentRequest = null;
+    request?.unsubscribe();
+  }
+
+  /**
+   * Reads the progress of every running task by its id.
+   * @param restart True to replace a read that is in flight, as it is for tasks that have changed
+   */
+  #readConcurrentProgress(restart = false) {
+    if (this.#destroyRef.destroyed) return;
+    if (restart) this.#cancelConcurrentRequest();
+    if (this.#concurrentRequest) return;
+    const tasks = this.activeTasks();
+    if (tasks.length === 0) return;
+
+    const request = new Subscription();
+    this.#concurrentRequest = request;
+    const reads = tasks.map(({ taskId }) =>
+      defer(() => this.#dupServer.getApiV1Progressstate(progressOfTask(taskId))).pipe(
+        switchMap((progress) => {
+          // A server that does not know the parameter answers with another task
+          if (progress?.TaskID !== taskId) return EMPTY;
+          return defer(() => this.#dupServer.getApiV1TaskByTaskid({ path: { taskid: taskId } })).pipe(
+            map((task): Status => ({ ...progress, task: task ?? null }))
+          );
+        }),
+        // A task that has just finished has no progress; the next server state removes it
+        catchError(() => EMPTY)
+      )
+    );
+
+    request.add(
+      merge(...reads)
+        .pipe(
+          finalize(() => {
+            if (this.#concurrentRequest !== request) return;
+            this.#concurrentRequest = null;
+          })
+        )
+        .subscribe((status) => {
+          if (this.#concurrentRequest !== request) return;
+          const current = this.activeTasks();
+          if (current.length === 0) return;
+          if (status.TaskID === current[0].taskId) this.#onProgressStateFetched(status);
+          else if (this.#isOtherActiveTask(status.TaskID)) this.#setOtherStatus(status);
+        })
+    );
+  }
 
   setConnectionMethod(method: 'websocket' | 'longpoll') {
     this.#serverState.setConnectionMethod(method);
@@ -235,6 +458,10 @@ export class StatusBarState {
   }
 
   #onProgressStateFetched(status: Status) {
+    this.#statusData.set(this.#toStatusWithContent(status));
+  }
+
+  #toStatusWithContent(status: Status): StatusWithContent {
     const taskId = status.TaskID ?? null;
     const backupId = status.BackupID ?? null;
 
@@ -242,14 +469,14 @@ export class StatusBarState {
       status.backup = this.#backupState.getBackupById(backupId);
     }
 
-    this.#statusData.set({
+    return {
       ...status,
       progress: this.#calculateProgress(status),
       statusText: this.#constructStatusText(status),
       fileStatusText: this.#constructFileStatus(status),
       fileCountProgressText: this.#constructFileCountProgress(status),
       actionText: status.backup?.Backup?.Name ?? $localize`Running task`,
-    });
+    };
   }
 
   #calculateProgress(status: Status): number {

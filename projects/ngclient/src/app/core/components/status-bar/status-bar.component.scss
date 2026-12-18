@@ -84,3 +84,35 @@
     font-size: p2r(14); // Adjust as needed
   }
 }
+
+.task-list {
+  display: flex;
+  flex-direction: column;
+  gap: p2r(8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.task-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(p2r(80), p2r(200)) auto;
+  align-items: center;
+  gap: p2r(8);
+}
+
+.task-text {
+  display: flex;
+  flex-wrap: wrap;
+  gap: p2r(4 8);
+  min-width: 0;
+  overflow-wrap: anywhere;
+
+  .task-name {
+    font-weight: 600;
+  }
+
+  .task-status {
+    color: var(--base-8);
+  }
+}

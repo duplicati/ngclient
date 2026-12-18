@@ -228,6 +228,17 @@ describe('ServerSettingsService', () => {
     }
   );
 
+  it('saves the number of tasks that run at the same time as a string server setting', () => {
+    const { service, getResponses, patchSettings } = setup();
+    getResponses[0].next({ 'max-concurrent-tasks': '1' });
+    getResponses[0].complete();
+
+    subscriptions.push(service.setMaxConcurrentTasks(3).subscribe());
+
+    expect(patchSettings).toHaveBeenCalledExactlyOnceWith({ body: { 'max-concurrent-tasks': '3' } });
+    expect(service.serverSettings()?.['max-concurrent-tasks']).toBe('3');
+  });
+
   it('applies a change saved before any settings loaded to the settings that arrive', () => {
     const { service, getResponses, patchSettings, patchResponses } = setup();
     subscriptions.push(service.setHideConsoleConnectionStatus(true).subscribe());

@@ -4,6 +4,7 @@ import { ShipButton } from '@ship-ui/core/ship-button';
 import { ShipDialogService } from '@ship-ui/core/ship-dialog';
 import { ShipIcon } from '@ship-ui/core/ship-icon';
 import { ShipMenu } from '@ship-ui/core/ship-menu';
+import { ShipProgressBar } from '@ship-ui/core/ship-progress-bar';
 import { ShipTooltip } from '@ship-ui/core/ship-tooltip';
 import { ServerSettingsService } from '../../../settings/server-settings.service';
 import { DuplicatiServer } from '../../openapi';
@@ -24,6 +25,7 @@ import ThrottleSettingsDialogComponent from './throttle-settings-dialog/throttle
     ShipIcon,
     ShipButton,
     ShipMenu,
+    ShipProgressBar,
     ShipTooltip,
     MobileMenuToggleComponent,
     BackupProgressComponent,
@@ -47,6 +49,24 @@ export default class StatusBarComponent {
   runningTask = computed(() => this.#serverState.serverState()?.ActiveTask?.Item1);
   isStopping = computed(() => this.runningTask() == this.#taskStopRequested());
   #taskStopRequested = signal(-1);
+
+  // With more than one running task, each task is shown with its own progress and stop button
+  hasConcurrentTasks = this.#statusBarState.hasConcurrentTasks;
+  taskStatuses = this.#statusBarState.taskStatuses;
+  #tasksStopRequested = signal<ReadonlySet<number>>(new Set());
+
+  isTaskStopping(taskId: number) {
+    return this.#tasksStopRequested().has(taskId);
+  }
+
+  stopTask(taskId: number) {
+    this.#tasksStopRequested.update((ids) => new Set([...ids, taskId]));
+    defer(() => this.#dupServer.postApiV1TaskByTaskidStop({ path: { taskid: taskId } })).subscribe();
+  }
+
+  abortTask(taskId: number) {
+    defer(() => this.#dupServer.postApiV1TaskByTaskidAbort({ path: { taskid: taskId } })).subscribe();
+  }
 
   isUsingRelay = this.#relayconfigState.relayIsEnabled;
   hideConsoleConnectionStatus = this.#serverSettings.isConsoleConnectionStatusHidden;

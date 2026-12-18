@@ -19,7 +19,7 @@ import { ShipProgressBar } from '@ship-ui/core/ship-progress-bar';
 import { defer, finalize } from 'rxjs';
 import LogsLiveComponent from '../about/logs/logs-live/logs-live.component';
 import StatusBarComponent from '../core/components/status-bar/status-bar.component';
-import { StatusBarState } from '../core/components/status-bar/status-bar.state';
+import { StatusBarState, TaskStatus } from '../core/components/status-bar/status-bar.state';
 import { resolveStatusText } from '../core/constants/status-states.constant';
 import { getAppName } from '../core/functions/app-name';
 import { ActiveFile, DuplicatiServer } from '../core/openapi';
@@ -168,6 +168,50 @@ export default class StatusComponent implements OnInit, OnDestroy {
 
   runningTask = computed(() => this.queue().find((x) => x.Status === 'Running') ?? null);
   waitingTasks = computed(() => this.queue().filter((x) => x.Status !== 'Running'));
+  runningTaskCount = computed(() => this.queue().filter((x) => x.Status === 'Running').length);
+
+  /** The running tasks other than the one shown in full, when the server runs more than one at a time */
+  otherRunningTasks = computed<TaskStatus[]>(() => {
+    const tasks = this.#statusBarState.taskStatuses();
+    if (tasks.length < 2) return [];
+    const shown = this.progressData()?.TaskID ?? tasks[0].taskId;
+    return tasks.filter((task) => task.taskId !== shown);
+  });
+
+  /** The progress of a running task in percent */
+  taskProgress(task: TaskStatus) {
+    const estimate = task.status?.progress;
+    const value = estimate != null && estimate >= 0 ? estimate : task.status?.OverallProgress || 0;
+    return Math.max(0, Math.min(100, value * 100));
+  }
+
+  /** The progress of a running task in the queue; the task shown in full has the page's own estimate */
+  queueItemProgress(item: SystemStatusQueueItem) {
+    const shown = this.progressData()?.TaskID;
+    const other = this.otherRunningTasks().find((task) => task.taskId === item.TaskID);
+    return other && item.TaskID !== shown ? this.taskProgress(other) : this.progress();
+  }
+
+  /** The place of a waiting task in the queue; the running tasks come first and share place 0 */
+  waitingPosition(index: number) {
+    return index - Math.max(0, this.runningTaskCount() - 1);
+  }
+
+  taskStopPending(taskId: number) {
+    return this.#stoppingTasks().has(taskId);
+  }
+
+  taskAbortPending(taskId: number) {
+    return this.#abortingTasks().has(taskId);
+  }
+
+  stopTask(taskId: number) {
+    this.#sendTaskAction('stop', taskId);
+  }
+
+  abortTask(taskId: number) {
+    this.#sendTaskAction('abort', taskId);
+  }
 
   taskName = computed(() => {
     const task = this.runningTask();
