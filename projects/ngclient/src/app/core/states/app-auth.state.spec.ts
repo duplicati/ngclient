@@ -21,7 +21,8 @@ describe('AppAuthState', () => {
   afterEach(() => {
     sessionStorage.clear();
     localStorage.clear();
-    client.setConfig({ baseUrl: '', headers: {} });
+    // The API client is shared by every spec, so remove the header a test may have set
+    client.setConfig({ baseUrl: '', headers: { 'X-Syno-Token': null } });
     TestBed.resetTestingModule();
     vi.restoreAllMocks();
   });
