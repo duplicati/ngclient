@@ -707,6 +707,33 @@
     </section>
   }
 
+  @if (hasPauseOnMeteredConnection()) {
+    <section>
+      <div class="left">
+        <h3 i18n>Metered connections</h3>
+        <p id="pause-on-metered-connection-help" i18n>
+          When the connection becomes metered, {{ appName }} pauses, transfers included, and resumes when the
+          connection is no longer metered. A pause or resume you make yourself is kept. A metered connection is one
+          that Windows or NetworkManager reports as metered, or on macOS a connection that is expensive or in Low Data
+          Mode.
+        </p>
+      </div>
+
+      <div class="right">
+        <sh-toggle class="primary raised">
+          <input
+            id="pause-on-metered-connection"
+            type="checkbox"
+            [formField]="pauseOnMeteredConnectionField"
+            aria-describedby="pause-on-metered-connection-help"
+            (keydown.space)="$event.stopPropagation()"
+            (change)="savePauseOnMeteredConnection(pauseOnMeteredConnectionField().value())" />
+          <label for="pause-on-metered-connection" i18n>Pause on metered connections</label>
+        </sh-toggle>
+      </div>
+    </section>
+  }
+
   <section>
     <div class="left">
       <h3 i18n>Reduced reporting</h3>
