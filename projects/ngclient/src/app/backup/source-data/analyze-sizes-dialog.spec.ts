@@ -1,5 +1,10 @@
 import { DecimalPipe } from '@angular/common';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { Router } from '@angular/router';
+import { ShipAlertService } from '@ship-ui/core/ship-alert';
+import { httpInterceptor } from '../../core/interceptors/http.interceptor';
+import { LOCALSTORAGE } from '../../core/services/localstorage.token';
+import { AppAuthState } from '../../core/states/app-auth.state';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -64,6 +69,37 @@ it('cancels the in-flight HTTP request when Cancel is pressed', () => {
   const request = http.expectOne(endpoint);
   (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('footer button')!.click();
   expect(request.cancelled).toBe(true);
+});
+
+it('shows the server error after the HTTP interceptor has wrapped it', () => {
+  const alert = { error: vi.fn() };
+  TestBed.configureTestingModule({
+    imports: [AnalyzeSizesDialog],
+    providers: [
+      DecimalPipe,
+      provideHttpClient(withInterceptors([httpInterceptor])),
+      provideHttpClientTesting(),
+      { provide: ENVIRONMENT_TOKEN, useValue: { baseUrl: '/api' } },
+      { provide: AppAuthState, useValue: { token: () => null } },
+      { provide: Router, useValue: {} },
+      { provide: LOCALSTORAGE, useValue: { getItem: () => null } },
+      { provide: ShipAlertService, useValue: alert },
+    ],
+  });
+  const http = TestBed.inject(HttpTestingController);
+  const fixture = TestBed.createComponent(AnalyzeSizesDialog);
+  fixture.componentRef.setInput('data', { request: () => body, exclude: vi.fn() });
+  fixture.detectChanges();
+
+  // The server answers 200 with the failure in the body
+  http.expectOne(endpoint).flush({ Success: false, Error: 'No valid source folders found', StatusCode: 'NoSources', Data: null });
+  fixture.detectChanges();
+  expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain('No valid source folders found');
+
+  fixture.componentInstance.analyze();
+  http.expectOne(endpoint).flush(null, { status: 404, statusText: 'Not Found' });
+  fixture.detectChanges();
+  expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain('does not support');
 });
 
 it('shows server errors and allows another analysis', () => {
