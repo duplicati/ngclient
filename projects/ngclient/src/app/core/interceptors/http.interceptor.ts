@@ -68,7 +68,10 @@ export const httpInterceptor: HttpInterceptorFn = (req, next) => {
         // Default to notifying the user
         let notifyUser = true;
 
-        if (isProgressStateRequest && error.status === 404) {
+        if (req.method === 'GET' && req.url === `${apiBaseUrl}/v1/schedules` && error.status === 404) {
+          // Older servers do not expose group schedules.
+          notifyUser = false;
+        } else if (isProgressStateRequest && error.status === 404) {
           // Suppress 404 errors for progressstate requests, API needs to change
           notifyUser = false;
         } else if (isConnectionTestRequest || isValidateFsTestRequest) {

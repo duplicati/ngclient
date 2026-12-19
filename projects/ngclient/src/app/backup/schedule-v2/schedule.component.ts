@@ -4,51 +4,17 @@ import { FormsModule } from '@angular/forms';
 import { form, FormField } from '@angular/forms/signals';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ShipButton } from '@ship-ui/core/ship-button';
-import { ShipDatepickerInput } from '@ship-ui/core/ship-datepicker';
-import { ShipFormField } from '@ship-ui/core/ship-form-field';
 import { ShipIcon } from '@ship-ui/core/ship-icon';
 import { ShipSelect } from '@ship-ui/core/ship-select';
 import { ShipToggle } from '@ship-ui/core/ship-toggle';
-import { ShipToggleCard } from '@ship-ui/core/ship-toggle-card';
 import { BackupsState } from '../../core/states/backups.state';
 import { SysinfoState } from '../../core/states/sysinfo.state';
 import { BackupState } from '../backup.state';
 import { NullableTextControl } from '../general/nullable-text-control';
 import { getNextRunDate, SCHEDULE_DEFAULT_OPTIONS } from '../models/schedule-form';
-import { ScheduleCalendarControl } from './schedule-calendar-control';
+import { ScheduleFieldsComponent } from './schedule-fields.component';
 import { getRunAfterOptions, hasOwnTrigger, isSameRunAfterOptions } from './run-after';
 import { formatAllowedDays } from './schedule-summary';
-
-const UNIT_OPTIONS = [
-  {
-    key: 's',
-    label: $localize`Seconds`,
-  },
-  {
-    key: 'm',
-    label: $localize`Minutes`,
-  },
-  {
-    key: 'h',
-    label: $localize`Hours`,
-  },
-  {
-    key: 'D',
-    label: $localize`Days`,
-  },
-  {
-    key: 'W',
-    label: $localize`Weeks`,
-  },
-  {
-    key: 'M',
-    label: $localize`Months`,
-  },
-  {
-    key: 'Y',
-    label: $localize`Years`,
-  },
-];
 
 @Component({
   selector: 'app-schedule',
@@ -56,15 +22,11 @@ const UNIT_OPTIONS = [
     FormsModule,
     FormField,
     NullableTextControl,
-    ScheduleCalendarControl,
-    ShipFormField,
+    ScheduleFieldsComponent,
     ShipToggle,
     ShipIcon,
     ShipButton,
     ShipSelect,
-    ShipToggleCard,
-    ShipSelect,
-    ShipDatepickerInput,
   ],
   templateUrl: './schedule.component.html',
   styleUrl: './schedule.component.scss',
@@ -104,7 +66,6 @@ export default class ScheduleComponent {
     this.#backupsState.getBackups();
   }
 
-  unitOptions = UNIT_OPTIONS;
   scheduleForm = this.#backupState.scheduleForm;
   scheduleType = this.#backupState.scheduleType;
   scheduleTypeField = form(linkedSignal<string>(() => this.scheduleType()));

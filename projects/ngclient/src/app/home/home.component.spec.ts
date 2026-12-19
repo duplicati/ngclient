@@ -12,6 +12,7 @@ import { BackupsState } from '../core/states/backups.state';
 import { SysinfoState } from '../core/states/sysinfo.state';
 import { RemoteControlState } from '../settings/remote-control/remote-control.state';
 import HomeComponent from './home.component';
+import { GroupSchedulesService } from './group-schedules.service';
 
 describe('home search Signal Form', () => {
   afterEach(() => TestBed.resetTestingModule());
@@ -81,8 +82,8 @@ describe('home search Signal Form', () => {
 describe('home start all backups', () => {
   afterEach(() => TestBed.resetTestingModule());
 
-  function backup(ID: string, Enabled?: boolean) {
-    return { Backup: { ID, Name: `Backup ${ID}`, ...(Enabled === undefined ? {} : { Enabled }) } };
+  function backup(ID: string, Enabled?: boolean, Tags?: string[]) {
+    return { Backup: { ID, Name: `Backup ${ID}`, Tags, ...(Enabled === undefined ? {} : { Enabled }) } };
   }
 
   function setup(
@@ -131,6 +132,7 @@ describe('home start all backups', () => {
         },
         { provide: RemoteControlState, useValue: {} },
         { provide: ShipDialogService, useValue: dialog },
+        { provide: GroupSchedulesService, useValue: { list: () => throwError(() => ({ error: { status: 404 } })) } },
         { provide: LOCALSTORAGE, useValue: { getItemParsed: () => null, setItemParsed: vi.fn(), removeItem: vi.fn() } },
       ],
     });
@@ -161,6 +163,36 @@ describe('home start all backups', () => {
     expect(statusBar.resumeDialogCheck).toHaveBeenCalledOnce();
     expect(dupServer.postApiV1BackupByIdStart.mock.calls).toEqual([[{ path: { id: '3' } }]]);
     expect(dupServer.postApiV1ServerstateQueueCompletionAction).not.toHaveBeenCalled();
+  });
+
+  it('groups multi-tag jobs and starts eligible members in creation order on an older server', () => {
+    const { component, dupServer, dialog } = setup(
+      [
+        backup('10', true, ['Archive', 'Daily']),
+        backup('2', true, ['Archive']),
+        backup('3', false, ['Archive']),
+        backup('4', true, ['Archive']),
+        backup('5', true, ['Archive']),
+        backup('6'),
+      ],
+      '4',
+      ['5']
+    );
+    component.groupView.set(true);
+    TestBed.tick();
+    expect(component.groupedBackups().groups.get('Archive')).toHaveLength(5);
+    expect(
+      component
+        .groupedBackups()
+        .groups.get('Daily')
+        ?.map((job) => job.Backup.ID)
+    ).toEqual(['10']);
+    expect(component.groupedBackups().untagged.map((job) => job.Backup.ID)).toEqual(['6']);
+    expect(component.groupSchedules()).toBeNull();
+    component.editGroupSchedule('Archive');
+    expect(dialog.open).not.toHaveBeenCalled();
+    component.startGroup('Archive');
+    expect(dupServer.postApiV1BackupByIdStart.mock.calls).toEqual([[{ path: { id: '2' } }], [{ path: { id: '10' } }]]);
   });
 
   it('leaves out every backup with a running task when the server runs more than one at a time', () => {

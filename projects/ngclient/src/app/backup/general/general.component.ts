@@ -82,6 +82,24 @@ export default class GeneralComponent {
   }
 
   descriptionField = this.#backupState.descriptionField;
+  tags = this.#backupState.tags;
+  tagError = signal(false);
+
+  addTag(input: HTMLInputElement) {
+    const tag = input.value.trim();
+    this.tagError.set(!tag || tag.includes(',') || /^ID=/i.test(tag));
+    if (this.tagError()) return;
+    if (!this.tags().includes(tag)) this.tags.update((tags) => [...tags, tag]);
+    input.value = '';
+  }
+
+  removeTag(tag: string) {
+    this.tags.update((tags) => tags.filter((value) => value !== tag));
+  }
+
+  removeTagLabel(tag: string) {
+    return $localize`Remove tag ${tag}`;
+  }
   nameAndDescriptionValid = computed(() => this.generalForm.name().valid() && this.descriptionField().valid());
 
   calculatePasswordStrength = computed(() =>

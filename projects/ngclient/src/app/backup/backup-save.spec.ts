@@ -60,6 +60,28 @@ describe('backup save lifecycle', () => {
     connection.complete();
   });
 
+  it('omits unchanged tags and sends both replacement tags and an empty list on later saves', () => {
+    state.backupId.set('42');
+    state.submit(true);
+    expect(update.mock.calls[0][0].body.Backup).not.toHaveProperty('Tags');
+    response.next({});
+    response.complete();
+
+    response = new Subject();
+    update.mockReturnValue(response);
+    state.tags.set(['Archive', 'Daily']);
+    state.submit(true);
+    expect(update.mock.calls[1][0].body.Backup.Tags).toEqual(['Archive', 'Daily']);
+    response.next({});
+    response.complete();
+
+    response = new Subject();
+    update.mockReturnValue(response);
+    state.tags.set([]);
+    state.submit(true);
+    expect(update.mock.calls[2][0].body.Backup.Tags).toEqual([]);
+  });
+
   it('blocks saving a value outside a server-advertised range and accepts the inclusive bound', () => {
     systemInfo.set({
       Options: [{ Name: 'new-decimal-option', Type: 'Decimal', ValueRange: { Minimum: '0', Maximum: '100' } }],

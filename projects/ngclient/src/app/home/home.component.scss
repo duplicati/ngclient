@@ -347,3 +347,21 @@ tr.disabled td:not(:last-child) {
     --card-shp: 0;
   }
 }
+.backup-group {
+  border: 1px solid var(--base-4);
+  border-radius: 0.5rem;
+  padding: 0.75rem;
+
+  summary {
+    cursor: pointer;
+    font-weight: 600;
+    padding-block: 0.5rem;
+    overflow-wrap: anywhere;
+  }
+}
+
+.backup-group-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
