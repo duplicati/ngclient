@@ -73,6 +73,13 @@
                     <ng-container i18n>Configure email reports</ng-container>
                   }
                 </button>
+                <button shButton type="button" class="small" (click)="openTelegramReportsDialog()">
+                  @if (hasTelegramReports()) {
+                    <ng-container i18n>Edit Telegram reports</ng-container>
+                  } @else {
+                    <ng-container i18n>Configure Telegram reports</ng-container>
+                  }
+                </button>
               }
             </ng-container>
           </sh-menu>

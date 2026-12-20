@@ -1,0 +1,101 @@
+<header>
+  <h3 i18n>Telegram reports</h3>
+</header>
+
+<section content>
+  <sh-form-field>
+    <label for="telegram-token" i18n>Bot token</label>
+    <input id="telegram-token" type="password" autocomplete="new-password" [formField]="fields.token" />
+  </sh-form-field>
+  @if (invalidToken()) {
+    <p role="alert" i18n>Enter the bot token from BotFather, including the colon.</p>
+  } @else if (maskedToken()) {
+    <p i18n>Leave the masked token unchanged to keep the stored API key.</p>
+  } @else if (!fields.token().value() && inherited()['send-telegram-api-key']) {
+    <p i18n>The bot token is inherited from global settings.</p>
+  }
+
+  <sh-form-field>
+    <label for="telegram-chat" i18n>Chat ID</label>
+    <input
+      id="telegram-chat"
+      type="text"
+      [placeholder]="inherited()['send-telegram-channel-id'] ?? ''"
+      [formField]="fields.chat" />
+  </sh-form-field>
+  <sh-form-field>
+    <label for="telegram-topic" i18n>Topic ID (optional)</label>
+    <input
+      id="telegram-topic"
+      type="text"
+      [placeholder]="inherited()['send-telegram-topid-id'] ?? ''"
+      [formField]="fields.topic" />
+  </sh-form-field>
+
+  <fieldset>
+    <legend i18n>When to send</legend>
+    <div class="choices">
+      @for (level of levelOptions; track level) {
+        <sh-checkbox [checked]="levels().includes(level)" (checkedChange)="toggleLevel(level, $event)">
+          {{ levelLabels[level] }}
+        </sh-checkbox>
+      }
+    </div>
+    @if (!levels().length) {
+      <p role="alert" i18n>Pick at least one result.</p>
+    }
+    <sh-checkbox
+      [checked]="anyOperation()"
+      (checkedChange)="anyOperation.set($event)"
+      i18n>For any operation</sh-checkbox>
+    @if (!anyOperation()) {
+      <sh-select [options]="operationOptions()" [selectMultiple]="true" [optionTemplate]="plainOption">
+        <label for="telegram-operations" i18n>For these operations</label>
+        <input id="telegram-operations" type="text" appNullableText [formField]="fields.operations" />
+      </sh-select>
+      @if (!fields.operations().value().trim()) {
+        <p role="alert" i18n>Pick at least one operation.</p>
+      }
+    }
+  </fieldset>
+
+  @if (supportsTest()) {
+    <div>
+      <button
+        shButton
+        type="button"
+        [disabled]="!valid() || sending()"
+        (click)="sendTest()"
+        i18n>Send test message</button>
+    </div>
+    @if (sending()) {
+      <p role="status" i18n>Sending test message…</p>
+    }
+    @if (testResult(); as result) {
+      @if (result.Success) {
+        <p role="status" i18n>Test message sent.</p>
+      } @else {
+        <p role="alert">{{ result.Error || testFailure }}</p>
+      }
+      @if (resultLog()) {
+        <details>
+          <summary i18n>Test log</summary>
+          <pre>{{ resultLog() }}</pre>
+        </details>
+      }
+    }
+  }
+</section>
+
+<footer footer>
+  <button shButton type="button" (click)="cancel()" i18n>Cancel</button>
+  <button
+    shButton
+    class="primary raised"
+    type="button"
+    [disabled]="!valid() || sending()"
+    (click)="save()"
+    i18n>Apply</button>
+</footer>
+
+<ng-template #plainOption let-operation>{{ operation }}</ng-template>

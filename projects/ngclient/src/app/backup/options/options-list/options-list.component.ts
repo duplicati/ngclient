@@ -32,6 +32,8 @@ import { FormView, parseKeyValueTextToSettings } from '../../destination/destina
 import { OPTIONS_LIST_CUSTOM_CONFIG } from './options-list.config';
 import { EmailReportsDialogComponent } from './email-reports-dialog/email-reports-dialog.component';
 import { applyEmailValues, EMAIL_OPTIONS, optionKey } from './email-reports-dialog/email-reports';
+import { TelegramReportsDialogComponent } from './telegram-reports-dialog/telegram-reports-dialog.component';
+import { applyTelegramOptions, TELEGRAM_OPTIONS } from './telegram-reports-dialog/telegram-reports';
 import { isOptionTrue, optionDisplayValue, OptionValueControl, serializeOptionValue } from './option-value-control';
 import { NullableTextControl } from '../../general/nullable-text-control';
 
@@ -281,6 +283,26 @@ export class OptionsListComponent {
   hasEmailReports = computed(() =>
     this.options().some((s) => optionKey(s.Name) === EMAIL_OPTIONS.to && `${s.Value ?? ''}`.trim() !== '')
   );
+
+  hasTelegramReports = computed(() =>
+    this.options().some((s) => optionKey(s.Name) === TELEGRAM_OPTIONS.chat && `${s.Value ?? ''}`.trim() !== '')
+  );
+
+  openTelegramReportsDialog() {
+    this.#dialog.open(TelegramReportsDialogComponent, {
+      maxWidth: '640px',
+      width: '100%',
+      data: {
+        options: this.options(),
+        inherited: this.applicationOptions(),
+        inheritsGlobalOptions: this.applicationOptions() !== undefined,
+        backupId: this.backupId(),
+      },
+      closed: (values) => {
+        if (values) this.options.update((settings) => applyTelegramOptions(settings, values));
+      },
+    });
+  }
 
   openEmailReportsDialog() {
     this.#dialog.open(EmailReportsDialogComponent, {
