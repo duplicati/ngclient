@@ -192,3 +192,14 @@ form {
     clip-path: inset(50%);
   }
 }
+
+.disk-image-browse {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+
+  .hint {
+    color: var(--base-8);
+  }
+}

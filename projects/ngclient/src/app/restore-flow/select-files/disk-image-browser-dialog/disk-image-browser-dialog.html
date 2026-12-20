@@ -1,0 +1,120 @@
+<header>
+  <h3 class="title-30" i18n>Browse files in the disk image</h3>
+</header>
+
+<section content [attr.aria-busy]="pending()">
+  @if (partition(); as current) {
+    <nav class="path" i18n-aria-label aria-label="Folder path">
+      @if ((partitions()?.length ?? 0) > 1) {
+        <button shButton type="button" class="small" (click)="closePartition()" i18n>Partitions</button>
+        <span aria-hidden="true">/</span>
+      }
+      @for (step of path(); track $index; let last = $last) {
+        @if (last) {
+          <span class="current" aria-current="page">{{ step.name }}</span>
+        } @else {
+          <button shButton type="button" class="small" (click)="goTo($index)">{{ step.name }}</button>
+          <span aria-hidden="true">/</span>
+        }
+      }
+    </nav>
+  }
+
+  @if (pending()) {
+    <sh-progress-bar class="indeterminate primary"></sh-progress-bar>
+  }
+
+  @if (error(); as message) {
+    <p role="alert">{{ message }}</p>
+  }
+
+  @if (!partition()) {
+    @if (partitions(); as list) {
+      @if (list.length === 0) {
+        <p
+          i18n>This version has no partition whose files can be browsed. Only NTFS partitions that were backed up with the file system parsed are supported.</p>
+      } @else {
+        <ul class="partitions">
+          @for (item of list; track item.Id) {
+            <li>
+              <button shButton type="button" (click)="openPartition(item)">
+                <sh-icon>hard-drives</sh-icon>
+                {{ item.Label }}
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    } @else if (pending()) {
+      <p
+        role="status"
+        i18n>Reading the partitions. The first time, the file system is loaded from the backup, which can take a while.</p>
+    }
+  } @else if (!pending() || entries().length) {
+    @if (entries().length === 0 && !pending() && !error()) {
+      <p i18n>This folder is empty.</p>
+    } @else {
+      <table>
+        <thead>
+          <tr>
+            <th scope="col" i18n>Name</th>
+            <th scope="col" i18n>Size</th>
+            <th scope="col" i18n>Modified</th>
+            <th scope="col"><span class="visually-hidden" i18n>Action</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (entry of entries(); track entry.Record + '/' + entry.Name) {
+            <tr>
+              <th scope="row">
+                @if (entry.IsDirectory) {
+                  <button shButton type="button" class="small" (click)="openFolder(entry)">
+                    <sh-icon>folder</sh-icon>
+                    {{ entry.Name }}
+                  </button>
+                } @else {
+                  <span class="file">
+                    <sh-icon>file</sh-icon>
+                    {{ entry.Name }}
+                  </span>
+                }
+              </th>
+              <td>
+                @if (!entry.IsDirectory) {
+                  {{ entry.Size | bytes: false : true }}
+                }
+              </td>
+              <td>{{ entry.LastModified | uiDate: 'short' }}</td>
+              <td>
+                @if (!entry.IsDirectory) {
+                  <button
+                    shButton
+                    type="button"
+                    class="small"
+                    [disabled]="downloading() !== null"
+                    [attr.aria-label]="downloadLabel(entry)"
+                    (click)="download(entry)">
+                    @if (downloading() === entry.Record) {
+                      <ng-container i18n>Downloading…</ng-container>
+                    } @else {
+                      <ng-container i18n>Download</ng-container>
+                    }
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      @if (hasMore()) {
+        <button shButton type="button" class="load-more" [disabled]="pending()" (click)="loadMore()" i18n>
+          Show more ({{ entries().length }} of {{ total() }})
+        </button>
+      }
+    }
+  }
+</section>
+
+<footer footer class="sticky">
+  <button shButton type="button" (click)="close()" i18n>Close</button>
+</footer>

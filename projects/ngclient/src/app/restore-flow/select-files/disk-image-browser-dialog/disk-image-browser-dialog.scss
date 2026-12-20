@@ -1,0 +1,85 @@
+@use '@ship-ui/core/styles/helpers' as *;
+
+:host {
+  --dialog-py: #{p2r(24)};
+  --dialog-px: #{p2r(24)};
+  display: flex;
+  flex-direction: column;
+  gap: p2r(16);
+}
+
+header {
+  display: flex;
+  padding: p2r(24 24 0);
+}
+
+section {
+  display: flex;
+  flex-direction: column;
+  gap: p2r(12);
+  overflow: auto;
+}
+
+footer {
+  z-index: 1;
+}
+
+.path {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: p2r(4);
+
+  .current {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+}
+
+.partitions {
+  display: flex;
+  flex-direction: column;
+  gap: p2r(8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: start;
+}
+
+th,
+td {
+  border-bottom: 1px solid var(--base-4);
+  padding: p2r(4 8);
+  text-align: start;
+  white-space: nowrap;
+}
+
+th[scope='row'] {
+  width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.file {
+  display: inline-flex;
+  align-items: center;
+  gap: p2r(6);
+}
+
+.load-more {
+  align-self: center;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
