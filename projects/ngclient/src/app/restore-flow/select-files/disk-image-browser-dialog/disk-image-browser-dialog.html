@@ -32,7 +32,7 @@
     @if (partitions(); as list) {
       @if (list.length === 0) {
         <p
-          i18n>This version has no partition whose files can be browsed. Only NTFS partitions that were backed up with the file system parsed are supported.</p>
+          i18n>This version has no partition whose files can be browsed. Partitions can be browsed when they were backed up with the file system parsed and the server can read their file system.</p>
       } @else {
         <ul class="partitions">
           @for (item of list; track item.Id) {

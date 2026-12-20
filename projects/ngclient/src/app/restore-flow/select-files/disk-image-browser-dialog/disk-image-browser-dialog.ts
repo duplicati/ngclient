@@ -55,7 +55,7 @@ type ErrorDetails = { status?: number; error?: { Error?: unknown } | null };
 export const DISK_IMAGE_PAGE_SIZE = 200;
 
 /**
- * Browses the files in an NTFS partition of a disk image backup and downloads single files,
+ * Browses the files in a partition of a disk image backup and downloads single files,
  * without restoring the disk. The server reads the file system from the backup.
  */
 @Component({
