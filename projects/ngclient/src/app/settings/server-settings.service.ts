@@ -5,6 +5,12 @@ import { DuplicatiServer, GetApiV1ServersettingsResponse } from '../core/openapi
 import { ServerStateService } from '../core/services/server-state.service';
 import { ServerStatusWebSocketService } from '../core/services/server-status-websocket.service';
 import { SysinfoState } from '../core/states/sysinfo.state';
+import {
+  ConsoleControlLevel,
+  DISABLE_CONSOLE_CONTROL_KEY,
+  toConsoleControlLevel,
+  toConsoleControlLevelSettings,
+} from './console-control-settings';
 import { MAX_CONCURRENT_TASKS_KEY } from './max-concurrent-tasks-settings';
 import { REDUCED_REPORTING_KEY, toReducedReportingState } from './reduced-reporting-settings';
 import { SERVER_TIMEZONE_KEY } from './server-timezone-settings';
@@ -14,7 +20,6 @@ const HIDE_CONSOLE_CONNECTION_STATUS_KEY = 'hide-console-connection-status';
 const USE_OUT_OF_PROCESS_CONTROLLER_KEY = 'use-out-of-process-controller';
 const DISABLE_FILE_WATCHER_KEY = 'disable-file-watcher';
 const ENABLE_MCP_SERVER_KEY = 'enable-mcp-server';
-const DISABLE_CONSOLE_CONTROL_KEY = 'disable-console-control';
 const POST_QUEUE_PROCESSING_SCRIPT_KEY = 'post-queue-processing-script';
 const DISABLE_TRAYICON_LOGIN_KEY = 'disable-tray-icon-login';
 const REMOTE_ACCESS_INTERFACE_KEY = 'server-listen-interface';
@@ -203,8 +208,22 @@ export class ServerSettingsService {
     return this.patchServerSetting(DISABLE_TRAYICON_LOGIN_KEY, disable ? 'True' : 'False');
   }
 
+  /**
+   * How much a connected console may do. A server without the levels only has the on/off setting,
+   * which reads as "NoBackups" when console control is disabled.
+   */
+  consoleControlLevel = computed(() =>
+    toConsoleControlLevel(this.serverSettings() as Record<string, unknown> | undefined)
+  );
+
+  // The on/off setting, for a server without the console control levels
   setDisableConsoleControl(disable: boolean) {
     return this.patchServerSetting(DISABLE_CONSOLE_CONTROL_KEY, disable ? 'True' : 'False');
+  }
+
+  // Only for a server with the console control levels; see SysinfoState.hasConsoleControlLevel
+  setConsoleControlLevel(level: ConsoleControlLevel) {
+    return this.patchServerSettings(toConsoleControlLevelSettings(level));
   }
 
   /**

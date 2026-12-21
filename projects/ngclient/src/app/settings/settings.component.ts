@@ -52,6 +52,7 @@ import { ConfirmDialogComponent } from '../core/components/confirm-dialog/confir
 import { FileTreeState } from '../core/states/file-tree.state';
 import { DateTimeFormat, DateTimePreference } from '../core/services/date-time-preference';
 import { IdleLogoutState } from '../core/states/idle-logout.state';
+import { ConsoleControlLevel } from './console-control-settings';
 import { toIdleLogoutMinutes, toIdleLogoutOptions } from './idle-logout-settings';
 import {
   isValidMaxConcurrentTasks,
@@ -223,6 +224,36 @@ export default class SettingsComponent {
   consoleControlDisabled = signal(false);
   consoleControlField = form(linkedSignal(() => !this.consoleControlDisabled()));
 
+  // A server with the console control levels gets a list of them in place of the on/off toggle
+  hasConsoleControlLevel = this.#sysinfo.hasConsoleControlLevel;
+  consoleControlLevel = this.#serverSettingsService.consoleControlLevel;
+  consoleControlLevelField = form(linkedSignal<string>(() => this.consoleControlLevel()));
+  consoleControlLevelOptions: { value: ConsoleControlLevel; label: string; description: string }[] = [
+    {
+      value: 'Full',
+      label: $localize`Full control`,
+      description: $localize`The console can do everything: access this machine remotely, manage backups, install updates, start restore tests and push settings.`,
+    },
+    {
+      value: 'NoProxy',
+      label: $localize`No remote access`,
+      description: $localize`The console cannot access this machine remotely. It can still manage backups, install updates, start restore tests and push settings.`,
+    },
+    {
+      value: 'NoBackups',
+      label: $localize`Settings only`,
+      description: $localize`The console cannot access this machine remotely, manage backups, install updates or start restore tests. It can still push settings, including how often restore tests run.`,
+    },
+    {
+      value: 'ReportingOnly',
+      label: $localize`Reporting only`,
+      description: $localize`The console can only push what is needed to report to it: the report addresses, storage credentials, license and reporting settings. Nothing it sends changes what runs on this machine.`,
+    },
+  ];
+  consoleControlLevelDescription = computed(
+    () => this.consoleControlLevelOptions.find((option) => option.value === this.consoleControlLevel())?.description
+  );
+
   updatingReducedReporting = signal(false);
   reducedReporting = this.#serverSettingsService.reducedReporting;
   reducedReportingField = form(
@@ -279,6 +310,22 @@ export default class SettingsComponent {
       .setDisableConsoleControl(!$event)
       .pipe(finalize(() => this.updatingConsoleControl.set(false)))
       .subscribe();
+  }
+
+  updateConsoleControlLevel(selected: unknown[]) {
+    const option = this.consoleControlLevelOptions.find((entry) => entry === selected[0]);
+    if (!option || option.value === this.consoleControlLevel()) return;
+    if (this.updatingConsoleControl()) return;
+
+    this.updatingConsoleControl.set(true);
+
+    this.#serverSettingsService
+      .setConsoleControlLevel(option.value)
+      .pipe(finalize(() => this.updatingConsoleControl.set(false)))
+      .subscribe({
+        // The service restores the previous settings and the HTTP interceptor reports the error.
+        error: () => {},
+      });
   }
 
   toggleReducedReporting($event: boolean) {
