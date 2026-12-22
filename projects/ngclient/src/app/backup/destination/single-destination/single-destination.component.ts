@@ -60,6 +60,7 @@ import {
   isValidHostname,
   parseKeyValueTextToObject,
 } from '../destination.config-utilities';
+import { canRemoveListUrl } from '../destination.raid0';
 import { BrowsePathDialog } from './browse-path-dialog/browse-path-dialog';
 
 /** ShipSelect serializes multiple choices into a comma-separated input value. */
@@ -596,6 +597,55 @@ export class SingleDestinationComponent {
       // Provider defaults are applied only as part of the user's field edit.
       this.getFormView(fieldGroup, fieldName)?.onValueChange?.(newValue, form);
     });
+  }
+
+  /** The URLs of a UrlList field, with at least its fewest number of fields to fill in */
+  urlListValues(fieldGroup: 'custom' | 'dynamic' | 'advanced', formView: FormView): string[] {
+    const value = this.destinationForm()[fieldGroup][formView.name];
+    const urls = Array.isArray(value) ? value.map((url) => String(url ?? '')) : [];
+    while (urls.length < (formView.minItems ?? 1)) urls.push('');
+    return urls;
+  }
+
+  setUrlListItem(fieldGroup: 'custom' | 'dynamic' | 'advanced', formView: FormView, index: number, url: string) {
+    const urls = this.urlListValues(fieldGroup, formView);
+    urls[index] = url;
+    this.updateFieldValue(fieldGroup, formView.name, urls);
+  }
+
+  addUrlListItem(fieldGroup: 'custom' | 'dynamic' | 'advanced', formView: FormView) {
+    const urls = this.urlListValues(fieldGroup, formView);
+    if (formView.maxItems !== undefined && urls.length >= formView.maxItems) return;
+    this.updateFieldValue(fieldGroup, formView.name, [...urls, '']);
+  }
+
+  /** The server shows a saved password, such as a masked destination URL, as this placeholder */
+  #passwordPlaceholder = computed(() => this.#sysinfo.systemInfo()?.PasswordPlaceholder ?? null);
+
+  canRemoveUrlListItem(urls: string[], formView: FormView, index: number) {
+    return canRemoveListUrl(urls, index, formView.minItems ?? 1, this.#passwordPlaceholder());
+  }
+
+  removeUrlListItem(fieldGroup: 'custom' | 'dynamic' | 'advanced', formView: FormView, index: number) {
+    const urls = this.urlListValues(fieldGroup, formView);
+    if (!this.canRemoveUrlListItem(urls, formView, index)) return;
+    urls.splice(index, 1);
+    this.updateFieldValue(fieldGroup, formView.name, urls);
+  }
+
+  removeUrlListItemLabel(number: number) {
+    return $localize`Remove destination ${number}:number:`;
+  }
+
+  isUrlListEmpty(urls: string[]) {
+    return urls.every((url) => url.trim() === '');
+  }
+
+  /** The error of a UrlList field, once any of its URLs is filled in */
+  urlListError(fieldGroup: 'custom' | 'dynamic' | 'advanced', formView: FormView): string | null {
+    const urls = this.urlListValues(fieldGroup, formView);
+    if (!formView.validateUrls || this.isUrlListEmpty(urls)) return null;
+    return formView.validateUrls(urls, this.#passwordPlaceholder());
   }
 
   #multilineValues = linkedSignal(() => {
