@@ -54,11 +54,8 @@ describe('CustomRemotePermissionsDialog', () => {
     const service = {
       getOffice365Permissions: vi.fn(() => response.asObservable()),
       getGsuitePermissions: vi.fn(() => response.asObservable()),
-      getPostgresqlPermissions: vi.fn(() => response.asObservable()),
-    } satisfies Pick<
-      WebModulesService,
-      'getOffice365Permissions' | 'getGsuitePermissions' | 'getPostgresqlPermissions'
-    >;
+      getDatabasePermissions: vi.fn(() => response.asObservable()),
+    } satisfies Pick<WebModulesService, 'getOffice365Permissions' | 'getGsuitePermissions' | 'getDatabasePermissions'>;
     TestBed.configureTestingModule({
       imports: [CustomRemotePermissionsDialog],
       providers: [{ provide: WebModulesService, useValue: service }],
@@ -116,12 +113,15 @@ describe('CustomRemotePermissionsDialog', () => {
   });
 
   it.each([
-    { mode: 'backup', forRestore: false },
-    { mode: 'restore', forRestore: true },
-  ] as const)('checks a PostgreSQL database for a $mode', ({ mode, forRestore }) => {
-    const data = { ...defaultData, module: 'postgresql' as const, url: 'postgresql://?postgresql-host=db', mode };
+    { module: 'postgresql', mode: 'backup', forRestore: false, title: 'PostgreSQL database checks' },
+    { module: 'postgresql', mode: 'restore', forRestore: true, title: 'PostgreSQL database checks' },
+    { module: 'mysql', mode: 'backup', forRestore: false, title: 'MySQL or MariaDB database checks' },
+    { module: 'mysql', mode: 'restore', forRestore: true, title: 'MySQL or MariaDB database checks' },
+  ] as const)('checks a $module database for a $mode', ({ module, mode, forRestore, title }) => {
+    const data = { ...defaultData, module, url: `${module}://?${module}-host=db`, mode };
     const { service, element } = setup(data);
-    expect(service.getPostgresqlPermissions).toHaveBeenCalledExactlyOnceWith(
+    expect(service.getDatabasePermissions).toHaveBeenCalledExactlyOnceWith(
+      module,
       data.url,
       data.sourcePrefix,
       data.backupId,
@@ -129,7 +129,7 @@ describe('CustomRemotePermissionsDialog', () => {
     );
     expect(service.getOffice365Permissions).not.toHaveBeenCalled();
     expect(service.getGsuitePermissions).not.toHaveBeenCalled();
-    expect(element.querySelector('h3')?.textContent).toBe('PostgreSQL database checks');
+    expect(element.querySelector('h3')?.textContent).toBe(title);
   });
 
   it.each([

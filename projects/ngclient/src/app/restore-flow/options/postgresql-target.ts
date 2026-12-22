@@ -7,12 +7,6 @@ import {
   POSTGRESQL_USERNAME_OPTION,
 } from '../../backup/destination/destination.postgresql';
 
-/** The source type the server marks the root of a PostgreSQL backup with */
-export const POSTGRESQL_EXTENDED_DATA_TYPE = POSTGRESQL_SCHEME;
-
-/** The key of the module that restores to a PostgreSQL database */
-export const POSTGRESQL_RESTORE_MODULE_KEY = POSTGRESQL_SCHEME;
-
 const POSTGRESQL_URL_PREFIX = `${POSTGRESQL_SCHEME}://`;
 
 /** The option that selects what a restore does to the database, and its value for loading rows only */
@@ -88,7 +82,7 @@ export function parsePostgresqlTarget(url: string | null | undefined): Postgresq
 }
 
 /** The folder a backup holds the database in, with the separator its paths use, from the entry `@/mount|postgresql://…` */
-function databaseRoot(sourcePrefix: string, selectedPaths: string[]): string {
+export function databaseRoot(sourcePrefix: string, selectedPaths: string[]): string {
   const mount = sourcePrefix.startsWith('@') ? sourcePrefix.substring(1) : sourcePrefix;
   const sample = selectedPaths.find((x) => x.includes('/') || x.includes('\\')) ?? mount;
   const separator = sample.includes('/') ? '/' : '\\';

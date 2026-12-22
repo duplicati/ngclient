@@ -13,7 +13,6 @@ import { ShipToggle } from '@ship-ui/core/ship-toggle';
 import { OptionsListComponent } from '../../backup/options/options-list/options-list.component';
 import { CustomRemotePermissionsDialog } from '../../backup/source-data/custom-remote-permissions-dialog/custom-remote-permissions-dialog';
 import { TargetUrlDialog } from '../../backup/source-data/target-url-dialog/target-url-dialog';
-import { POSTGRESQL_DEFAULT_SOURCE_URL, POSTGRESQL_SCHEME } from '../../backup/destination/destination.postgresql';
 import { ConfirmDialogComponent } from '../../core/components/confirm-dialog/confirm-dialog.component';
 import FileTreeComponent from '../../core/components/file-tree/file-tree.component';
 import ToggleCardComponent from '../../core/components/toggle-card/toggle-card.component';
@@ -30,16 +29,8 @@ import {
   imageFormatFromName,
   setImageExtension,
 } from './image-file-target';
-import {
-  buildPostgresqlRestorePath,
-  isPostgresqlSourceEntry,
-  isWholeDatabaseSelected,
-  parsePostgresqlTarget,
-  postgresqlTableOfContentsPath,
-  POSTGRESQL_EXTENDED_DATA_TYPE,
-  POSTGRESQL_RESTORE_MODULE_KEY,
-  postgresqlTargetUrlFromSource,
-} from './postgresql-target';
+import { databaseKindOf, isDatabaseSourceEntry } from './database-target';
+import { isWholeDatabaseSelected, postgresqlTargetUrlFromSource } from './postgresql-target';
 import { isOffice365DirectorySelected, office365DirectoryRestoreOptions } from './office365-directory';
 import { buildOffice365PstRestorePath, DEFAULT_PST_FILE_NAME, OFFICE365_PST_MODULE_KEY } from './office365-pst-target';
 import { RESTORE_OPTION_DEFAULTS, supportsSkipExistingFiles } from './restore-option-defaults';
@@ -81,6 +72,7 @@ export const createRestoreOptionsForm = () => {
     databaseOverwrite: fb.nonNullable.control<boolean>(false),
     databaseCreateTables: fb.nonNullable.control<boolean>(false),
     databaseAllowMixedVersions: fb.nonNullable.control<boolean>(false),
+    databaseSkipDefiners: fb.nonNullable.control<boolean>(false),
   });
 };
 
@@ -140,6 +132,7 @@ export default class OptionsComponent {
       databaseOverwrite: this.optionsForm.controls.databaseOverwrite,
       databaseCreateTables: this.optionsForm.controls.databaseCreateTables,
       databaseAllowMixedVersions: this.optionsForm.controls.databaseAllowMixedVersions,
+      databaseSkipDefiners: this.optionsForm.controls.databaseSkipDefiners,
     })
   );
   directoryFields = compatForm(
@@ -187,15 +180,18 @@ export default class OptionsComponent {
   /** Whether the restore writes an Outlook data file */
   isPstTarget = computed(() => this.optionsFormSignal()?.restoreFrom === 'office365-pst');
 
-  /** Whether the server can restore to a PostgreSQL database */
+  /** The kind of database the backup holds, or null when it holds something else */
+  databaseKind = computed(() => databaseKindOf(this.#restoreFlowState.extendedDataType()));
+
+  /** Whether the server can restore to the kind of database the backup holds */
   canRestoreToDatabase = computed(() =>
-    this.#sysinfoState.restoreDestinationProviderModules().some((x) => x.Key === POSTGRESQL_RESTORE_MODULE_KEY)
+    this.#sysinfoState.restoreDestinationProviderModules().some((x) => x.Key === this.databaseKind()?.type)
   );
 
-  /** Whether the backup holds a PostgreSQL database */
-  isDatabaseBackup = computed(() => this.extendedDataType() === POSTGRESQL_EXTENDED_DATA_TYPE);
+  /** Whether the backup holds a database */
+  isDatabaseBackup = computed(() => this.databaseKind() !== null);
 
-  /** Whether the restore writes to a PostgreSQL database */
+  /** Whether the restore writes to a database */
   isDatabaseTarget = computed(() => this.isDatabaseBackup() && this.isCustomRemoteRestore());
 
   /** The entries that were selected for restore; none means everything */
@@ -221,7 +217,7 @@ export default class OptionsComponent {
 
   /** The database the restore writes to, once one is chosen */
   databaseTarget = computed(() =>
-    this.isDatabaseTarget() ? parsePostgresqlTarget(this.customDestinationUrl()) : null
+    this.isDatabaseTarget() ? (this.databaseKind()?.parseTarget(this.customDestinationUrl()) ?? null) : null
   );
 
   /** Whether the restore writes a disk, either a physical disk or an image file */
@@ -251,10 +247,8 @@ export default class OptionsComponent {
       return 'gsuite';
     } else if (type === 'diskimage') {
       return 'diskimage';
-    } else if (type === POSTGRESQL_EXTENDED_DATA_TYPE) {
-      return POSTGRESQL_EXTENDED_DATA_TYPE;
     }
-    return null;
+    return this.databaseKind()?.type ?? null;
   });
 
   remoteCustomSourceEntry = computed(
@@ -264,7 +258,7 @@ export default class OptionsComponent {
         ?.Backup?.Sources?.filter(
           (x) =>
             (x.startsWith('@') && (x.includes('|office365://') || x.includes('|googleworkspace://'))) ||
-            isPostgresqlSourceEntry(x)
+            isDatabaseSourceEntry(x)
         )[0] ?? null
   );
 
@@ -292,7 +286,7 @@ export default class OptionsComponent {
   /** The mode of the tree that picks a path in the restore target; a database has no paths to pick */
   customRemoteTreeMode = computed(() => {
     const type = this.extendedDataType();
-    return type === POSTGRESQL_EXTENDED_DATA_TYPE ? null : type;
+    return type === 'postgresql' || type === 'mysql' ? null : type;
   });
 
   showCustomRemoteRestoreTree = computed(() => {
@@ -317,7 +311,7 @@ export default class OptionsComponent {
   canCheckPermissions = computed(() => {
     const type = this.extendedDataType();
     return (
-      (type === 'o365' || type === 'gsuite' || type === POSTGRESQL_EXTENDED_DATA_TYPE) &&
+      (type === 'o365' || type === 'gsuite' || this.isDatabaseBackup()) &&
       this.isCustomRemoteRestore() &&
       this.customDestinationUrl() !== null
     );
@@ -326,7 +320,7 @@ export default class OptionsComponent {
   checkPermissions() {
     const url = this.customDestinationUrl();
     const type = this.extendedDataType();
-    if (!url || (type !== 'o365' && type !== 'gsuite' && type !== POSTGRESQL_EXTENDED_DATA_TYPE)) return;
+    if (!url || type === null || type === 'diskimage') return;
 
     this.#dialog.open(CustomRemotePermissionsDialog, {
       maxWidth: '700px',
@@ -336,7 +330,7 @@ export default class OptionsComponent {
         url,
         sourcePrefix: this.remoteCustomSourcePrefix() ?? '',
         backupId: this.backupId(),
-        module: type === 'o365' ? 'office365' : type === 'gsuite' ? 'googleworkspace' : POSTGRESQL_SCHEME,
+        module: type === 'o365' ? 'office365' : type === 'gsuite' ? 'googleworkspace' : type,
         mode: 'restore',
       },
     });
@@ -345,11 +339,7 @@ export default class OptionsComponent {
   chooseCustomRemoteDestination() {
     const type = this.extendedDataType();
     const defaultUrlPrefix =
-      type === POSTGRESQL_EXTENDED_DATA_TYPE
-        ? POSTGRESQL_DEFAULT_SOURCE_URL
-        : type === 'o365'
-          ? 'office365://'
-          : 'googleworkspace://';
+      this.databaseKind()?.defaultUrl ?? (type === 'o365' ? 'office365://' : 'googleworkspace://');
 
     const dialogRef = this.#dialog.open(TargetUrlDialog, {
       maxWidth: '700px',
@@ -459,13 +449,15 @@ export default class OptionsComponent {
     const restoreToImageFile = this.optionsFormSignal()?.restoreFrom === 'diskimage-file';
     const restoreToPst = this.optionsFormSignal()?.restoreFrom === 'office365-pst';
 
-    if (restoreToCustomRemote && this.isDatabaseBackup()) {
+    const databaseKind = this.databaseKind();
+    if (restoreToCustomRemote && databaseKind) {
       const value = this.optionsFormSignal();
       const tablesOnly = this.isDatabaseTablesOnly();
-      const result = buildPostgresqlRestorePath(this.customDestinationUrl(), {
+      const result = databaseKind.buildRestorePath(this.customDestinationUrl(), {
         tablesOnly,
         createTables: !!value?.databaseCreateTables,
         allowMixedVersions: !!value?.databaseAllowMixedVersions,
+        skipDefiners: !!value?.databaseSkipDefiners,
       });
 
       if ('error' in result) {
@@ -490,10 +482,10 @@ export default class OptionsComponent {
         this.optionsFormSignal()?.databaseOverwrite ? 'overwrite' : 'saveTimestamp'
       );
       this.#restoreFlowState.setAlternateRestorePath(result.path, this.remoteCustomSourcePrefix());
-      // The rows of single tables are loaded with the columns and the encoding the table of contents records
+      // Loading single tables takes how they are defined from an entry of its own, which is restored too
       const prefix = this.remoteCustomSourcePrefix();
       if (tablesOnly && prefix)
-        this.#restoreFlowState.setAdditionalRestorePaths([postgresqlTableOfContentsPath(files, prefix)]);
+        this.#restoreFlowState.setAdditionalRestorePaths([databaseKind.definitionsPath(files, prefix)]);
       this.optionsForm.controls.includeMetadata.setValue(true);
       this.optionsForm.controls.permissions.setValue(true);
     } else if (restoreToCustomRemote) {

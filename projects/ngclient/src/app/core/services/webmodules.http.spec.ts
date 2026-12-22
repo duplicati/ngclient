@@ -89,6 +89,34 @@ describe('WebModulesService HTTP operations', () => {
     return observer;
   }
 
+  describe.each(['postgresql', 'mysql'] as const)('the %s database module', (module) => {
+    const endpoint = `/test-proxy/api/v1/webmodule/${module}`;
+
+    it('counts the tables', () => {
+      const observer = observe(setup().getDatabaseCounts(module, 'source://?x=1', 'source-1', null));
+      const request = http.expectOne(endpoint);
+      expect(JSON.parse(request.request.body)).toMatchObject({ operation: 'CountItems', url: 'source://?x=1' });
+
+      const result = { tables: { total: 3 }, database: { sizeBytes: 49152 } };
+      request.flush({ Result: { counts: JSON.stringify(result) } });
+      expect(observer.next).toHaveBeenCalledExactlyOnceWith(result);
+    });
+
+    it.each([
+      [false, undefined],
+      [true, 'restore'],
+    ])('checks the database, for a restore: %s', (forRestore, purpose) => {
+      const observer = observe(setup().getDatabasePermissions(module, 'source://?x=1', 'source-1', '7', forRestore));
+      const request = http.expectOne(endpoint);
+      const body = JSON.parse(request.request.body);
+      expect(body).toMatchObject({ operation: 'CheckPermissions', url: 'source://?x=1', 'backup-id': '7' });
+      expect(body.purpose).toBe(purpose);
+
+      request.flush({ Result: { permissions: JSON.stringify(permissions) } });
+      expect(observer.next).toHaveBeenCalledExactlyOnceWith(permissions);
+    });
+  });
+
   describe.each(operations)('$method', ({ method, module, operation, result }) => {
     const endpoint = `/test-proxy/api/v1/webmodule/${module}`;
 
