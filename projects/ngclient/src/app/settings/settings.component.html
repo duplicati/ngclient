@@ -43,25 +43,39 @@
         </div>
 
         <div class="right multiple">
-          <sh-toggle class="primary raised">
-            <input
-              id="disable-console-control"
-              type="checkbox"
-              [formField]="consoleControlField"
-              (keydown.space)="$event.stopPropagation()"
-              (change)="toggleConsoleControl(consoleControlField().value())" />
-            @if (consoleControlDisabled()) {
-              <label for="disable-console-control" i18n>
-                Remote control disabled
-                <sh-icon suffix [shTooltip]="remoteControlTooltip()">info</sh-icon>
-              </label>
-            } @else {
-              <label for="disable-console-control" i18n>
-                Remote control enabled
-                <sh-icon suffix [shTooltip]="remoteControlTooltip()">info</sh-icon>
-              </label>
-            }
-          </sh-toggle>
+          @if (hasConsoleControlLevel()) {
+            <sh-select
+              id="console-control-level"
+              [options]="consoleControlLevelOptions"
+              [disabled]="updatingConsoleControl()"
+              value="value"
+              label="label"
+              [isClearable]="false"
+              (selectedOptionsChange)="updateConsoleControlLevel($event)">
+              <input type="text" appNullableText [formField]="consoleControlLevelField" />
+            </sh-select>
+            <p id="console-control-level-description">{{ consoleControlLevelDescription() }}</p>
+          } @else {
+            <sh-toggle class="primary raised">
+              <input
+                id="disable-console-control"
+                type="checkbox"
+                [formField]="consoleControlField"
+                (keydown.space)="$event.stopPropagation()"
+                (change)="toggleConsoleControl(consoleControlField().value())" />
+              @if (consoleControlDisabled()) {
+                <label for="disable-console-control" i18n>
+                  Remote control disabled
+                  <sh-icon suffix [shTooltip]="remoteControlTooltip()">info</sh-icon>
+                </label>
+              } @else {
+                <label for="disable-console-control" i18n>
+                  Remote control enabled
+                  <sh-icon suffix [shTooltip]="remoteControlTooltip()">info</sh-icon>
+                </label>
+              }
+            </sh-toggle>
+          }
 
           <sh-toggle class="primary raised">
             <input

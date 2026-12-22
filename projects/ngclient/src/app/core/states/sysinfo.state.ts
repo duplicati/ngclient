@@ -107,6 +107,11 @@ export class SysinfoState {
 
   hasPauseSchedule = computed(() => (this.systemInfo()?.APIExtensions ?? []).includes('v1:server:pause-schedule'));
 
+  // True if the server has the "console-control-level" setting; without it there is only the on/off setting
+  hasConsoleControlLevel = computed(() =>
+    (this.systemInfo()?.APIExtensions ?? []).includes('v1:serversettings:console-control-level')
+  );
+
   // True if the server can pause itself while the connection is metered
   hasPauseOnMeteredConnection = computed(() =>
     (this.systemInfo()?.APIExtensions ?? []).includes('v1:server:pause-on-metered-connection')
