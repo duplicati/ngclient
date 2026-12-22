@@ -39,6 +39,7 @@ import { BytesPipe } from '../../core/pipes/byte.pipe';
 import { ServerStateService } from '../../core/services/server-state.service';
 import { SysinfoState } from '../../core/states/sysinfo.state';
 import { RestoreFlowState } from '../restore-flow.state';
+import { DiskImageBrowserDialog } from './disk-image-browser-dialog/disk-image-browser-dialog';
 import {
   fileVersionsFromList,
   fileVersionsFromResponse,
@@ -164,6 +165,28 @@ export default class SelectFilesComponent {
       !this.isSync() &&
       (this.#sysinfo.systemInfo()?.Options?.some((x) => x.Name === 'list-missing-from-source') ?? false)
   );
+  #selectedTime = computed(
+    () => this.versionOptions().find((option) => option.Version.toString() === this.selectOption())?.Time ?? null
+  );
+  // The files in the partitions of a disk image backup can be browsed without restoring the disk
+  canBrowseDiskImage = computed(
+    () => this.extendedDataType() === 'diskimage' && !!this.backupId() && !!this.#selectedTime()
+  );
+
+  browseDiskImage() {
+    const backupId = this.backupId();
+    const time = this.#selectedTime();
+    if (!this.canBrowseDiskImage() || !backupId || !time) return;
+
+    this.#dialog.open(DiskImageBrowserDialog, {
+      maxWidth: '900px',
+      maxHeight: '85vh',
+      width: '100%',
+      closeOnOutsideClick: false,
+      data: { backupId, time },
+    });
+  }
+
   missingOnly = computed(() => this.inputForm.missingOnly().value() && this.canListMissingFiles());
   #missingRequest = computed(() => {
     if (!this.missingOnly()) return null;
