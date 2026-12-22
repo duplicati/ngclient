@@ -51,6 +51,17 @@ describe('destination configuration lookup', () => {
   });
 
   describe('getAllConfigurationsByKey', () => {
+    it('finds the Yandex Disk preset by its key and search term', () => {
+      expect(getAllConfigurationsByKey('yandex')).toEqual([
+        expect.objectContaining({
+          key: 'webdav',
+          customKey: 'yandex',
+          displayName: 'Yandex Disk',
+          searchTerms: 'yandex',
+        }),
+      ]);
+    });
+
     it('returns every configuration sharing a primary key', () => {
       const configurations = getAllConfigurationsByKey('storj');
 
