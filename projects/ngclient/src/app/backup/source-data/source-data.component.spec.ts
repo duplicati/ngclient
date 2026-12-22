@@ -65,7 +65,10 @@ describe('SourceDataComponent form contracts', () => {
     const systemInfo = signal({
       DirectorySeparator: '/',
       OSType: 'Linux',
-      SpecialFolders: [{ ID: '%HOME%', Path: '/root' }],
+      SpecialFolders: [
+        { ID: '%HOME%', Path: '/root' },
+        { ID: '%USER_HOME_alice%', Path: '/home/alice' },
+      ],
     });
     TestBed.configureTestingModule({
       imports: [SourceDataComponent],
@@ -200,10 +203,24 @@ describe('SourceDataComponent form contracts', () => {
     expect(component.displayPath('%MY_DOCUMENTS%/Screenshots/')).toBe('Documents/Screenshots');
     expect(component.displayPath('%DESKTOP%')).toBe('Desktop');
     expect(component.displayPath('%QNAP_SHARE_Multimedia%/Photos/')).toBe('Multimedia/Photos');
+    expect(component.displayPath('%USER_HOME_alice%/Documents/')).toBe('Home (alice)/Documents');
     expect(component.displayPath('%HYPERV%')).toBe('Hyper-V Machines');
     expect(component.displayPath('%HYPERV%\\abc-123')).toBe('Hyper-V Machines\\abc-123');
     expect(component.displayPath('%MSSQL%')).toBe('Microsoft SQL Server');
     expect(component.displayPath('/Applications/')).toBe('/Applications/');
+  });
+
+  it('uses the user home badge only for the root and resolves its path without changing the source', async () => {
+    const root = '%USER_HOME_alice%';
+    const child = root + '/Documents/';
+    await render(root + '\0' + child);
+    const component = fixture.componentInstance;
+    expect(component.displayPath(root)).toBe('Home (alice)');
+    expect(component.sourcePathIcon(root)).toMatchObject({ icon: 'folder', badge: { icon: 'user' } });
+    expect(component.sourcePathIcon(child)).toEqual({ icon: 'folder', badge: null });
+    expect(component.resolvedShortcutPath(root)).toBe('/home/alice');
+    expect(component.resolvedShortcutPath(child)).toBe('/home/alice/Documents/');
+    expect(state.sourcePath()).toBe(root + '\0' + child);
   });
 
   it('names Hyper-V machines from the server listing and keeps the GUID when unknown', async () => {
