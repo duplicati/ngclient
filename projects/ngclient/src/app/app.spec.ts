@@ -54,6 +54,28 @@ describe('App', () => {
 
 describe('App page title', () => {
   const originalTitle = document.title;
+  const mark = '\u2063';
+  const postMessage = vi.fn<(message: { type: string; id: string }) => void>();
+  const close = vi.fn();
+  const openedChannel = vi.fn();
+  let receive: (data: unknown) => void;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.stubGlobal(
+      'BroadcastChannel',
+      class {
+        onmessage?: (event: { data: unknown }) => void;
+        postMessage = postMessage;
+        close = close;
+
+        constructor(name: string) {
+          openedChannel(name);
+          receive = (data) => this.onmessage?.({ data });
+        }
+      }
+    );
+  });
 
   function create() {
     TestBed.configureTestingModule({
@@ -63,24 +85,64 @@ describe('App page title', () => {
         { provide: RelayconfigState, useValue: { fetchConfig: vi.fn() } },
       ],
     });
-    TestBed.createComponent(App).detectChanges();
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    return fixture;
   }
 
   afterEach(() => {
     delete (window as { BRANDING_NAME?: unknown }).BRANDING_NAME;
     document.title = originalTitle;
     TestBed.resetTestingModule();
+    vi.unstubAllGlobals();
   });
 
   it('shows the branding name of the build', () => {
     (window as { BRANDING_NAME?: unknown }).BRANDING_NAME = 'Acme Backup';
     create();
-    expect(document.title).toBe('Acme Backup');
+    expect(document.title).toBe('Acme Backup' + mark);
   });
 
   it('keeps the title of the page without a branding name', () => {
     document.title = 'Duplicati ngclient';
     create();
-    expect(document.title).toBe('Duplicati ngclient');
+    expect(document.title).toBe('Duplicati ngclient' + mark);
+  });
+
+  it('yields to another tab and can reclaim this tab without destroying the routed view', () => {
+    document.title = 'Duplicati';
+    const fixture = create();
+    const host: HTMLElement = fixture.nativeElement;
+    const outlet = host.querySelector('router-outlet');
+    const announcement = postMessage.mock.calls[0][0];
+    expect(openedChannel).toHaveBeenCalledWith('duplicati-ui');
+    expect(announcement).toEqual({ type: 'opened', id: expect.any(String) });
+
+    receive(announcement);
+    receive({ type: 'opened' });
+    fixture.detectChanges();
+    expect(host.querySelector('.other-tab-overlay')).toBeNull();
+    expect(document.title).toBe('Duplicati' + mark);
+
+    receive({ type: 'opened', id: 'another-tab' });
+    fixture.detectChanges();
+    expect(document.title).toBe('Duplicati');
+    expect(host.querySelector('h1')?.textContent).toBe('Open in another tab');
+    expect(host.querySelector('router-outlet')).toBe(outlet);
+    host.querySelector<HTMLButtonElement>('.other-tab-overlay button')!.click();
+    fixture.detectChanges();
+    expect(document.title).toBe('Duplicati' + mark);
+    expect(host.querySelector('.other-tab-overlay')).toBeNull();
+    expect(postMessage.mock.calls).toEqual([[announcement], [announcement]]);
+
+    fixture.destroy();
+    expect(close).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the title marker when BroadcastChannel is unavailable', () => {
+    vi.stubGlobal('BroadcastChannel', undefined);
+    document.title = 'Duplicati';
+    create();
+    expect(document.title).toBe('Duplicati' + mark);
   });
 });
