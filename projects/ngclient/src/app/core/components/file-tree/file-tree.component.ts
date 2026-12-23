@@ -113,6 +113,12 @@ declare global {
 // The \0 character cannot appear in real filesystem paths, so it never collides with a real node.
 const LOAD_MORE_ID_SUFFIX = '\0load-more';
 
+// Suffix of the synthetic node that shows more of a listing that is already loaded.
+const SHOW_MORE_ID_SUFFIX = '\0show-more';
+
+/** The rows of a local folder that are shown at a time. The browser stalls on a folder with thousands of rows. */
+export const LOCAL_ROWS_PER_STEP = 500;
+
 @Component({
   selector: 'app-file-tree',
   imports: [
@@ -219,6 +225,12 @@ export default class FileTreeComponent {
   #inputRef = signal<HTMLInputElement | null>(null);
   treeSearchQuery = signal<string>('');
   treeNodes = signal<TreeNode[]>([]);
+  // Every row is looked up while the tree is built, so a folder with many entries needs an index
+  #treeNodesById = computed(() => {
+    const nodes = new Map<string, TreeNode>();
+    for (const node of this.treeNodes()) if (node.id && !nodes.has(node.id)) nodes.set(node.id, node);
+    return nodes;
+  });
   pathDelimiter = computed(() => this.#sysInfo.systemInfo()?.DirectorySeparator ?? '');
 
   // Boolean guard to prevent remote eval from being called when not needed
@@ -302,7 +314,7 @@ export default class FileTreeComponent {
 
     return currentPaths
       .map((x) => {
-        const path = this.treeNodes().find((n) => n.id === x)?.resolvedpath ?? x;
+        const path = this.#treeNodesById().get(x)?.resolvedpath ?? x;
         return this.#sysInfo.resolveShorthandPath(path);
       })
       .join('\0');
@@ -764,7 +776,7 @@ export default class FileTreeComponent {
 
   #isNodeWithinSources(currentPaths: string[], nodeId: string): boolean {
     const sources = this.#resolveWithRemoteSource(currentPaths.filter((x) => !this.#isFilter(x)));
-    const resolvedNodeId = this.#resolveNodeId(this.treeNodes().find((x) => x.id === nodeId)) ?? nodeId;
+    const resolvedNodeId = this.#resolveNodeId(this.#treeNodesById().get(nodeId)) ?? nodeId;
     return isPathWithinSources(nodeId, resolvedNodeId, sources);
   }
 
@@ -783,7 +795,7 @@ export default class FileTreeComponent {
     const filters = currentPaths.filter((x) => this.#isFilter(x));
     const isMultiSelect = this.multiSelect();
     // If we are resolving paths, also match against the resolved path
-    const resolvedNodeId = this.#resolveNodeId(this.treeNodes().find((x) => x.id === nodeId)) ?? nodeId;
+    const resolvedNodeId = this.#resolveNodeId(this.#treeNodesById().get(nodeId)) ?? nodeId;
 
     if (sources.length === 0) return result;
 
@@ -1046,7 +1058,55 @@ export default class FileTreeComponent {
   }
 
   visibleTreeChildren(nodes: FileTreeNode[]) {
-    return nodes.filter((node) => node.isLoadMore || !node.hidden || this._showHiddenNodes());
+    return this.#limitLocalRows(nodes.filter((node) => node.isLoadMore || !node.hidden || this._showHiddenNodes()));
+  }
+
+  // The number of rows to show per folder, for the folders where more were asked for
+  #shownRows = signal<ReadonlyMap<string, number>>(new Map());
+
+  // The paths that are selected or excluded by name
+  #explicitPaths = computed(() => new Set(this.currentPathArray().map((x) => (this.#isFilter(x) ? x.slice(1) : x))));
+
+  // The local filesystem is listed in one go, while the server pages the other listings.
+  // Rows that are part of the selection or are opened are always shown.
+  #limitLocalRows(nodes: FileTreeNode[]): FileTreeNode[] {
+    if (nodes.length <= LOCAL_ROWS_PER_STEP) return nodes;
+    if (this.searchMode() || this.isByBackupSettings() || this.customRemoteMode() !== null || nodes[0].remoteSource)
+      return nodes;
+
+    const parentPath = nodes[0].parentPath;
+    const limit = this.#shownRows().get(parentPath) ?? LOCAL_ROWS_PER_STEP;
+    const explicitPaths = this.#explicitPaths();
+    const shown = nodes.filter(
+      (node, index) =>
+        index < limit || node.children.length > 0 || node.isIndeterminate || explicitPaths.has(node.id ?? '')
+    );
+    const remaining = nodes.length - shown.length;
+    if (remaining === 0) return nodes;
+
+    return [
+      ...shown,
+      {
+        id: `${parentPath}${SHOW_MORE_ID_SUFFIX}`,
+        text: $localize`Show more (${remaining}:count: not shown)`,
+        cls: 'load-more',
+        parentPath,
+        children: [],
+        isLoadMore: true,
+        isShowMore: true,
+        accepted: true,
+        evalState: TreeEvalEnum.None,
+        isIndeterminate: false,
+      } as any as FileTreeNode,
+    ];
+  }
+
+  #showMoreRows(node: FileTreeNode) {
+    const parentPath = node.parentPath;
+    this.#shownRows.update((shown) =>
+      new Map(shown).set(parentPath, (shown.get(parentPath) ?? LOCAL_ROWS_PER_STEP) + LOCAL_ROWS_PER_STEP)
+    );
+    if (!this.visibleTreeRows().some((row) => row.node.id === node.id)) this.#restoreFocusAfterLoadMore(parentPath);
   }
 
   /**
@@ -1252,8 +1312,8 @@ export default class FileTreeComponent {
   #rangeRows(): FileTreeNode[] {
     const rows: FileTreeNode[] = [];
     const visit = (nodes: FileTreeNode[]) => {
-      for (const node of nodes) {
-        if (node.hidden && !this._showHiddenNodes()) continue;
+      // A range must not select rows that are not shown
+      for (const node of this.visibleTreeChildren(nodes)) {
         if (!node.isLoadMore) rows.push(node);
         visit(node.children);
       }
@@ -1378,6 +1438,7 @@ export default class FileTreeComponent {
       const prefix = node.id as string;
       this.#expandedPaths.update((paths) => new Set([...paths].filter((x) => !x.startsWith(prefix))));
       this.treeNodes.update((y) => y.filter((z) => !z.id?.startsWith(prefix) || z.id === node.id));
+      this.#shownRows.update((shown) => new Map([...shown].filter(([x]) => !x.startsWith(prefix))));
     } else {
       this.#getPath(node, path);
     }
@@ -1386,6 +1447,10 @@ export default class FileTreeComponent {
   loadMore($event: Event, node: FileTreeNode) {
     $event.stopPropagation();
     if (!node.isLoadMore) return;
+    if (node.isShowMore) {
+      this.#showMoreRows(node);
+      return;
+    }
     if (this.isLoading() !== null) return;
 
     this.#getPath(node, node.parentPath || ROOTPATH, node.loadMoreOffset ?? null);

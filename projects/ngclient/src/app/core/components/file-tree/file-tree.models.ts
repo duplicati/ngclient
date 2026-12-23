@@ -23,6 +23,8 @@ export type TreeNode = TreeNodeDto & {
   parentPath: string;
   isLoadMore?: boolean;
   loadMoreOffset?: number | null;
+  /** A load more row that shows more of what is already loaded, without asking the server. */
+  isShowMore?: boolean;
   /** Last-modified timestamp (ISO 8601) when a listing provides one. */
   lastModified?: string | null;
 };
