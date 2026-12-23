@@ -31,6 +31,8 @@ export class DestinationListComponent {
 
   showAsSources = input<boolean>(false);
   moduleType = input<RemoteDestinationType>('Backend');
+  /** Lists only storage destinations as restore destinations */
+  storageOnly = input<boolean>(false);
   setDestination = output<string>();
 
   inputForm = form(signal({ destinationSearchTerm: '', showAllDestinations: false }));
@@ -43,7 +45,9 @@ export class DestinationListComponent {
       case 'SourceProvider':
         return this.#destinationState.sourceProviderOptions();
       case 'RestoreDestinationProvider':
-        return this.#destinationState.restoreDestinationOptions();
+        return this.storageOnly()
+          ? this.#destinationState.storageRestoreOptions()
+          : this.#destinationState.restoreDestinationOptions();
       case 'Backend':
       default:
         return this.#destinationState.backendDestinationOptions();

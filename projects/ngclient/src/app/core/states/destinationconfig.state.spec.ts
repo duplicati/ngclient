@@ -3,7 +3,38 @@ import { TestBed } from '@angular/core/testing';
 import { afterEach, describe, expect, it } from 'vitest';
 import { IDynamicModule } from '../openapi';
 import { DestinationConfigState } from './destinationconfig.state';
+import { DuplicatiServer } from '../openapi';
 import { SysinfoState } from './sysinfo.state';
+
+describe('Storage destinations to restore to', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  function options(backends: string[], restores: string[]) {
+    const toModules = (keys: string[]) => keys.map((x) => ({ Key: x, DisplayName: x, Description: x, Options: [] }));
+    TestBed.configureTestingModule({ providers: [{ provide: DuplicatiServer, useValue: {} }] });
+    TestBed.inject(SysinfoState).systemInfo.set({
+      BackendModules: toModules(backends),
+      RestoreDestinationProviderModules: toModules(restores),
+    } as any);
+    return TestBed.inject(DestinationConfigState)
+      .storageRestoreOptions()
+      .map((x) => x.key);
+  }
+
+  it('lists the backends the server can restore to, without the local folder', () => {
+    const backends = ['file', 'webdav', 'ssh', 'ftp', 'office365'];
+    expect(options(backends, ['diskimage', 'postgresql', 'file', 'webdav', 'ssh'])).toEqual([
+      'webdav',
+      'yandex',
+      'nextcloud',
+      'ssh',
+    ]);
+  });
+
+  it('is empty on a server that only has the special restore modules', () => {
+    expect(options(['file', 'webdav'], ['diskimage', 'postgresql', 'office365'])).toEqual([]);
+  });
+});
 
 describe('DestinationConfigState provider options', () => {
   afterEach(() => TestBed.resetTestingModule());

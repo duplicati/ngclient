@@ -237,7 +237,9 @@ export class RestoreFlowState implements OnDestroy {
           options: this.#getRestoreOptions(
             this.canRegisterRestoredItems() && (optionsValue.registerRestoredItems ?? false),
             optionsValue.handleExisting === 'skipExisting' &&
-              (optionsValue.restoreFrom === 'original' || optionsValue.restoreFrom === 'pickLocation') &&
+              (optionsValue.restoreFrom === 'original' ||
+                optionsValue.restoreFrom === 'pickLocation' ||
+                optionsValue.restoreFrom === 'storage') &&
               !this.isSync()
           ),
           ...(download ? { download: true } : {}),

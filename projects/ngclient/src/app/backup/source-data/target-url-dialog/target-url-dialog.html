@@ -1,5 +1,9 @@
 <header>
-  <h3 class="title-30" i18n>Remote source</h3>
+  @if (storageOnly()) {
+    <h3 class="title-30" i18n>Storage destination</h3>
+  } @else {
+    <h3 class="title-30" i18n>Remote source</h3>
+  }
 </header>
 
 <section content>
@@ -7,7 +11,8 @@
 
   @if (!hasDestination) {
     <app-destination-list
-      [showAsSources]="true"
+      [showAsSources]="!storageOnly()"
+      [storageOnly]="storageOnly()"
       [moduleType]="moduleType()"
       (setDestination)="setDestination($event)"></app-destination-list>
   }
@@ -25,7 +30,7 @@
       [suppressErrorDialogs]="suppressErrorDialogs()"
       [askToCreate]="askToCreate()"
       [testExpectation]="expectedResult()"
-      [readOnlyTest]="true"
+      [readOnlyTest]="!storageOnly()"
       [moduleType]="moduleType()"></app-test-url>
 
     <app-single-destination

@@ -41,6 +41,8 @@ export class TargetUrlDialog {
     askToCreate: boolean;
     expectedResult: TestExpectation;
     suppressErrorDialogs: boolean;
+    /** Offers only storage destinations as the restore destination */
+    storageOnly?: boolean;
   }>();
   closed = output<string | null>();
 
@@ -51,6 +53,7 @@ export class TargetUrlDialog {
   suppressErrorDialogs = signal<boolean>(false);
   backupId = signal<string | null>(null);
   sourcePrefix = signal<string | null>(null);
+  storageOnly = signal<boolean>(false);
 
   dataEffect = effect(() => {
     const data = this.data();
@@ -64,6 +67,7 @@ export class TargetUrlDialog {
       this.suppressErrorDialogs.set(data.suppressErrorDialogs);
     data?.backupId && this.backupId.set(data.backupId);
     data?.sourcePrefix && this.sourcePrefix.set(data.sourcePrefix);
+    this.storageOnly.set(data?.storageOnly ?? false);
   });
 
   testSignal = signal<TestState>(null);

@@ -40,7 +40,10 @@
         }
       } @else {
         <!-- testExpectation() === 'any' -->
-        @if (testResponse()?.containsBackup) {
+        @if (moduleType() === 'RestoreDestinationProvider') {
+          <!-- The test of a restore destination does not tell what it holds -->
+          <sh-alert class="simple success" i18n>Success! Test completed.</sh-alert>
+        } @else if (testResponse()?.containsBackup) {
           <sh-alert class="simple success" i18n>Success! Test completed, backup found.</sh-alert>
         } @else if (testResponse()?.anyFilesFound) {
           <sh-alert class="simple success" i18n>Success! Test completed, destination contains files.</sh-alert>
