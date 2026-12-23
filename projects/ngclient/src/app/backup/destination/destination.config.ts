@@ -1753,10 +1753,9 @@ export const DESTINATION_CONFIG: DestinationConfig = [
   {
     key: 'webdav',
     customKey: NEXTCLOUD_KEY,
-    backupDestinationOnly: true,
     displayName: $localize`Nextcloud / ownCloud`,
     description: $localize`Store backups in Nextcloud or ownCloud Server using WebDAV.`,
-    sourceDescription: null,
+    sourceDescription: $localize`Use files from Nextcloud or ownCloud Server as a remote source.`,
     icon: 'assets/dest-icons/webdav.png',
     searchTerms: 'nextcloud owncloud',
     customFields: {
