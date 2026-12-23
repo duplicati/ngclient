@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ShipDialogService } from '@ship-ui/core/ship-dialog';
-import { Subject } from 'rxjs';
+import { EMPTY, Observable, of, Subject, throwError } from 'rxjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   ConfirmDialogComponent,
@@ -64,6 +64,7 @@ describe('SelectFilesComponent restore database repair', () => {
       pending.push(request);
       return request.asObservable();
     });
+    const listFilesets = vi.fn((): Observable<unknown> => EMPTY);
     const open = vi.fn(
       (_component: unknown, _options: { data: ConfirmDialogData; closed: (retry: boolean) => void }) => {}
     );
@@ -74,7 +75,11 @@ describe('SelectFilesComponent restore database repair', () => {
         { provide: ServerStateService, useValue: { waitForTaskToComplete: wait } },
         {
           provide: DuplicatiServer,
-          useValue: { postApiV1BackupByIdRepairupdate: repair, postApiV2BackupListFolder: listFolder },
+          useValue: {
+            postApiV1BackupByIdRepairupdate: repair,
+            postApiV2BackupListFolder: listFolder,
+            postApiV2BackupListFilesets: listFilesets,
+          },
         },
         { provide: ShipDialogService, useValue: { open } },
         {
@@ -103,8 +108,53 @@ describe('SelectFilesComponent restore database repair', () => {
       tasks[index].complete();
       fixture.detectChanges();
     };
-    return { component: fixture.componentInstance, flow, repair, wait, listFolder, open, startTask, finishTask };
+    return {
+      component: fixture.componentInstance,
+      flow,
+      repair,
+      wait,
+      listFolder,
+      listFilesets,
+      open,
+      startTask,
+      finishTask,
+    };
   }
+
+  it('reads the skipped files of an older version when it is repaired, and keeps it selected', () => {
+    const { component, flow, listFilesets, startTask, finishTask } = setup();
+    flow.versionOptionsLoading.set(false);
+    fixture.detectChanges();
+    flow.selectOption.set('1');
+    fixture.detectChanges();
+    expect(component.selectedPathCounts()?.SkippedPaths).toBeUndefined();
+    expect(listFilesets).not.toHaveBeenCalled();
+
+    // The temporary database only has the repaired version, so it has another number there
+    const repaired = { Version: 0, Time: new Date(otherTime).toISOString(), SkippedPaths: 3, IncompletePaths: 0 };
+    listFilesets.mockReturnValue(of({ Data: [repaired] }));
+    startTask(1);
+    finishTask({ Status: 'Completed' });
+
+    expect(listFilesets).toHaveBeenCalledExactlyOnceWith({
+      body: { BackupId: 'temp-42', ForceRemoteListing: false },
+    });
+    expect(flow.selectOption()).toBe('1');
+    expect(component.selectedPathCounts()?.SkippedPaths).toBe(3);
+    flow.selectOption.set('0');
+    fixture.detectChanges();
+    expect(component.selectedPathCounts()?.SkippedPaths).toBeUndefined();
+  });
+
+  it('lists folders when the skipped files cannot be read', () => {
+    const { listFolder, listFilesets, open, startTask, finishTask } = setup();
+    listFilesets.mockReturnValue(throwError(() => new Error('Database in use')));
+    startTask();
+    finishTask({ Status: 'Completed' });
+    expect(listFilesets).toHaveBeenCalledTimes(1);
+    expect(listFolder).toHaveBeenCalledTimes(1);
+    expect(open).not.toHaveBeenCalled();
+  });
 
   it('starts repair and does not list folders while the task is pending', () => {
     const { component, repair, wait, listFolder, startTask } = setup();

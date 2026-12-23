@@ -26,6 +26,15 @@ form {
   font-style: italic;
 }
 
+.skipped,
+.path-problems p {
+  color: var(--warn-9);
+}
+
+.path-problems p {
+  margin: 0;
+}
+
 .label {
   color: var(--base-9);
 }

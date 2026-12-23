@@ -44,6 +44,9 @@ type ListResultFileset = {
   readonly FileCount?: number | undefined;
   readonly FileSizes?: number | undefined;
   readonly Label?: string | null | undefined;
+  // Source paths the backup could not read, or had a problem reading
+  readonly SkippedPaths?: number | undefined;
+  readonly IncompletePaths?: number | undefined;
 };
 
 @Injectable({
@@ -400,6 +403,8 @@ export class RestoreFlowState implements OnDestroy {
                   FileCount: x.FileCount ?? undefined,
                   FileSizes: x.FileSizes ?? undefined,
                   Label: x.Label ?? undefined,
+                  SkippedPaths: x.SkippedPaths ?? undefined,
+                  IncompletePaths: x.IncompletePaths ?? undefined,
                 }))
               );
               this.backup.set(backup);

@@ -47,6 +47,8 @@ import {
   type FileVersion,
 } from './file-versions';
 
+type PathCounts = { SkippedPaths?: number | null; IncompletePaths?: number | null };
+
 const fb = new FormBuilder();
 
 export const createRestoreSelectFilesForm = () => {
@@ -126,6 +128,12 @@ export default class SelectFilesComponent {
   loadingRootPath = signal(false);
   isRepairing = computed(() => this.#activeRepairIds().length > 0);
   loadedVersions = signal<{ [key: string]: boolean }>({});
+  // Kept apart from the version options, as replacing those selects the newest version again
+  #repairedPathCounts = signal<{ backupId: string; byTime: Map<number, PathCounts> } | null>(null);
+  selectedPathCounts = computed(() => {
+    const selected = this.versionOptions().find((option) => option.Version.toString() === this.selectOption());
+    return selected ? this.pathCounts(selected) : null;
+  });
 
   // Either endpoint can list the versions: the v2 one is preferred, and the v1 one is the fallback
   canShowFileVersions = computed(
@@ -373,6 +381,7 @@ export default class SelectFilesComponent {
             if (this.#requestedRepairVersion === versionId) this.#requestedRepairVersion = null;
             if (task.Status === 'Completed' && task.ErrorMessage == null) {
               this.loadedVersions.update((versions) => ({ ...versions, [versionId]: true }));
+              this.#loadRepairedPathCounts(backupId);
             } else if (task.Status === 'Failed' || (task.Status === 'Completed' && task.ErrorMessage != null)) {
               this.#dialog.open(ConfirmDialogComponent, {
                 data: {
@@ -391,6 +400,34 @@ export default class SelectFilesComponent {
               });
             }
           });
+      });
+  }
+
+  /** The number of source paths the backup could not read, or had a problem reading, for a version */
+  pathCounts(option: PathCounts & { Time: string }): PathCounts {
+    const repaired = this.#repairedPathCounts();
+    // The versions are matched by time, as a new backup changes their numbers
+    return (repaired?.backupId === this.backupId() && repaired?.byTime.get(Date.parse(option.Time))) || option;
+  }
+
+  // The backup files do not show the counts, so they are read when the temporary database has the version.
+  // The version can be restored without them, so an error is not reported.
+  #loadRepairedPathCounts(backupId: string) {
+    if (!this.#sysinfo.hasV2ListOperations()) return;
+    defer(() =>
+      this.#dupServer.postApiV2BackupListFilesets({ body: { BackupId: backupId, ForceRemoteListing: false } })
+    )
+      .pipe(takeUntil(this.abortLoading$), takeUntilDestroyed(this.#destroyRef))
+      .subscribe({
+        next: (res) =>
+          this.#repairedPathCounts.update((previous) => ({
+            backupId,
+            byTime: new Map([
+              ...(previous?.backupId === backupId ? previous.byTime : []),
+              ...(res.Data ?? []).map((x) => [Date.parse(x.Time), x] as const),
+            ]),
+          })),
+        error: () => {},
       });
   }
 

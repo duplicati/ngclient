@@ -36,6 +36,11 @@
           @if (option.IsFullBackup === false) {
             <span class="partial" i18n>(partial)</span>
           }
+          @if (pathCounts(option).SkippedPaths; as skipped) {
+            <span class="skipped" i18n>
+              {skipped, plural, =1 {(1 skipped)} other {({{ skipped | number }} skipped)}}
+            </span>
+          }
           @if (option.Label) {
             <br />
             <span class="label">{{ option.Label }}</span>
@@ -43,6 +48,27 @@
         </div>
       </ng-template>
     </sh-select>
+
+    @if (selectedPathCounts()?.SkippedPaths || selectedPathCounts()?.IncompletePaths) {
+      <div class="path-problems" role="status">
+        @if (selectedPathCounts()?.SkippedPaths; as skipped) {
+          <p class="skipped-paths" i18n>
+            {skipped, plural,
+              =1 {The backup could not read 1 file or folder and left it out of this version. An older version may still have it.}
+              other {The backup could not read {{ skipped | number }} files or folders and left them out of this version. An older version may still have them.}
+            }
+          </p>
+        }
+        @if (selectedPathCounts()?.IncompletePaths; as incomplete) {
+          <p class="incomplete-paths" i18n>
+            {incomplete, plural,
+              =1 {The backup had problems reading 1 file or folder in this version, so some of its data may be missing.}
+              other {The backup had problems reading {{ incomplete | number }} files or folders in this version, so some of their data may be missing.}
+            }
+          </p>
+        }
+      </div>
+    }
 
     @if (isRepairing() || versionOptionsLoading() || loadingRootPath()) {
       <sh-progress-bar class="indeterminate primary"></sh-progress-bar>

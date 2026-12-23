@@ -5878,6 +5878,16 @@
           "Label": {
             "type": "string",
             "nullable": true
+          },
+          "SkippedPaths": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "IncompletePaths": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
           }
         },
         "additionalProperties": false

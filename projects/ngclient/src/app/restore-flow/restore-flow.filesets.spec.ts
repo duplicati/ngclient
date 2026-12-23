@@ -29,6 +29,8 @@ const fileset = {
   FileCount: 1,
   FileSizes: 3,
   Label: 'First backup',
+  SkippedPaths: 2,
+  IncompletePaths: 1,
 };
 const success = {
   Success: true,
@@ -476,7 +478,8 @@ describe('RestoreFlowState fileset/backup HTTP ordering', () => {
     filesets.flush([{ ...fileset, IsFullBackup: 1 }]);
     await settle();
     expect(open).not.toHaveBeenCalled();
-    expect(state.versionOptions()).toEqual([fileset]);
+    // The V1 endpoint does not report the skipped files
+    expect(state.versionOptions()).toEqual([{ ...fileset, SkippedPaths: undefined, IncompletePaths: undefined }]);
     expect(state.versionOptionsLoading()).toBe(false);
     http.expectNone(filesetsUrl);
   });
