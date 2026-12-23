@@ -24,7 +24,8 @@ export function mapLocale(locale: string | null | undefined) {
 }
 
 export function getLocale(): Locales {
-  const appLang = localStorage.getItem('v1:duplicati:locale') || DEFAULT_LOCALE;
+  // Without a saved language, use the one LanguageGuard saves after the application has started
+  const appLang = localStorage.getItem('v1:duplicati:locale') || navigator.language;
   const locale = resolveLocale(appLang);
 
   // Try to resolve the mapped locale, falling back to base language

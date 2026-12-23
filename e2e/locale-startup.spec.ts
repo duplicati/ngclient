@@ -49,3 +49,16 @@ for (const failure of ['http', 'json', 'network']) {
     expect(errors).toEqual([]);
   });
 }
+
+test.describe('with a German browser', () => {
+  test.use({ locale: 'de-DE' });
+
+  test('uses the browser language on the first visit', async ({ page }) => {
+    await page.route('**/locale/messages.de_DE.json', (route) =>
+      route.fulfill({ status: 200, json: { translations } })
+    );
+    await page.goto('/login');
+    await expect(page.getByPlaceholder('Translated password placeholder')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Translated login', exact: true })).toBeVisible();
+  });
+});
