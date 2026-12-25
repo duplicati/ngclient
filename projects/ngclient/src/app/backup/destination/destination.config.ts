@@ -2605,6 +2605,77 @@ export const DESTINATION_CONFIG: DestinationConfig = [
     },
   },
   {
+    key: 'imap',
+    displayName: $localize`IMAP mailbox`,
+    description: $localize`Create backups of an IMAP mailbox.`,
+    sourceDescription: $localize`Use the messages of an IMAP mailbox as a remote source.`,
+    searchTerms: 'imap mail email e-mail mailbox inbox',
+    icon: 'assets/dest-icons/imap.svg',
+    customFields: {
+      server: {
+        type: 'Hostname',
+        name: 'server',
+        shortDescription: $localize`Server`,
+        longDescription: $localize`The name of the IMAP server, such as imap.example.com.`,
+        formElement: (defaultValue?: string) => fb.control<string>(defaultValue ?? ''),
+        isMandatory: true,
+      },
+      port: {
+        type: 'Integer',
+        name: 'port',
+        shortDescription: $localize`Port`,
+        longDescription: $localize`Leave empty to use port 993 with SSL and port 143 without it.`,
+        formElement: (defaultValue?: string) => fb.control<string>(defaultValue ?? ''),
+      },
+      path: {
+        // Not a Path field, as the folder browser lists the escaped names of the backup
+        type: 'String',
+        name: 'path',
+        shortDescription: $localize`Mail folder`,
+        longDescription: $localize`The mail folder to back up, with the folders below it. Separate the levels with a slash, as in Archive/2025. Leave empty for the whole mailbox.`,
+        formElement: (defaultValue?: string) => fb.control<string>(defaultValue ?? ''),
+      },
+    },
+    dynamicFields: [
+      {
+        name: 'use-ssl',
+        shortDescription: $localize`Use SSL`,
+        longDescription: $localize`Encrypt the connection from the start. Without this, the connection is only encrypted if the server offers it.`,
+      },
+      {
+        name: 'auth-username',
+        shortDescription: $localize`Username`,
+        isMandatory: true,
+      },
+      {
+        name: 'auth-password',
+        shortDescription: $localize`Password`,
+        longDescription: $localize`Some mail providers need an app password here instead of the password of the account.`,
+        isMandatory: true,
+      },
+    ],
+    mapper: {
+      to: (fields: ValueOfDestinationFormGroup): string => {
+        const { server, port, path } = fields.custom;
+        const folder = typeof path === 'string' ? path.replace(/^\/+/, '') : path;
+        return buildUrlFromFields(fields, server, port, folder);
+      },
+      from: (destinationType: string, urlObj: UrlLike, plainPath: string) => {
+        const { server, port, path } = fromUrlObj(urlObj);
+        return <ValueOfDestinationFormGroup>{
+          destinationType,
+          custom: {
+            server,
+            port,
+            path,
+          },
+          ...fromSearchParams(destinationType, urlObj),
+        };
+      },
+      default: () => 'imap://?use-ssl=true',
+    },
+  },
+  {
     key: 'googleworkspace',
     displayName: $localize`Google Workspace`,
     description: $localize`Create backups of Google Workspace data.`,
