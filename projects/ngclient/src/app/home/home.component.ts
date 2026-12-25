@@ -1,7 +1,7 @@
 import { PreserveListFocusDirective } from '../core/directives/preserve-list-focus.directive';
 import { KeyboardActionDirective } from '../core/directives/keyboard-action.directive';
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, Injector, signal } from '@angular/core';
 import { form, FormField } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { ShipAlert, ShipAlertService } from '@ship-ui/core/ship-alert';
@@ -35,6 +35,9 @@ import { SysinfoState } from '../core/states/sysinfo.state';
 import { RemoteControlState } from '../settings/remote-control/remote-control.state';
 import { BackupActionsDialog } from './backup-actions-dialog/backup-actions-dialog';
 import { StartAllDialog } from './start-all-dialog/start-all-dialog';
+import { GroupScheduleDialog } from './group-schedule-dialog';
+import { GroupSchedule, GroupSchedulesService } from './group-schedules.service';
+import { groupBackups, groupStartIds } from './backup-groups';
 
 @Component({
   selector: 'app-home',
@@ -195,6 +198,65 @@ export default class HomeComponent {
   #taskStopRequested = signal(-1);
 
   viewMode = localStorageSignal<'list' | 'details'>('viewMode', 'list');
+  groupView = localStorageSignal('groupBackups', false);
+  groupedBackups = computed(() => groupBackups(this.filteredBackups()));
+  allGroups = computed(() => groupBackups(this.backups()).groups);
+  groupSchedules = signal<GroupSchedule[] | null>(null);
+  #scheduleRefresh = signal(0);
+  #injector = inject(Injector);
+
+  #loadGroupSchedules = effect((onCleanup) => {
+    if (!this.groupView() || !this.allGroups().size) return;
+    this.#scheduleRefresh();
+    this.groupSchedules.set(null);
+    const request = this.#injector
+      .get(GroupSchedulesService)
+      .list()
+      .subscribe({
+        next: (schedules) => this.groupSchedules.set(schedules),
+        error: () => this.groupSchedules.set(null),
+      });
+    onCleanup(() => request.unsubscribe());
+  });
+
+  groupIds(tag: string) {
+    return groupStartIds(this.allGroups().get(tag) ?? [], (backup) => {
+      const id = backup.Backup.ID;
+      return !this.isDisabled(backup) && !this.isRunning(id) && !this.isQueued(id);
+    });
+  }
+
+  startGroup(tag: string) {
+    this.#statusBarState.resumeDialogCheck(() => this.#backupsState.startBackups(this.groupIds(tag)));
+  }
+
+  groupSchedulesFor(tag: string) {
+    return this.groupSchedules()?.filter((schedule) => schedule.Tags.includes(tag)) ?? [];
+  }
+
+  groupNextMemberRun(tag: string) {
+    const proposed = this.#serverState.serverState()?.ProposedSchedule ?? [];
+    return (this.allGroups().get(tag) ?? [])
+      .filter((backup) => !this.isDisabled(backup))
+      .flatMap(({ Backup: { ID } }) => {
+        const time = proposed.find((entry) => entry.Item1 === ID)?.Item2;
+        return time ? [time] : [];
+      })
+      .sort((first, second) => Date.parse(first) - Date.parse(second))[0];
+  }
+
+  editGroupSchedule(tag: string, schedule?: GroupSchedule) {
+    if (this.groupSchedules() === null) return;
+    this.#dialog.open(GroupScheduleDialog, {
+      width: '100%',
+      maxWidth: '600px',
+      maxHeight: '80vh',
+      data: { tag, schedule },
+      closed: (changed) => {
+        if (changed) this.#scheduleRefresh.update((value) => value + 1);
+      },
+    });
+  }
 
   sortByColumn = signal<OrderBy | null>(this.#backupsState.orderBy());
   loadingId = signal<string | null>(null);

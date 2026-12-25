@@ -1,0 +1,69 @@
+<div class="row-inputs">
+  <sh-form-field>
+    <label for="time" i18n>Next time</label>
+    <input type="time" id="time" #timeRef [formField]="fields().nextTime.time" />
+    <sh-icon suffix>clock</sh-icon>
+  </sh-form-field>
+
+  <sh-datepicker-input
+    #calendar="appScheduleCalendar"
+    appScheduleCalendar
+    class="primary sharp"
+    [formField]="fields().nextTime.date">
+    <label for="date">&nbsp;</label>
+    <input type="text" id="date" #dateRef (input)="calendar.updateValue(dateRef.value)" />
+    <sh-icon suffix>calendar</sh-icon>
+  </sh-datepicker-input>
+</div>
+
+<div class="row-inputs">
+  <sh-form-field>
+    <label for="repeatValue" i18n>Run again every</label>
+    <input type="number" id="repeatValue" [formField]="fields().runAgain.repeatValue" />
+  </sh-form-field>
+
+  <sh-select [options]="unitOptions" [isClearable]="false" value="key" label="label">
+    <input type="text" id="repeatUnit" [formField]="fields().runAgain.repeatUnit" />
+  </sh-select>
+</div>
+
+<sh-toggle-card [disableToggle]="true">
+  <ng-container title i18n>Allowed days</ng-container>
+
+  <div class="days-wrap">
+    <sh-toggle class="raised primary" i18n>
+      Monday
+      <input type="checkbox" [formField]="fields().runAgain.allowedDays.mon" />
+    </sh-toggle>
+
+    <sh-toggle class="raised primary" i18n>
+      Tuesday
+      <input type="checkbox" [formField]="fields().runAgain.allowedDays.tue" />
+    </sh-toggle>
+
+    <sh-toggle class="raised primary" i18n>
+      Wednesday
+      <input type="checkbox" [formField]="fields().runAgain.allowedDays.wed" />
+    </sh-toggle>
+
+    <sh-toggle class="raised primary" i18n>
+      Thursday
+      <input type="checkbox" [formField]="fields().runAgain.allowedDays.thu" />
+    </sh-toggle>
+
+    <sh-toggle class="raised primary" i18n>
+      Friday
+      <input type="checkbox" [formField]="fields().runAgain.allowedDays.fri" />
+    </sh-toggle>
+
+    <sh-toggle class="raised primary" i18n>
+      Saturday
+      <input type="checkbox" [formField]="fields().runAgain.allowedDays.sat" />
+    </sh-toggle>
+
+    <sh-toggle class="raised primary" i18n>
+      Sunday
+      <input type="checkbox" [formField]="fields().runAgain.allowedDays.sun" />
+    </sh-toggle>
+  </div>
+</sh-toggle-card>

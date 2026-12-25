@@ -98,7 +98,10 @@
             </ng-container>
           </sh-menu>
 
-          @if (viewMode() === 'list') {
+          <button shButton type="button" [attr.aria-pressed]="groupView()" (click)="groupView.set(!groupView())" i18n>
+            Group backups by tag
+          </button>
+          @if (!groupView() && viewMode() === 'list') {
             <sh-menu class="table-overview">
               <button type="button" class="small" shButton i18n>
                 Order by:
@@ -159,212 +162,55 @@
     }
 
     @defer (when !backupsLoading()) {
-      @if (viewMode() === 'list') {
+      @if (groupView() && backups().length) {
+        <div class="backups">
+          @for (entry of groupedBackups().groups; track entry[0]) {
+            @let tag = entry[0];
+            @let schedules = groupSchedulesFor(tag);
+            <section class="backup-group">
+              <div class="backup-group-actions">
+                <button
+                  shButton
+                  type="button"
+                  [disabled]="startingAllBackups() || !groupIds(tag).length"
+                  (click)="startGroup(tag)"
+                  i18n>
+                  Run group
+                </button>
+                @if (groupSchedules() !== null && !schedules.length) {
+                  <button shButton type="button" (click)="editGroupSchedule(tag)" i18n>Add schedule</button>
+                }
+                @for (schedule of schedules; track schedule.ID) {
+                  <button shButton type="button" (click)="editGroupSchedule(tag, schedule)" i18n>
+                    Edit schedule ({{ schedule.Time | relativeTime: true }})
+                  </button>
+                }
+              </div>
+              <details open>
+                <summary>
+                  {{ tag }} ({{ allGroups().get(tag)?.length }})
+                  @if (schedules.length && groupNextMemberRun(tag); as next) {
+                    <span i18n>Next scheduled member run: {{ next | relativeTime: timeType() === 'actual' }}</span>
+                  }
+                </summary>
+                @for (backup of entry[1]; track backup.Backup.ID ?? backup) {
+                  <ng-container *ngTemplateOutlet="backupCard; context: { $implicit: backup }" />
+                }
+              </details>
+            </section>
+          }
+          @for (backup of groupedBackups().untagged; track backup.Backup.ID ?? backup) {
+            <ng-container *ngTemplateOutlet="backupCard; context: { $implicit: backup }" />
+          }
+          @if (!filteredBackups().length) {
+            <div class="no-matches" i18n>No backups match "{{ searchTerm() }}"</div>
+          }
+        </div>
+      } @else if (viewMode() === 'list') {
         <div class="backups" [class.fallback]="backups().length === 0">
           @if (backups().length) {
             @for (backup of filteredBackups(); track backup.Backup.ID ?? backup) {
-              @if (backup.Backup.ExternalID) {
-                <div class="backup externaly-managed" [class.disabled]="isDisabled(backup)">
-                  <div class="text">
-                    <h3>
-                      {{ backup.Backup.Name ?? MISSING_BACKUP_NAME }}
-                      <sh-chip>
-                        <img class="provider-icon" [src]="getBackendIcon(backup.Backup.TargetURL)" alt="" />
-                        <!-- <sh-icon>{{ getBackendIcon(backup.Backup.TargetURL) }}</sh-icon> -->
-                        {{ getBackendType(backup.Backup.TargetURL) }}
-                      </sh-chip>
-                    </h3>
-                  </div>
-
-                  <div class="tags">
-                    @if (backup.Backup.OperationType === 'Sync') {
-                      <sh-chip class="simple accent" [shTooltip]="'Synchronization job'" i18n>
-                        <sh-icon>arrows-left-right</sh-icon>
-                        Sync
-                      </sh-chip>
-                    }
-                    @let lastError = backup.Backup | lastRunError;
-                    @if (lastError) {
-                      <sh-chip class="simple error" [shTooltip]="lastError.message || null" i18n>
-                        <sh-icon>warning-circle</sh-icon>
-                        Last run failed
-                      </sh-chip>
-                    }
-                    @if (isDisabled(backup)) {
-                      <sh-chip class="simple warn" [shTooltip]="disabledTooltip" i18n>
-                        <sh-icon>prohibit</sh-icon>
-                        Disabled
-                      </sh-chip>
-                    }
-                    <sh-chip class="simple primary" i18n>Externally managed</sh-chip>
-                  </div>
-
-                  <div class="actions">
-                    <button
-                      shButton
-                      [attr.aria-label]="startLabel"
-                      [shTooltip]="viewMode() === 'details' ? startLabel : null"
-                      [class.loading]="startingBackup() === backup.Backup.ID"
-                      (click)="startBackup($any(backup.Backup.ID))"
-                      i18n>
-                      <sh-icon>play-circle</sh-icon>
-                      Start
-                    </button>
-                    <button type="button" shButton i18n (click)="openInConsole(backup)">
-                      Edit in console
-                      <sh-icon>arrow-up-right</sh-icon>
-                    </button>
-                    <ng-container *ngTemplateOutlet="menu; context: { $implicit: backup }"></ng-container>
-                  </div>
-                  <app-backup-progress [backupId]="backup.Backup.ID" />
-                </div>
-              } @else {
-                <div class="backup" [class.disabled]="isDisabled(backup)">
-                  <div class="text">
-                    <h3>
-                      {{ backup.Backup.Name ?? MISSING_BACKUP_NAME }}
-                      <sh-chip>
-                        <img class="provider-icon" [src]="getBackendIcon(backup.Backup.TargetURL)" alt="" />
-                        <!-- <sh-icon>{{ getBackendIcon(backup.Backup.TargetURL) }}</sh-icon> -->
-                        {{ getBackendType(backup.Backup.TargetURL) }}
-                      </sh-chip>
-                      @if (backup.Backup.AdditionalTargetURLs?.length) {
-                        @for (url of backup.Backup.AdditionalTargetURLs; track $index) {
-                          <sh-chip>
-                            <img class="provider-icon" [src]="getBackendIcon(url.TargetUrl)" alt="" />
-                            {{ getBackendType(url.TargetUrl) }}
-                          </sh-chip>
-                        }
-                      }
-                    </h3>
-
-                    @if (!isRunning(backup.Backup.ID)) {
-                      <p>
-                        @if (backup.Backup.OperationType === 'Sync') {
-                          <span i18n>Last completed sync:</span>
-                        } @else {
-                          <span i18n>Last completed backup:</span>
-                        }
-                        <span
-                          class="time-value"
-                          [shTooltip]="backup.Backup | lastRun | relativeTime: timeType() !== 'actual'">
-                          {{ backup.Backup | lastRun | relativeTime: timeType() === 'actual' }}
-                        </span>
-                      </p>
-
-                      @let next = scheduledTimes()[backup.Backup.ID ?? ''];
-                      @if (isQueued(backup.Backup.ID)) {
-                        <p>
-                          <span i18n>Next scheduled run:</span>
-                          <span class="time-value" i18n>Queued</span>
-                        </p>
-                      } @else if (isDisabled(backup) && backup.Schedule) {
-                        <p>
-                          <span i18n>Next scheduled run:</span>
-                          <span class="time-value" [shTooltip]="disabledTooltip" i18n>Disabled</span>
-                        </p>
-                      } @else if (next) {
-                        <p>
-                          <span i18n>Next scheduled run:</span>
-                          <span class="time-value" [shTooltip]="next | relativeTime: timeType() !== 'actual'">
-                            {{ next | relativeTime: timeType() === 'actual' }}
-                          </span>
-                        </p>
-                      }
-
-                      @let runAfterName = runAfterNames()[backup.Backup.ID ?? ''];
-                      @if (runAfterName) {
-                        <p>
-                          <span i18n>Runs after:</span>
-                          <span class="time-value">{{ runAfterName }}</span>
-                        </p>
-                      }
-
-                      <p>
-                        <span i18n>Duration:</span>
-                        @if (backup.Backup | lastRun: 'duration') {
-                          <span
-                            class="time-value"
-                            [shTooltip]="backup.Backup | lastRun: 'duration' | durationFormat: timeType() !== 'actual'">
-                            {{ backup.Backup | lastRun: 'duration' | durationFormat: timeType() === 'actual' }}
-                          </span>
-                        } @else {
-                          <ng-container>-</ng-container>
-                        }
-                      </p>
-
-                      <p>
-                        <span i18n>Source:</span>
-                        @if (backup.Backup.Metadata?.['SourceFilesSize']) {
-                          {{ backup.Backup.Metadata?.['SourceFilesSize'] | bytes }}
-                        } @else {
-                          <ng-container>-</ng-container>
-                        }
-                      </p>
-
-                      @if (backup.Backup.OperationType !== 'Sync') {
-                        <p>
-                          <span i18n>Destination:</span>
-                          @if (backup.Backup.Metadata?.['TargetFilesSize']) {
-                            {{ backup.Backup.Metadata?.['TargetFilesSize'] | bytes }}
-                          } @else {
-                            <ng-container>-</ng-container>
-                          }
-                        </p>
-                      }
-                    } @else {
-                      <app-backup-progress [backupId]="backup.Backup.ID" />
-                    }
-                  </div>
-
-                  <div class="tags">
-                    @if (backup.Backup.OperationType === 'Sync') {
-                      <sh-chip class="simple accent" [shTooltip]="'Synchronization job'" i18n>
-                        <sh-icon>arrows-left-right</sh-icon>
-                        Sync
-                      </sh-chip>
-                    } @else {
-                      @let versions = getBackupVersionCount(backup);
-                      @if (versions > 0) {
-                        <a
-                          class="versions-link"
-                          [routerLink]="['/restore', backup.Backup.ID]"
-                          i18n-shTooltip
-                          shTooltip="Restore from this backup">
-                          <sh-chip class="simple success actionable" i18n>
-                            {versions, plural, =1 {1 Version} other {{{ versions }} Versions}}
-                            <sh-icon aria-hidden="true">arrow-right</sh-icon>
-                          </sh-chip>
-                        </a>
-                      } @else {
-                        <sh-chip class="simple success" i18n>No version yet</sh-chip>
-                      }
-                    }
-
-                    @let lastError = backup.Backup | lastRunError;
-                    @if (lastError) {
-                      <sh-chip class="simple error" [shTooltip]="lastError.message || null" i18n>
-                        <sh-icon>warning-circle</sh-icon>
-                        Last run failed
-                      </sh-chip>
-                    }
-                    @if (isDisabled(backup)) {
-                      <sh-chip class="simple warn" [shTooltip]="disabledTooltip" i18n>
-                        <sh-icon>prohibit</sh-icon>
-                        Disabled
-                      </sh-chip>
-                    }
-
-                    @if (backup.Backup.ExternalID) {
-                      <sh-chip class="simple primary" i18n>Externally managed</sh-chip>
-                    }
-                  </div>
-
-                  <div class="actions">
-                    <ng-container *ngTemplateOutlet="actions; context: { $implicit: backup }"></ng-container>
-                  </div>
-                </div>
-              }
+              <ng-container *ngTemplateOutlet="backupCard; context: { $implicit: backup }" />
             } @empty {
               <div class="no-matches" i18n>No backups match "{{ searchTerm() }}"</div>
             }
@@ -548,6 +394,209 @@
     }
   </div>
 </section>
+
+<ng-template #backupCard let-backup>
+  @if (backup.Backup.ExternalID) {
+    <div class="backup externaly-managed" [class.disabled]="isDisabled(backup)">
+      <div class="text">
+        <h3>
+          {{ backup.Backup.Name ?? MISSING_BACKUP_NAME }}
+          <sh-chip>
+            <img class="provider-icon" [src]="getBackendIcon(backup.Backup.TargetURL)" alt="" />
+            <!-- <sh-icon>{{ getBackendIcon(backup.Backup.TargetURL) }}</sh-icon> -->
+            {{ getBackendType(backup.Backup.TargetURL) }}
+          </sh-chip>
+        </h3>
+      </div>
+
+      <div class="tags">
+        @if (backup.Backup.OperationType === 'Sync') {
+          <sh-chip class="simple accent" [shTooltip]="'Synchronization job'" i18n>
+            <sh-icon>arrows-left-right</sh-icon>
+            Sync
+          </sh-chip>
+        }
+        @let lastError = backup.Backup | lastRunError;
+        @if (lastError) {
+          <sh-chip class="simple error" [shTooltip]="lastError.message || null" i18n>
+            <sh-icon>warning-circle</sh-icon>
+            Last run failed
+          </sh-chip>
+        }
+        @if (isDisabled(backup)) {
+          <sh-chip class="simple warn" [shTooltip]="disabledTooltip" i18n>
+            <sh-icon>prohibit</sh-icon>
+            Disabled
+          </sh-chip>
+        }
+        <sh-chip class="simple primary" i18n>Externally managed</sh-chip>
+      </div>
+
+      <div class="actions">
+        <button
+          shButton
+          [attr.aria-label]="startLabel"
+          [shTooltip]="viewMode() === 'details' ? startLabel : null"
+          [class.loading]="startingBackup() === backup.Backup.ID"
+          (click)="startBackup($any(backup.Backup.ID))"
+          i18n>
+          <sh-icon>play-circle</sh-icon>
+          Start
+        </button>
+        <button type="button" shButton i18n (click)="openInConsole(backup)">
+          Edit in console
+          <sh-icon>arrow-up-right</sh-icon>
+        </button>
+        <ng-container *ngTemplateOutlet="menu; context: { $implicit: backup }"></ng-container>
+      </div>
+      <app-backup-progress [backupId]="backup.Backup.ID" />
+    </div>
+  } @else {
+    <div class="backup" [class.disabled]="isDisabled(backup)">
+      <div class="text">
+        <h3>
+          {{ backup.Backup.Name ?? MISSING_BACKUP_NAME }}
+          <sh-chip>
+            <img class="provider-icon" [src]="getBackendIcon(backup.Backup.TargetURL)" alt="" />
+            <!-- <sh-icon>{{ getBackendIcon(backup.Backup.TargetURL) }}</sh-icon> -->
+            {{ getBackendType(backup.Backup.TargetURL) }}
+          </sh-chip>
+          @if (backup.Backup.AdditionalTargetURLs?.length) {
+            @for (url of backup.Backup.AdditionalTargetURLs; track $index) {
+              <sh-chip>
+                <img class="provider-icon" [src]="getBackendIcon(url.TargetUrl)" alt="" />
+                {{ getBackendType(url.TargetUrl) }}
+              </sh-chip>
+            }
+          }
+        </h3>
+
+        @if (!isRunning(backup.Backup.ID)) {
+          <p>
+            @if (backup.Backup.OperationType === 'Sync') {
+              <span i18n>Last completed sync:</span>
+            } @else {
+              <span i18n>Last completed backup:</span>
+            }
+            <span class="time-value" [shTooltip]="backup.Backup | lastRun | relativeTime: timeType() !== 'actual'">
+              {{ backup.Backup | lastRun | relativeTime: timeType() === 'actual' }}
+            </span>
+          </p>
+
+          @let next = scheduledTimes()[backup.Backup.ID ?? ''];
+          @if (isQueued(backup.Backup.ID)) {
+            <p>
+              <span i18n>Next scheduled run:</span>
+              <span class="time-value" i18n>Queued</span>
+            </p>
+          } @else if (isDisabled(backup) && backup.Schedule) {
+            <p>
+              <span i18n>Next scheduled run:</span>
+              <span class="time-value" [shTooltip]="disabledTooltip" i18n>Disabled</span>
+            </p>
+          } @else if (next) {
+            <p>
+              <span i18n>Next scheduled run:</span>
+              <span class="time-value" [shTooltip]="next | relativeTime: timeType() !== 'actual'">
+                {{ next | relativeTime: timeType() === 'actual' }}
+              </span>
+            </p>
+          }
+
+          @let runAfterName = runAfterNames()[backup.Backup.ID ?? ''];
+          @if (runAfterName) {
+            <p>
+              <span i18n>Runs after:</span>
+              <span class="time-value">{{ runAfterName }}</span>
+            </p>
+          }
+
+          <p>
+            <span i18n>Duration:</span>
+            @if (backup.Backup | lastRun: 'duration') {
+              <span
+                class="time-value"
+                [shTooltip]="backup.Backup | lastRun: 'duration' | durationFormat: timeType() !== 'actual'">
+                {{ backup.Backup | lastRun: 'duration' | durationFormat: timeType() === 'actual' }}
+              </span>
+            } @else {
+              <ng-container>-</ng-container>
+            }
+          </p>
+
+          <p>
+            <span i18n>Source:</span>
+            @if (backup.Backup.Metadata?.['SourceFilesSize']) {
+              {{ backup.Backup.Metadata?.['SourceFilesSize'] | bytes }}
+            } @else {
+              <ng-container>-</ng-container>
+            }
+          </p>
+
+          @if (backup.Backup.OperationType !== 'Sync') {
+            <p>
+              <span i18n>Destination:</span>
+              @if (backup.Backup.Metadata?.['TargetFilesSize']) {
+                {{ backup.Backup.Metadata?.['TargetFilesSize'] | bytes }}
+              } @else {
+                <ng-container>-</ng-container>
+              }
+            </p>
+          }
+        } @else {
+          <app-backup-progress [backupId]="backup.Backup.ID" />
+        }
+      </div>
+
+      <div class="tags">
+        @if (backup.Backup.OperationType === 'Sync') {
+          <sh-chip class="simple accent" [shTooltip]="'Synchronization job'" i18n>
+            <sh-icon>arrows-left-right</sh-icon>
+            Sync
+          </sh-chip>
+        } @else {
+          @let versions = getBackupVersionCount(backup);
+          @if (versions > 0) {
+            <a
+              class="versions-link"
+              [routerLink]="['/restore', backup.Backup.ID]"
+              i18n-shTooltip
+              shTooltip="Restore from this backup">
+              <sh-chip class="simple success actionable" i18n>
+                {versions, plural, =1 {1 Version} other {{{ versions }} Versions}}
+                <sh-icon aria-hidden="true">arrow-right</sh-icon>
+              </sh-chip>
+            </a>
+          } @else {
+            <sh-chip class="simple success" i18n>No version yet</sh-chip>
+          }
+        }
+
+        @let lastError = backup.Backup | lastRunError;
+        @if (lastError) {
+          <sh-chip class="simple error" [shTooltip]="lastError.message || null" i18n>
+            <sh-icon>warning-circle</sh-icon>
+            Last run failed
+          </sh-chip>
+        }
+        @if (isDisabled(backup)) {
+          <sh-chip class="simple warn" [shTooltip]="disabledTooltip" i18n>
+            <sh-icon>prohibit</sh-icon>
+            Disabled
+          </sh-chip>
+        }
+
+        @if (backup.Backup.ExternalID) {
+          <sh-chip class="simple primary" i18n>Externally managed</sh-chip>
+        }
+      </div>
+
+      <div class="actions">
+        <ng-container *ngTemplateOutlet="actions; context: { $implicit: backup }"></ng-container>
+      </div>
+    </div>
+  }
+</ng-template>
 
 <ng-template #actions let-backup>
   @if (isRunning(backup.Backup.ID)) {

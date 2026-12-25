@@ -44,6 +44,25 @@
       [formField]="descriptionField"></textarea>
   </sh-form-field>
 
+  <sh-form-field>
+    <label for="backupTag" i18n>Backup tags</label>
+    <input
+      id="backupTag"
+      #tagInput
+      (input)="tagError.set(false)"
+      (keydown.enter)="$event.preventDefault(); addTag(tagInput)" />
+  </sh-form-field>
+  <button shButton type="button" (click)="addTag(tagInput)" i18n>Add tag</button>
+  @if (tagError()) {
+    <p role="alert" i18n>Enter a tag without commas or an ID= prefix.</p>
+  }
+  @for (tag of tags(); track tag) {
+    <button shButton type="button" [attr.aria-label]="removeTagLabel(tag)" (click)="removeTag(tag)">
+      {{ tag }}
+      <span aria-hidden="true">×</span>
+    </button>
+  }
+
   @if (isNew() && syncModeSupported()) {
     <div class="mode-toggle">
       <label i18n>Operation mode</label>

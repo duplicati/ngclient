@@ -133,6 +133,15 @@ export class BackupState {
   isDraft = signal(false);
   backupId = signal<string | null>(null);
   descriptionField = form(signal<string | null>(''));
+  tags = signal<string[]>([]);
+  #originalTags: string[] = [];
+
+  tagsForSave() {
+    const tags = this.tags();
+    return tags.length === this.#originalTags.length && tags.every((tag, index) => tag === this.#originalTags[index])
+      ? undefined
+      : tags;
+  }
   backupName = computed(() => this.generalFormSignal()?.name ?? '');
   #saveOperation = new AsyncOperation<unknown>();
   #saveContext: BackupSaveContext | null = null;
@@ -368,6 +377,9 @@ export class BackupState {
           }),
           catchError((error) => (this.#isCurrentSave(context) ? throwError(() => error) : EMPTY)),
           takeWhile(() => this.#isCurrentSave(context)),
+          tap(() => {
+            if (backup.Backup.Tags) this.#originalTags = [...backup.Backup.Tags];
+          }),
           finalize(() => {
             if (this.#saveContext === context) this.#saveContext = null;
           })
@@ -567,6 +579,8 @@ export class BackupState {
     this.runAfterBackupId.set(backup.RunAfterBackupID ?? null);
     this.runAfterAlways.set(backup.RunAfterCondition === 'Always');
     this.descriptionField().value.set(backup.Description ?? '');
+    this.#originalTags = [...(backup.Tags ?? [])];
+    this.tags.set([...this.#originalTags]);
   }
 
   mapScheduleToForm(schedule: ScheduleDto | null) {
@@ -658,6 +672,8 @@ export class BackupState {
     if (this.isNew() && !this.isSyncMode() && reused && reused.url === this.targetUrls()[0]?.url)
       backup.Backup!.DBPath = reused.path;
     backup.Backup!.Description = this.descriptionField().value();
+    const tags = this.tagsForSave();
+    if (tags !== undefined || (this.isDraft() && this.tags().length)) backup.Backup!.Tags = tags ?? this.tags();
     return backup;
   }
 
@@ -860,5 +876,7 @@ export class BackupState {
     this.settings.set([]);
     this.targetUrls.set([]);
     this.descriptionField().reset(null);
+    this.#originalTags = [];
+    this.tags.set([]);
   }
 }

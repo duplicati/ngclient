@@ -46,6 +46,7 @@ describe('GeneralComponent encryption fields', () => {
           provide: BackupState,
           useFactory: () => ({
             generalForm,
+            tags: signal<string[]>([]),
             descriptionField: form(signal<string | null>('')),
             generalFormSignal: signal(generalForm.getRawValue()),
             encryptionFieldSignal: signal(encryption),
@@ -69,6 +70,19 @@ describe('GeneralComponent encryption fields', () => {
   afterEach(() => {
     fixture?.destroy();
     TestBed.resetTestingModule();
+  });
+
+  it('adds and removes tag chips and rejects reserved or comma-separated tags', () => {
+    const element = createFixture();
+    const input = element.querySelector<HTMLInputElement>('#backupTag')!;
+    for (const value of ['ID=10', 'one,two', ' Archive ', 'Archive', 'Daily']) {
+      input.value = value;
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+      fixture.detectChanges();
+    }
+    expect(fixture.componentInstance.tags()).toEqual(['Archive', 'Daily']);
+    element.querySelector<HTMLButtonElement>('[aria-label="Remove tag Archive"]')!.click();
+    expect(fixture.componentInstance.tags()).toEqual(['Daily']);
   });
 
   it('shows encryption and password fields for an encrypted import draft', () => {
