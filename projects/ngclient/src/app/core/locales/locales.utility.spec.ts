@@ -67,6 +67,27 @@ describe('locale utilities', () => {
     expect(json).toHaveBeenCalled();
   });
 
+  it.each([
+    ['de-DE', 'de-DE', 'locale/messages.de_DE.json'],
+    ['ja', 'ja', 'locale/messages.ja.json'],
+  ])('uses the browser language %s when no language is saved', async (language, locale, file) => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ translations: {} }) });
+    vi.stubGlobal('fetch', fetchMock);
+    vi.stubGlobal('navigator', { language });
+
+    expect(getLocale()).toBe(locale);
+    expect(fetchMock).toHaveBeenCalledWith(file);
+    await whenTranslationsReady();
+    expect($localize.locale).toBe(locale);
+  });
+
+  it('prefers the saved language to the browser language', () => {
+    vi.stubGlobal('navigator', { language: 'de-DE' });
+    localStorage.setItem('v1:duplicati:locale', 'en-US');
+
+    expect(getLocale()).toBe('en-US');
+  });
+
   it('keeps startup pending until the translation body has been applied', async () => {
     let resolveBody!: (body: { translations: Record<string, string> }) => void;
     const json = vi.fn(() => new Promise((resolve) => (resolveBody = resolve)));
@@ -90,6 +111,7 @@ describe('locale utilities', () => {
   it.each([null, 'en-US', 'unsupported-locale'])('does not fetch translations for %s', async (locale) => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
+    vi.stubGlobal('navigator', { language: 'en-US' });
     if (locale) localStorage.setItem('v1:duplicati:locale', locale);
 
     expect(getLocale()).toBe(DEFAULT_LOCALE);
