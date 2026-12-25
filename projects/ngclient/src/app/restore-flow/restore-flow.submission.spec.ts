@@ -50,6 +50,7 @@ describe('RestoreFlowState restore request submission', () => {
       passphrase: 'test-passphrase',
     });
     state.optionsForm.patchValue({
+      restoreFrom: 'pickLocation',
       restoreFromPath: '/restored',
       handleExisting: 'saveTimestamp',
       permissions: false,
@@ -92,6 +93,14 @@ describe('RestoreFlowState restore request submission', () => {
     response.complete();
     expect(state.isSubmitting()).toBe(false);
     expect(navigate).toHaveBeenCalledExactlyOnceWith(['./123', 'progress'], { relativeTo: route });
+  });
+  it('does not send the picked folder after going back to the original location', () => {
+    const { state, restore } = setup();
+    state.optionsForm.controls.restoreFrom.setValue('original');
+    state.submit();
+    expect(restore).toHaveBeenCalledWith(
+      expect.objectContaining({ body: expect.objectContaining({ restore_path: null }) })
+    );
   });
   it('keeps existing files and sends the skip option alongside advanced options', () => {
     const { state, restore } = setup();
