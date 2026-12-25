@@ -580,6 +580,8 @@ export type ListFilesetsResponseItem = {
     FileCount: number | null;
     FileSizes: number | null;
     Label?: string | null;
+    SkippedPaths?: number | null;
+    IncompletePaths?: number | null;
 };
 
 export type ListFolderContentItemDto = {
