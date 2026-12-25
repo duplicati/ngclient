@@ -91,18 +91,29 @@ describe('DestinationConfigState provider options', () => {
     expect(state.restoreDestinationOptions().map((x) => x.key)).toEqual(['customrestore']);
   });
 
+  it('offers the Nextcloud form when the server can use WebDAV as a source', () => {
+    const { state } = setup([module('webdav')], [module('webdav')], [module('customrestore')]);
+    const options = state.sourceProviderOptions();
+    expect(options.map((x) => x.key)).toEqual(['webdav', 'nextcloud']);
+    expect(options[1]).toMatchObject({
+      displayName: 'Nextcloud / ownCloud',
+      sourceDescription: 'Use files from Nextcloud or ownCloud Server as a remote source.',
+    });
+    expect(state.restoreDestinationOptions().map((x) => x.key)).toEqual(['customrestore']);
+  });
+
   it('falls back independently to backend modules when a provider group is unavailable', () => {
     const { state, sourceProviderModules, restoreDestinationProviderModules } = setup(
       [module('webdav')],
       [],
       [module('customrestore')]
     );
-    expect(state.sourceProviderOptions().map((x) => x.key)).toEqual(['webdav']);
+    expect(state.sourceProviderOptions().map((x) => x.key)).toEqual(['webdav', 'nextcloud']);
     expect(state.restoreDestinationOptions().map((x) => x.key)).toEqual(['customrestore']);
     sourceProviderModules.set([module('customsource')]);
     restoreDestinationProviderModules.set([]);
     expect(state.sourceProviderOptions().map((x) => x.key)).toEqual(['customsource']);
-    expect(state.restoreDestinationOptions().map((x) => x.key)).toEqual(['webdav']);
+    expect(state.restoreDestinationOptions().map((x) => x.key)).toEqual(['webdav', 'nextcloud']);
   });
 
   it('reacts to refreshed module lists and resumes fallback when explicit providers disappear', () => {
@@ -117,8 +128,8 @@ describe('DestinationConfigState provider options', () => {
     restoreDestinationProviderModules.set([]);
     backendModules.set([module('webdav')]);
     expect(state.destinationTypeOptions().map((x) => x.key)).toEqual(['webdav', 'yandex', 'nextcloud']);
-    expect(state.sourceProviderOptions().map((x) => x.key)).toEqual(['webdav']);
-    expect(state.restoreDestinationOptions().map((x) => x.key)).toEqual(['webdav']);
+    expect(state.sourceProviderOptions().map((x) => x.key)).toEqual(['webdav', 'nextcloud']);
+    expect(state.restoreDestinationOptions().map((x) => x.key)).toEqual(['webdav', 'nextcloud']);
   });
 
   it('deduplicates shared module keys while retaining the first metadata and provider-only entries', () => {
