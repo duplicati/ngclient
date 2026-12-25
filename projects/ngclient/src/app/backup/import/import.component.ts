@@ -50,7 +50,9 @@ export default class ImportComponent {
   #dupServer = inject(DuplicatiServer);
   #backupsState = inject(BackupsState);
   #router = inject(Router);
-  hasGlobalOptionsImport = inject(SysinfoState).hasExportGlobalSettings;
+  #sysinfo = inject(SysinfoState);
+  hasGlobalOptionsImport = this.#sysinfo.hasExportGlobalSettings;
+  hasKeepDatabasePath = this.#sysinfo.hasImportKeepDatabasePath;
 
   isImporting = signal(false);
   /** A Save now import that has been read and waits for the user to continue, as it has something to show */
@@ -66,7 +68,16 @@ export default class ImportComponent {
       direct: boolean;
       passphrase: string | null;
       global_options: string;
-    }>({ config: '', cmdline: false, import_metadata: false, direct: false, passphrase: '', global_options: 'ignore' })
+      keep_database_path: boolean;
+    }>({
+      config: '',
+      cmdline: false,
+      import_metadata: false,
+      direct: false,
+      passphrase: '',
+      global_options: 'ignore',
+      keep_database_path: false,
+    })
   );
 
   globalOptionsChoices = computed(() => [
@@ -102,6 +113,7 @@ export default class ImportComponent {
     this.isSecureFile.set(false);
     this.importForm.config().value.set('');
     this.importForm.global_options().value.set('ignore');
+    this.importForm.keep_database_path().value.set(false);
 
     if (file) {
       const reader = new FileReader();
@@ -209,11 +221,12 @@ export default class ImportComponent {
   submit() {
     if (this.#destroyed || this.isImporting() || this.pendingImport() || this.#reader) return;
     if (!this.importForm.config().value()) return;
-    const { global_options: selected, ...values } = this.importForm().value();
+    const { global_options: selected, keep_database_path: keepDatabase, ...values } = this.importForm().value();
     const globalOptions = selected === 'merge' || (selected === 'apply' && values.direct) ? selected : 'ignore';
     const body: ImportBackupInputDto = {
       ...values,
       ...(this.hasGlobalOptionsImport() ? { global_options: globalOptions } : {}),
+      ...(this.hasKeepDatabasePath() && keepDatabase ? { keep_database_path: true } : {}),
     };
     this.isImporting.set(true);
 

@@ -466,6 +466,7 @@ export type ImportBackupInputDto = {
     } | null;
     expand_env_vars?: boolean | null;
     global_options?: string | null;
+    keep_database_path?: boolean | null;
 };
 
 export type ImportBackupOutputDto = {

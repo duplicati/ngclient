@@ -48,6 +48,21 @@
     <input type="checkbox" [formField]="importForm.direct" />
   </sh-toggle>
 
+  @if (hasKeepDatabasePath()) {
+    <sh-toggle class="primary raised">
+      <label for="keepDatabasePath" i18n>Use the existing local database</label>
+      <input
+        type="checkbox"
+        id="keepDatabasePath"
+        aria-describedby="keepDatabasePathHelp"
+        [formField]="importForm.keep_database_path" />
+    </sh-toggle>
+    <p id="keepDatabasePathHelp" i18n>
+      Keeps using the local database named in the configuration file, instead of starting with a new one. Do not use
+      this to make a copy of a backup.
+    </p>
+  }
+
   @if (hasGlobalOptionsImport()) {
     <sh-select [options]="globalOptionsChoices()" value="value" label="label" [isClearable]="false">
       <label id="globalOptionsLabel" i18n>Global advanced options</label>

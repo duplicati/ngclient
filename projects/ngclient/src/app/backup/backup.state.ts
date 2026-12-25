@@ -129,7 +129,14 @@ export class BackupState {
 
   targetUrlTestSignal = signal<TestState>(null);
   backupMetadata = signal<Record<string, string> | null>(null);
-  reusedDatabase = signal<{ url: string; path: string } | null>(null);
+  /**
+   * The existing local database a new backup uses. A database found for a destination has the URL of it, and is
+   * not used after the destination changes. The database of an imported configuration has no URL: the destination
+   * is often edited after the import, as an export can leave out the passwords.
+   */
+  reusedDatabase = signal<{ url: string; path: string } | { url: null; path: string; type: OperationType } | null>(
+    null
+  );
 
   isDraft = signal(false);
   backupId = signal<string | null>(null);
@@ -657,6 +664,13 @@ export class BackupState {
     this.optionsForm.syncSnapshotDisableHardlinks().value.set(fields.syncSnapshotDisableHardlinks ?? false);
   }
 
+  /** An imported configuration only has a database path if the user chose to keep using that database */
+  storeImportedDatabase(backup: BackupDto) {
+    this.reusedDatabase.set(
+      backup.DBPath ? { url: null, path: backup.DBPath, type: backup.OperationType ?? 'Backup' } : null
+    );
+  }
+
   storeMetadata(backup: BackupDto, isDraft: boolean) {
     this.backupMetadata.set(isDraft ? (backup.Metadata ?? null) : null);
   }
@@ -681,8 +695,11 @@ export class BackupState {
     });
     backup.Backup!.OperationType = this.operationType();
     const reused = this.reusedDatabase();
-    if (this.isNew() && !this.isSyncMode() && reused && reused.url === this.targetUrls()[0]?.url)
-      backup.Backup!.DBPath = reused.path;
+    const usesDatabase =
+      reused?.url === null
+        ? this.isDraft() && reused.type === this.operationType()
+        : this.isNew() && !this.isSyncMode() && reused?.url === this.targetUrls()[0]?.url;
+    if (reused && usesDatabase) backup.Backup!.DBPath = reused.path;
     backup.Backup!.Description = this.descriptionField().value();
     const tags = this.tagsForSave();
     if (tags !== undefined || (this.isDraft() && this.tags().length)) backup.Backup!.Tags = tags ?? this.tags();

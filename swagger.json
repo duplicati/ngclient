@@ -5450,6 +5450,10 @@
           "global_options": {
             "type": "string",
             "nullable": true
+          },
+          "keep_database_path": {
+            "type": "boolean",
+            "nullable": true
           }
         },
         "additionalProperties": false
