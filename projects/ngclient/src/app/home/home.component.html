@@ -75,6 +75,11 @@
               <sh-icon>list</sh-icon>
               Details
             </button>
+
+            <button value="groups" i18n>
+              <sh-icon>tag</sh-icon>
+              Tags
+            </button>
           </sh-button-group>
 
           <sh-menu class="table-overview">
@@ -98,10 +103,7 @@
             </ng-container>
           </sh-menu>
 
-          <button shButton type="button" [attr.aria-pressed]="groupView()" (click)="groupView.set(!groupView())" i18n>
-            Group backups by tag
-          </button>
-          @if (!groupView() && viewMode() === 'list') {
+          @if (viewMode() === 'list') {
             <sh-menu class="table-overview">
               <button type="button" class="small" shButton i18n>
                 Order by:
@@ -167,40 +169,70 @@
           @for (entry of groupedBackups().groups; track entry[0]) {
             @let tag = entry[0];
             @let schedules = groupSchedulesFor(tag);
-            <section class="backup-group">
-              <div class="backup-group-actions">
-                <button
-                  shButton
-                  type="button"
-                  [disabled]="startingAllBackups() || !groupIds(tag).length"
-                  (click)="startGroup(tag)"
-                  i18n>
-                  Run group
-                </button>
-                @if (groupSchedules() !== null && !schedules.length) {
-                  <button shButton type="button" (click)="editGroupSchedule(tag)" i18n>Add schedule</button>
-                }
-                @for (schedule of schedules; track schedule.ID) {
-                  <button shButton type="button" (click)="editGroupSchedule(tag, schedule)" i18n>
-                    Edit schedule ({{ schedule.Time | relativeTime: true }})
-                  </button>
-                }
-              </div>
-              <details open>
-                <summary>
-                  {{ tag }} ({{ allGroups().get(tag)?.length }})
+            <details class="backup-group" open>
+              <summary>
+                <sh-icon class="backup-group-caret">caret-right</sh-icon>
+                <span class="backup-group-title">{{ tag }}</span>
+                <span class="backup-group-meta">
+                  {{ allGroups().get(tag)?.length }}
                   @if (schedules.length && groupNextMemberRun(tag); as next) {
-                    <span i18n>Next scheduled member run: {{ next | relativeTime: timeType() === 'actual' }}</span>
+                    <ng-container i18n>
+                      · Next scheduled member run: {{ next | relativeTime: timeType() === 'actual' }}
+                    </ng-container>
                   }
-                </summary>
+                </span>
+                <!-- A click on an action must not also fold the group -->
+                <span class="backup-group-actions" (click)="$event.preventDefault()">
+                  @if (groupSchedules() !== null && !schedules.length) {
+                    <button shButton class="small" type="button" (click)="editGroupSchedule(tag)" i18n>
+                      <sh-icon>clock</sh-icon>
+                      Add schedule
+                    </button>
+                  }
+                  @for (schedule of schedules; track schedule.ID) {
+                    <button shButton class="small" type="button" (click)="editGroupSchedule(tag, schedule)" i18n>
+                      <sh-icon>clock</sh-icon>
+                      Edit schedule ({{ schedule.Time | relativeTime: true }})
+                    </button>
+                  }
+                  <button
+                    shButton
+                    class="small"
+                    type="button"
+                    [disabled]="startingAllBackups() || !groupIds(tag).length"
+                    (click)="startGroup(tag)"
+                    i18n>
+                    <sh-icon>play-circle</sh-icon>
+                    Run group
+                  </button>
+                </span>
+              </summary>
+              <div class="backup-group-items">
                 @for (backup of entry[1]; track backup.Backup.ID ?? backup) {
                   <ng-container *ngTemplateOutlet="backupCard; context: { $implicit: backup }" />
                 }
-              </details>
-            </section>
+              </div>
+            </details>
           }
-          @for (backup of groupedBackups().untagged; track backup.Backup.ID ?? backup) {
-            <ng-container *ngTemplateOutlet="backupCard; context: { $implicit: backup }" />
+          @let untagged = groupedBackups().untagged;
+          @if (untagged.length && groupedBackups().groups.size) {
+            <!-- Under its own header, so these do not read as part of the last tag group -->
+            <details class="backup-group" open>
+              <summary>
+                <sh-icon class="backup-group-caret">caret-right</sh-icon>
+                <span class="backup-group-title" i18n>No tags</span>
+                <span class="backup-group-meta">{{ untagged.length }}</span>
+              </summary>
+              <div class="backup-group-items">
+                @for (backup of untagged; track backup.Backup.ID ?? backup) {
+                  <ng-container *ngTemplateOutlet="backupCard; context: { $implicit: backup }" />
+                }
+              </div>
+            </details>
+          } @else {
+            @for (backup of untagged; track backup.Backup.ID ?? backup) {
+              <ng-container *ngTemplateOutlet="backupCard; context: { $implicit: backup }" />
+            }
           }
           @if (!filteredBackups().length) {
             <div class="no-matches" i18n>No backups match "{{ searchTerm() }}"</div>
@@ -652,7 +684,7 @@
       (click)="startBackup($any(backup.Backup.ID))"
       i18n>
       <sh-icon>play-circle</sh-icon>
-      @if (viewMode() === 'list') {
+      @if (viewMode() !== 'details') {
         Start
       }
     </button>

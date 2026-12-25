@@ -72,17 +72,41 @@ describe('GeneralComponent encryption fields', () => {
     TestBed.resetTestingModule();
   });
 
-  it('adds and removes tag chips and rejects reserved or comma-separated tags', () => {
+  it('adds and removes tag chips, splits on commas and rejects reserved tags', () => {
     const element = createFixture();
     const input = element.querySelector<HTMLInputElement>('#backupTag')!;
-    for (const value of ['ID=10', 'one,two', ' Archive ', 'Archive', 'Daily']) {
-      input.value = value;
-      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    const press = (key: string) => {
+      input.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
       fixture.detectChanges();
+    };
+
+    input.value = 'ID=10';
+    press('Enter');
+    expect(fixture.componentInstance.tags()).toEqual([]);
+    expect(input.value).toBe('ID=10');
+    expect(element.querySelector('[role="alert"]')).not.toBeNull();
+
+    for (const value of [' Archive ', 'Archive', 'Daily']) {
+      input.value = value;
+      press('Enter');
     }
     expect(fixture.componentInstance.tags()).toEqual(['Archive', 'Daily']);
+    expect(element.querySelector('[role="alert"]')).toBeNull();
+
+    // A typed or pasted comma ends the tag without pressing Enter
+    input.value = 'one, two,';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    expect(fixture.componentInstance.tags()).toEqual(['Archive', 'Daily', 'one', 'two']);
+    expect(input.value).toBe('');
+    expect(element.querySelectorAll('sh-chip').length).toBe(4);
+
+    // Backspace in the empty field removes the last chip
+    press('Backspace');
+    expect(fixture.componentInstance.tags()).toEqual(['Archive', 'Daily', 'one']);
+
     element.querySelector<HTMLButtonElement>('[aria-label="Remove tag Archive"]')!.click();
-    expect(fixture.componentInstance.tags()).toEqual(['Daily']);
+    expect(fixture.componentInstance.tags()).toEqual(['Daily', 'one']);
   });
 
   it('shows encryption and password fields for an encrypted import draft', () => {

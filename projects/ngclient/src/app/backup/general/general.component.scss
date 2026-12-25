@@ -54,3 +54,74 @@ sup {
     width: 100%;
   }
 }
+
+.tag-field {
+  display: flex;
+  flex-direction: column;
+  gap: p2r(4);
+
+  label {
+    font: var(--paragraph-30);
+    color: var(--base-12);
+  }
+}
+
+// Styled as a text field that holds the tags as chips in front of the text being typed
+.tag-input {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: p2r(6);
+  min-height: p2r(40);
+  padding: p2r(5 12);
+  border: 1px solid var(--base-4);
+  border-radius: var(--shape-2);
+  background: var(--base-1);
+  cursor: text;
+
+  &:focus-within {
+    border-color: var(--primary-8);
+  }
+
+  &.invalid {
+    border-color: var(--error-8);
+  }
+
+  input {
+    flex: 1 1 p2r(120);
+    min-width: p2r(80);
+    border: 0;
+    outline: 0;
+    padding: 0;
+    background: transparent;
+    // Same text and placeholder styling as the inputs inside sh-form-field
+    color: var(--base-8);
+    font: var(--paragraph-30B);
+
+    &::placeholder {
+      color: var(--base-6);
+    }
+  }
+}
+
+.remove-tag {
+  display: inline-flex;
+  align-items: center;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0.6;
+
+  &:hover,
+  &:focus-visible {
+    opacity: 1;
+  }
+}
+
+.tag-error {
+  margin: 0;
+  color: var(--error-8);
+  font: var(--paragraph-30);
+}

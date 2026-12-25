@@ -44,24 +44,35 @@
       [formField]="descriptionField"></textarea>
   </sh-form-field>
 
-  <sh-form-field>
+  <div class="tag-field">
     <label for="backupTag" i18n>Backup tags</label>
-    <input
-      id="backupTag"
-      #tagInput
-      (input)="tagError.set(false)"
-      (keydown.enter)="$event.preventDefault(); addTag(tagInput)" />
-  </sh-form-field>
-  <button shButton type="button" (click)="addTag(tagInput)" i18n>Add tag</button>
-  @if (tagError()) {
-    <p role="alert" i18n>Enter a tag without commas or an ID= prefix.</p>
-  }
-  @for (tag of tags(); track tag) {
-    <button shButton type="button" [attr.aria-label]="removeTagLabel(tag)" (click)="removeTag(tag)">
-      {{ tag }}
-      <span aria-hidden="true">×</span>
-    </button>
-  }
+    <div class="tag-input" [class.invalid]="tagError()" (click)="tagInput.focus()">
+      @for (tag of tags(); track tag) {
+        <sh-chip class="small">
+          {{ tag }}
+          <button
+            type="button"
+            class="remove-tag"
+            [attr.aria-label]="removeTagLabel(tag)"
+            (click)="$event.stopPropagation(); removeTag(tag)">
+            <sh-icon>x-bold</sh-icon>
+          </button>
+        </sh-chip>
+      }
+      <input
+        id="backupTag"
+        #tagInput
+        autocomplete="off"
+        [placeholder]="tags().length ? '' : tagPlaceholder"
+        (input)="onTagInput(tagInput)"
+        (keydown.enter)="$event.preventDefault(); addTags(tagInput)"
+        (keydown.backspace)="removeLastTag(tagInput)"
+        (blur)="addTags(tagInput)" />
+    </div>
+    @if (tagError()) {
+      <p class="tag-error" role="alert" i18n>A tag cannot start with ID=.</p>
+    }
+  </div>
 
   @if (isNew() && syncModeSupported()) {
     <div class="mode-toggle">

@@ -14,6 +14,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { ShipAlert } from '@ship-ui/core/ship-alert';
 import { ShipButton } from '@ship-ui/core/ship-button';
 import { ShipButtonGroup } from '@ship-ui/core/ship-button-group';
+import { ShipChip } from '@ship-ui/core/ship-chip';
 import { ShipFormField } from '@ship-ui/core/ship-form-field';
 import { ShipIcon } from '@ship-ui/core/ship-icon';
 import { ShipProgressBar } from '@ship-ui/core/ship-progress-bar';
@@ -40,6 +41,7 @@ import { NullableTextControl } from './nullable-text-control';
     ShipTooltip,
     ShipAlert,
     ShipButtonGroup,
+    ShipChip,
   ],
   templateUrl: './general.component.html',
   styleUrl: './general.component.scss',
@@ -85,12 +87,33 @@ export default class GeneralComponent {
   tags = this.#backupState.tags;
   tagError = signal(false);
 
-  addTag(input: HTMLInputElement) {
-    const tag = input.value.trim();
-    this.tagError.set(!tag || tag.includes(',') || /^ID=/i.test(tag));
-    if (this.tagError()) return;
-    if (!this.tags().includes(tag)) this.tags.update((tags) => [...tags, tag]);
-    input.value = '';
+  tagPlaceholder = $localize`Type a tag and press Enter`;
+
+  // A comma ends a tag, so pasted lists and typed commas both become chips
+  onTagInput(input: HTMLInputElement) {
+    this.tagError.set(false);
+    if (input.value.includes(',')) this.addTags(input);
+  }
+
+  addTags(input: HTMLInputElement) {
+    const entered = input.value
+      .split(',')
+      .map((tag) => tag.trim())
+      .filter((tag) => tag);
+    const rejected = entered.filter((tag) => /^ID=/i.test(tag));
+    const accepted = entered.filter((tag) => !rejected.includes(tag));
+
+    this.tags.update((tags) => [
+      ...tags,
+      ...accepted.filter((tag, index) => !tags.includes(tag) && accepted.indexOf(tag) === index),
+    ]);
+    this.tagError.set(rejected.length > 0);
+    // Leave a rejected tag in the field so it can be corrected
+    input.value = rejected.join(', ');
+  }
+
+  removeLastTag(input: HTMLInputElement) {
+    if (!input.value) this.tags.update((tags) => tags.slice(0, -1));
   }
 
   removeTag(tag: string) {
