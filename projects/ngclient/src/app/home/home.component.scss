@@ -347,21 +347,56 @@ tr.disabled td:not(:last-child) {
     --card-shp: 0;
   }
 }
+// A tag group is a single header row followed by its backups, without a frame of its own
 .backup-group {
-  border: 1px solid var(--base-4);
-  border-radius: 0.5rem;
-  padding: 0.75rem;
-
   summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: p2r(8);
+    min-height: p2r(40);
+    padding-block: p2r(4);
     cursor: pointer;
-    font-weight: 600;
-    padding-block: 0.5rem;
-    overflow-wrap: anywhere;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
   }
+
+  &[open] .backup-group-caret {
+    transform: rotate(90deg);
+  }
+
+  &:not(:first-child) {
+    margin-top: p2r(8);
+  }
+}
+
+.backup-group-caret {
+  transition: transform 125ms linear;
+}
+
+.backup-group-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.backup-group-meta {
+  color: var(--base-8);
+  font: var(--paragraph-30);
 }
 
 .backup-group-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: p2r(8);
+  margin-inline-start: auto;
+}
+
+.backup-group-items {
+  display: flex;
+  flex-direction: column;
+  gap: p2r(8);
+  padding-top: p2r(4);
 }

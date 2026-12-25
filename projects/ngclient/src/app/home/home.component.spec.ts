@@ -178,7 +178,7 @@ describe('home start all backups', () => {
       '4',
       ['5']
     );
-    component.groupView.set(true);
+    component.viewMode.set('groups');
     TestBed.tick();
     expect(component.groupedBackups().groups.get('Archive')).toHaveLength(5);
     expect(

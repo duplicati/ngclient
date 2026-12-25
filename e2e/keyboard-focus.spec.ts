@@ -4,10 +4,12 @@ import type { Locator, Page } from '@playwright/test';
 async function ring(element: Locator) {
   await expect(element).toBeFocused();
   const style = await element.evaluate((el) => {
-    // Ship fields paint focus on their visible wrapper rather than the input.
-    const candidates = [el, el.closest('.input-wrap'), el.closest('sh-checkbox, sh-toggle, sh-radio')].filter(
-      (node): node is Element => node !== null
-    );
+    // Ship fields and the tag field paint focus on their visible wrapper rather than the input.
+    const candidates = [
+      el,
+      el.closest('.input-wrap, .tag-input'),
+      el.closest('sh-checkbox, sh-toggle, sh-radio'),
+    ].filter((node): node is Element => node !== null);
     const indicators = candidates.map((node) => {
       const css = getComputedStyle(node);
       return {

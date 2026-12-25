@@ -197,8 +197,9 @@ export default class HomeComponent {
 
   #taskStopRequested = signal(-1);
 
-  viewMode = localStorageSignal<'list' | 'details'>('viewMode', 'list');
-  groupView = localStorageSignal('groupBackups', false);
+  viewMode = localStorageSignal<'list' | 'details' | 'groups'>('viewMode', 'list');
+  // Backups grouped by tag, shown as its own view next to the list and the details table
+  groupView = computed(() => this.viewMode() === 'groups');
   groupedBackups = computed(() => groupBackups(this.filteredBackups()));
   allGroups = computed(() => groupBackups(this.backups()).groups);
   groupSchedules = signal<GroupSchedule[] | null>(null);
