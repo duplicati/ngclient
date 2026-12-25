@@ -79,8 +79,10 @@ sup {
   background: var(--base-1);
   cursor: text;
 
-  &:focus-within {
-    border-color: var(--primary-8);
+  // Same keyboard focus ring as sh-form-field draws on its wrapper
+  &:has(input:focus-visible) {
+    outline: 2px solid var(--primary-8);
+    outline-offset: 2px;
   }
 
   &.invalid {
@@ -92,6 +94,7 @@ sup {
     min-width: p2r(80);
     border: 0;
     outline: 0;
+    box-shadow: none;
     padding: 0;
     background: transparent;
     // Same text and placeholder styling as the inputs inside sh-form-field
