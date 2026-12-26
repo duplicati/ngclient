@@ -4,17 +4,19 @@ import { ShipDialogService } from '@ship-ui/core/ship-dialog';
 import { ShipIcon } from '@ship-ui/core/ship-icon';
 import { IDynamicModule, RemoteDestinationType } from '../../../core/openapi';
 import { DestinationListItemComponent } from '../../destination/destination-list-item/destination-list-item.component';
+import { MYSQL_SCHEME } from '../../destination/destination.mysql';
 import { POSTGRESQL_SCHEME } from '../../destination/destination.postgresql';
 import { DestinationListComponent } from '../../destination/destination-list/destination-list.component';
 import { getConfigurationByKey } from '../../destination/destination.config-utilities';
 import { SingleDestinationComponent } from '../../destination/single-destination/single-destination.component';
+import { DatabaseCountsDialog } from '../database-counts-dialog/database-counts-dialog';
 import { CustomRemotePermissionsDialog } from '../custom-remote-permissions-dialog/custom-remote-permissions-dialog';
 import { GoogleWorkspaceCountsDialog } from '../googleworkspace-counts-dialog/googleworkspace-counts-dialog';
 import { Office365CountsDialog } from '../office365-counts-dialog/office365-counts-dialog';
-import { PostgresqlCountsDialog } from '../postgresql-counts-dialog/postgresql-counts-dialog';
 import { TestExpectation, TestState, TestUrl } from './test-url/test-url';
 
 const POSTGRESQL_URL_PREFIX = `${POSTGRESQL_SCHEME}://`;
+const MYSQL_URL_PREFIX = `${MYSQL_SCHEME}://`;
 
 @Component({
   selector: 'app-target-url-dialog',
@@ -74,13 +76,14 @@ export class TargetUrlDialog {
   /** The URL has to be tested before it can be used, and before the source tools can check it */
   untested = computed(() => this.testSignal() === null || this.testSignal() === 'testing');
 
-  /** Microsoft 365, Google Workspace and PostgreSQL sources can show item counts and check permissions */
+  /** Microsoft 365, Google Workspace and database sources can show item counts and check permissions */
   workspaceModule = computed(() => {
     if (this.moduleType() !== 'SourceProvider') return null;
     const url = this.targetUrlModel() ?? '';
     if (url.startsWith('office365://')) return 'office365';
     if (url.startsWith('googleworkspace://')) return 'googleworkspace';
     if (url.startsWith(POSTGRESQL_URL_PREFIX)) return POSTGRESQL_SCHEME;
+    if (url.startsWith(MYSQL_URL_PREFIX)) return MYSQL_SCHEME;
     return null;
   });
 
@@ -97,7 +100,7 @@ export class TargetUrlDialog {
     };
     if (module === 'office365') this.#dialog.open(Office365CountsDialog, options);
     else if (module === 'googleworkspace') this.#dialog.open(GoogleWorkspaceCountsDialog, options);
-    else this.#dialog.open(PostgresqlCountsDialog, options);
+    else this.#dialog.open(DatabaseCountsDialog, { ...options, data: { ...options.data, module } });
   }
 
   openPermissions() {

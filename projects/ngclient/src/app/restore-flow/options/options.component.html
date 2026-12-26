@@ -69,19 +69,39 @@
         </sh-radio>
       } @else if (isDatabaseBackup()) {
         @if (canRestoreToDatabase()) {
-          <sh-radio class="raised primary" i18n>
-            Same PostgreSQL database
-            <input type="radio" value="same-custom" [formField]="restoreFromField" />
-          </sh-radio>
+          @if (extendedDataType() === 'mysql') {
+            <sh-radio class="raised primary" i18n>
+              Same MySQL or MariaDB database
+              <input type="radio" value="same-custom" [formField]="restoreFromField" />
+            </sh-radio>
 
-          <sh-radio class="raised primary" i18n>
-            Different PostgreSQL database
-            <input
-              type="radio"
-              value="other-custom"
-              [formField]="restoreFromField"
-              (click)="chooseCustomRemoteDestination()" />
-          </sh-radio>
+            <sh-radio class="raised primary" i18n>
+              Different MySQL or MariaDB database
+              <input
+                type="radio"
+                value="other-custom"
+                [formField]="restoreFromField"
+                (click)="chooseCustomRemoteDestination()" />
+            </sh-radio>
+          } @else {
+            <sh-radio class="raised primary" i18n>
+              Same PostgreSQL database
+              <input type="radio" value="same-custom" [formField]="restoreFromField" />
+            </sh-radio>
+
+            <sh-radio class="raised primary" i18n>
+              Different PostgreSQL database
+              <input
+                type="radio"
+                value="other-custom"
+                [formField]="restoreFromField"
+                (click)="chooseCustomRemoteDestination()" />
+            </sh-radio>
+          }
+        } @else if (extendedDataType() === 'mysql') {
+          <p class="database-note" i18n>
+            This server cannot restore to a MySQL or MariaDB database. The tables can be restored as files.
+          </p>
         } @else {
           <p class="database-note" i18n>
             This server cannot restore to a PostgreSQL database. The tables can be restored as files.
@@ -307,11 +327,19 @@
       <ng-container title i18n>Restore settings</ng-container>
 
       @if (isDatabaseTablesOnly()) {
-        <p class="database-note" i18n>
-          Only some of the database is selected, so the rows of the selected tables are loaded into tables that exist.
-          Indexes, constraints and sequence values are not changed. Select the whole database to restore it with all of
-          its objects.
-        </p>
+        @if (extendedDataType() === 'mysql') {
+          <p class="database-note" i18n>
+            Only some of the database is selected, so the rows of the selected tables are loaded into tables that exist.
+            Foreign keys are not checked, and triggers of the tables run for the loaded rows. Select the whole database
+            to restore it with all of its objects.
+          </p>
+        } @else {
+          <p class="database-note" i18n>
+            Only some of the database is selected, so the rows of the selected tables are loaded into tables that exist.
+            Indexes, constraints and sequence values are not changed. Select the whole database to restore it with all of
+            its objects.
+          </p>
+        }
 
         <sh-toggle class="raised primary" i18n>
           Create the tables that are missing
@@ -323,9 +351,13 @@
           <input type="checkbox" [formField]="targetFields.databaseOverwrite" />
         </sh-toggle>
 
-        <p class="database-note" i18n>
-          Without this, a table that already has rows is not loaded. A created table has no indexes or constraints.
-        </p>
+        @if (extendedDataType() === 'mysql') {
+          <p class="database-note" i18n>Without this, a table that already has rows is not loaded.</p>
+        } @else {
+          <p class="database-note" i18n>
+            Without this, a table that already has rows is not loaded. A created table has no indexes or constraints.
+          </p>
+        }
       } @else {
         <sh-toggle class="raised primary" i18n>
           Replace the tables that exist in the database
@@ -341,10 +373,29 @@
           <input type="checkbox" [formField]="targetFields.databaseAllowMixedVersions" />
         </sh-toggle>
 
-        <p class="database-note" i18n>
-          Such a version holds some tables from an earlier backup, which may not fit the rest of the database. Without
-          this, its indexes and constraints are not created and the restore is reported as failed.
-        </p>
+        @if (extendedDataType() === 'mysql') {
+          <p class="database-note" i18n>
+            Such a version holds some tables from an earlier backup, which may not fit the rest of the database. Without
+            this, its triggers, events, functions, procedures and views are not created and the restore is reported as
+            failed.
+          </p>
+
+          <sh-toggle class="raised primary" i18n>
+            Create triggers, functions and views as the restoring user
+            <input type="checkbox" [formField]="targetFields.databaseSkipDefiners" />
+          </sh-toggle>
+
+          <p class="database-note" i18n>
+            Without this, triggers, events, functions, procedures and views are created for the users they had, which
+            needs an extra privilege on the server. With this, they run with the privileges of the restoring user, which
+            can be more than they had.
+          </p>
+        } @else {
+          <p class="database-note" i18n>
+            Such a version holds some tables from an earlier backup, which may not fit the rest of the database. Without
+            this, its indexes and constraints are not created and the restore is reported as failed.
+          </p>
+        }
       }
     </app-toggle-card>
   } @else if (isCustomRemoteRestore() && !isDiskTarget()) {

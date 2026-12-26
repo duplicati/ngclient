@@ -6,7 +6,7 @@ import { RemoteDestinationType } from '../../../core/openapi';
 import { CustomRemotePermissionsDialog } from '../custom-remote-permissions-dialog/custom-remote-permissions-dialog';
 import { GoogleWorkspaceCountsDialog } from '../googleworkspace-counts-dialog/googleworkspace-counts-dialog';
 import { Office365CountsDialog } from '../office365-counts-dialog/office365-counts-dialog';
-import { PostgresqlCountsDialog } from '../postgresql-counts-dialog/postgresql-counts-dialog';
+import { DatabaseCountsDialog } from '../database-counts-dialog/database-counts-dialog';
 import { TargetUrlDialog } from './target-url-dialog';
 
 describe('TargetUrlDialog workspace tools', () => {
@@ -101,18 +101,21 @@ describe('TargetUrlDialog workspace tools', () => {
     expect(open).toHaveBeenLastCalledWith(GoogleWorkspaceCountsDialog, expect.anything());
   });
 
-  it('opens the database counts and checks for a PostgreSQL source', () => {
-    render('postgresql://?postgresql-host=db', '/dupl-postgresql-abc');
+  it.each(['postgresql', 'mysql'])('opens the database counts and checks for a %s source', (module) => {
+    render(`${module}://?${module}-host=db`, `/dupl-${module}-abc`);
     finishTest();
     const [counts, permissions] = footerButtons();
 
     counts.click();
-    expect(open).toHaveBeenLastCalledWith(PostgresqlCountsDialog, expect.anything());
+    expect(open).toHaveBeenLastCalledWith(
+      DatabaseCountsDialog,
+      expect.objectContaining({ data: expect.objectContaining({ module }) })
+    );
 
     permissions.click();
     expect(open).toHaveBeenLastCalledWith(
       CustomRemotePermissionsDialog,
-      expect.objectContaining({ data: expect.objectContaining({ module: 'postgresql', mode: 'backup' }) })
+      expect.objectContaining({ data: expect.objectContaining({ module, mode: 'backup' }) })
     );
   });
 

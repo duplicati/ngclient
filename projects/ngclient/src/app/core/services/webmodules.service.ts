@@ -90,17 +90,20 @@ export type GoogleWorkspaceCounts = {
 };
 
 /** The custom-remote modules that support the `CheckPermissions` and `CountItems` operations. */
-/** What the postgresql `CountItems` operation returns: the tables of the database and its size on the server. */
-export type PostgresqlCounts = {
+/** What the `CountItems` operation of a database returns: the tables of the database and its size on the server. */
+export type DatabaseCounts = {
   tables: { total: number };
   database: { sizeBytes: number };
 };
 
-export type CustomRemoteModule = 'office365' | 'googleworkspace' | 'postgresql';
+/** The modules that check a database; they take the same options and give the same answers */
+export type DatabaseModule = 'postgresql' | 'mysql';
 
-/** The option that tells the postgresql module what the database is checked for, and its value for a restore */
-const POSTGRESQL_PURPOSE_OPTION = 'purpose';
-const POSTGRESQL_RESTORE_PURPOSE = 'restore';
+export type CustomRemoteModule = 'office365' | 'googleworkspace' | DatabaseModule;
+
+/** The option that tells the module what the database is checked for, and its value for a restore */
+const DATABASE_PURPOSE_OPTION = 'purpose';
+const DATABASE_RESTORE_PURPOSE = 'restore';
 
 /** A single permission status entry returned by the custom-remote `CheckPermissions` operation. */
 export type CustomRemotePermissionStatus = {
@@ -350,10 +353,10 @@ export class WebModulesService {
   }
 
   /**
-   * Counts the tables of a PostgreSQL database and reads its size, as the server reports it.
+   * Counts the tables of a database and reads its size, as the server reports it.
    */
-  getPostgresqlCounts(url: string, sourcePrefix: string, backupId: string | null) {
-    return this.#getCustomRemoteCounts<PostgresqlCounts>('postgresql', url, sourcePrefix, backupId);
+  getDatabaseCounts(module: DatabaseModule, url: string, sourcePrefix: string, backupId: string | null) {
+    return this.#getCustomRemoteCounts<DatabaseCounts>(module, url, sourcePrefix, backupId);
   }
 
   /**
@@ -404,16 +407,22 @@ export class WebModulesService {
   }
 
   /**
-   * Checks what a backup of a PostgreSQL database needs of it: the connection, the server version and
-   * what the role can read. For a restore it checks what the database needs as the target instead.
+   * Checks what a backup of a database needs of it: the connection, the server version and
+   * what the user can read. For a restore it checks what the database needs as the target instead.
    */
-  getPostgresqlPermissions(url: string, sourcePrefix: string, backupId: string | null, forRestore: boolean) {
+  getDatabasePermissions(
+    module: DatabaseModule,
+    url: string,
+    sourcePrefix: string,
+    backupId: string | null,
+    forRestore: boolean
+  ) {
     return this.#getCustomRemotePermissions(
-      'postgresql',
+      module,
       url,
       sourcePrefix,
       backupId,
-      forRestore ? { [POSTGRESQL_PURPOSE_OPTION]: POSTGRESQL_RESTORE_PURPOSE } : {}
+      forRestore ? { [DATABASE_PURPOSE_OPTION]: DATABASE_RESTORE_PURPOSE } : {}
     );
   }
 

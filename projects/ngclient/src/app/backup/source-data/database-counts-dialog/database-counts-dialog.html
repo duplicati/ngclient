@@ -1,5 +1,9 @@
 <header>
-  <h3 class="title-30" i18n>PostgreSQL database</h3>
+  @if (data()?.module === 'mysql') {
+    <h3 class="title-30" i18n>MySQL or MariaDB database</h3>
+  } @else {
+    <h3 class="title-30" i18n>PostgreSQL database</h3>
+  }
 </header>
 
 <section content>

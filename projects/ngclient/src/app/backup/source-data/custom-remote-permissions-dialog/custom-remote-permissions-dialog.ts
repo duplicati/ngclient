@@ -81,8 +81,8 @@ export class CustomRemotePermissionsDialog {
     this.status.set('loading');
 
     const request =
-      module === 'postgresql'
-        ? this.#webModules.getPostgresqlPermissions(url, sourcePrefix, backupId, data?.mode === 'restore')
+      module === 'postgresql' || module === 'mysql'
+        ? this.#webModules.getDatabasePermissions(module, url, sourcePrefix, backupId, data?.mode === 'restore')
         : module === 'googleworkspace'
           ? this.#webModules.getGsuitePermissions(url, sourcePrefix, backupId)
           : this.#webModules.getOffice365Permissions(url, sourcePrefix, backupId);

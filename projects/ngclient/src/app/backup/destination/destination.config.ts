@@ -21,6 +21,22 @@ import {
   ValueOfDestinationFormGroup,
 } from './destination.config-utilities';
 import {
+  isMysqlConnectionString,
+  MYSQL_CLIENT_PATH_OPTION,
+  MYSQL_DATABASE_OPTION,
+  MYSQL_DEFAULT_SOURCE_URL,
+  MYSQL_HOST_OPTION,
+  MYSQL_PASSWORD_OPTION,
+  MYSQL_PORT_OPTION,
+  MYSQL_SCHEME,
+  MYSQL_SSLCA_CONTENT_OPTION,
+  MYSQL_SSLCA_OPTION,
+  MYSQL_SSLMODE_OPTION,
+  MYSQL_USERNAME_OPTION,
+  mysqlConnectionStringToOptions,
+  mysqlOptionsInUrlOrder,
+} from './destination.mysql';
+import {
   isPostgresqlConnectionString,
   POSTGRESQL_CLIENT_PATH_OPTION,
   POSTGRESQL_DATABASE_OPTION,
@@ -2816,6 +2832,99 @@ export const DESTINATION_CONFIG: DestinationConfig = [
       // Hosting platforms hand out connection strings with either scheme
       intercept: (urlObj: UrlLike) => isPostgresqlConnectionString(urlObj),
       default: (backupName: string): string => POSTGRESQL_DEFAULT_SOURCE_URL,
+    },
+  },
+  {
+    key: MYSQL_SCHEME,
+    displayName: $localize`MySQL or MariaDB`,
+    description: $localize`Create backups of a MySQL or MariaDB database.`,
+    sourceDescription: $localize`Use a MySQL or MariaDB database as a remote source.`,
+    searchTerms: 'mysql mariadb database sql',
+    icon: 'assets/dest-icons/mysql.svg',
+    dynamicFields: [
+      {
+        name: MYSQL_HOST_OPTION,
+        type: 'Hostname',
+        order: 1,
+        shortDescription: $localize`Host`,
+        longDescription: $localize`The host name of the database server.`,
+        isMandatory: true,
+      },
+      {
+        name: MYSQL_PORT_OPTION,
+        order: 2,
+        shortDescription: $localize`Port`,
+      },
+      {
+        name: MYSQL_DATABASE_OPTION,
+        order: 3,
+        shortDescription: $localize`Database`,
+        longDescription: $localize`The name of the database to back up. A backup covers one database.`,
+        isMandatory: true,
+      },
+      {
+        name: MYSQL_USERNAME_OPTION,
+        order: 4,
+        shortDescription: $localize`Username`,
+        longDescription: $localize`The user the backup connects as. A user that can only read is enough.`,
+        isMandatory: true,
+      },
+      {
+        name: MYSQL_PASSWORD_OPTION,
+        order: 5,
+        shortDescription: $localize`Password`,
+      },
+      {
+        name: MYSQL_SSLMODE_OPTION,
+        order: 6,
+        shortDescription: $localize`TLS mode`,
+      },
+    ],
+    advancedFields: [
+      {
+        name: MYSQL_SSLCA_OPTION,
+        type: 'FileTree',
+        accepts: '.crt,.pem,.cer,',
+      },
+      {
+        // The certificate itself, pasted or dropped as a file, for where there is no file to point to
+        name: MYSQL_SSLCA_CONTENT_OPTION,
+        type: 'FreeText',
+        shortDescription: $localize`Certificate authority`,
+        longDescription: $localize`The certificate the server certificate is verified against, as PEM text. Use this or the path to a certificate file, not both.`,
+      },
+      {
+        name: MYSQL_CLIENT_PATH_OPTION,
+        type: 'FolderTree',
+      },
+    ],
+    mapper: {
+      to: (fields: ValueOfDestinationFormGroup): string => {
+        const urlParams = toSearchParams(
+          mysqlOptionsInUrlOrder({ ...(fields.advanced ?? {}), ...(fields.dynamic ?? {}) })
+        );
+        return `${MYSQL_SCHEME}://${urlParams}`;
+      },
+      from: (destinationType: string, urlObj: UrlLike, plainPath: string) => {
+        // A pasted connection string has a host part; the source URL itself only has named options.
+        // The scheme is not checked here, as a URL with a host part is parsed with a stand-in scheme.
+        const { advanced, dynamic } = urlObj.hostname
+          ? { advanced: {}, dynamic: mysqlConnectionStringToOptions(urlObj) }
+          : fromSearchParams(MYSQL_SCHEME, urlObj);
+
+        return <ValueOfDestinationFormGroup>{
+          destinationType: MYSQL_SCHEME,
+          advanced: {
+            ...advanced,
+          },
+          dynamic: {
+            ...dynamic,
+          },
+        };
+      },
+      // Hosting platforms hand out connection strings with either scheme
+      intercept: (urlObj: UrlLike) => isMysqlConnectionString(urlObj),
+      default: (backupName: string): string => MYSQL_DEFAULT_SOURCE_URL,
     },
   },
   {
