@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SettingDto } from '../core/openapi';
-import { resolveBackupEncryptionSettings } from './backup-encryption-settings';
+import { isBackupPassphraseMissing, resolveBackupEncryptionSettings } from './backup-encryption-settings';
 
 const settings = (values: Array<[string, string]>) => values.map(([Name, Value]) => ({ Name, Value }) as SettingDto);
 
@@ -71,5 +71,50 @@ describe('resolveBackupEncryptionSettings', () => {
       ).encryptionModule
     ).toBe('');
     expect(resolveBackupEncryptionSettings(settings([])).encryptionModule).toBe('');
+  });
+});
+
+describe('isBackupPassphraseMissing', () => {
+  it('finds an encrypted backup with an empty or absent passphrase', () => {
+    expect(
+      isBackupPassphraseMissing(
+        settings([
+          ['encryption-module', 'aes'],
+          ['passphrase', ''],
+        ])
+      )
+    ).toBe(true);
+    expect(isBackupPassphraseMissing(settings([['passphrase', '']]))).toBe(true);
+    expect(isBackupPassphraseMissing(settings([['encryption-module', 'aes']]))).toBe(true);
+  });
+
+  it('accepts a stored passphrase, including the masked value the server returns', () => {
+    expect(
+      isBackupPassphraseMissing(
+        settings([
+          ['encryption-module', 'aes'],
+          ['passphrase', '***************'],
+        ])
+      )
+    ).toBe(false);
+  });
+
+  it('ignores backups without encryption and GPG backups that use a public key', () => {
+    expect(
+      isBackupPassphraseMissing(
+        settings([
+          ['--no-encryption', 'true'],
+          ['passphrase', ''],
+        ])
+      )
+    ).toBe(false);
+    expect(
+      isBackupPassphraseMissing(
+        settings([
+          ['encryption-module', 'gpg'],
+          ['--gpg-encryption-command', '--encrypt'],
+        ])
+      )
+    ).toBe(false);
   });
 });

@@ -51,6 +51,7 @@ import {
   secondaryDestinationError,
 } from './models/backup-form-mappers';
 import { BackupOptionsFormValue, KEEP_SIZE_UNITS } from './models/backup-options';
+import { DEFAULT_ENCRYPTION_MODULE, isBackupPassphraseMissing } from './backup-encryption-settings';
 import { createGeneralForm, NONE_OPTION } from './models/general-form';
 import {
   evaluateTimeString,
@@ -170,6 +171,12 @@ export class BackupState {
   applicationOptions = signal<SettingDto[] | null>(null);
   isNew = computed(() => this.backupId() === 'new');
   shouldAutoSave = computed(() => !this.isDraft() && !this.isNew());
+  // Set when the backup was loaded, so the passphrase fields stay while the passphrase is typed
+  #loadedWithoutPassphrase = signal(false);
+  // A saved, encrypted backup without a passphrase: the original passphrase has to be entered again
+  passphraseMissing = computed(
+    () => this.#loadedWithoutPassphrase() && !this.isNew() && !this.isDraft() && !this.isSyncMode()
+  );
   osType = computed(() => this.#sysinfo.systemInfo()?.OSType);
   isSyncMode = computed(() => this.operationType() === 'Sync');
 
@@ -576,6 +583,11 @@ export class BackupState {
     const { operationType, ...general } = mapBackupToGeneralForm(backup);
     this.generalForm.patchValue(general);
     this.operationType.set(operationType ?? 'Backup');
+    this.#loadedWithoutPassphrase.set(isBackupPassphraseMissing(backup.Settings));
+    // With neither module nor passphrase the backup would be saved as not encrypted, so keep the
+    // module the server used
+    if (this.passphraseMissing() && !this.generalForm.controls.encryption.value)
+      this.generalForm.controls.encryption.setValue(DEFAULT_ENCRYPTION_MODULE);
     this.runAfterBackupId.set(backup.RunAfterBackupID ?? null);
     this.runAfterAlways.set(backup.RunAfterCondition === 'Always');
     this.descriptionField().value.set(backup.Description ?? '');
@@ -860,6 +872,7 @@ export class BackupState {
 
   #resetAllForms() {
     this.reusedDatabase.set(null);
+    this.#loadedWithoutPassphrase.set(false);
     this.generalForm.reset();
     this.operationTypeField().reset('Backup');
     this.sourceDataForm.reset();
