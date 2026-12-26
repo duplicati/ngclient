@@ -56,6 +56,7 @@ describe('Restore options back navigation', () => {
             systemInfo: signal({ DirectorySeparator: '/' }),
             hasRestoreOptions: signal(false),
             hasRestoreDownload: signal(false),
+            storageRestoreModules: signal([]),
             restoreDestinationProviderModules: signal([]),
           },
         },

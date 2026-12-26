@@ -260,6 +260,32 @@
         <input type="text" id="path" [formField]="targetFields.restoreFromPath" />
       </app-file-tree>
 
+      @if (canRestoreToStorage()) {
+        <sh-radio class="raised primary" i18n>
+          Storage destination
+          <input type="radio" value="storage" [formField]="restoreFromField" (click)="selectStorageDestination()" />
+        </sh-radio>
+
+        @if (isStorageTarget()) {
+          <div class="storage-target">
+            @if (storageTargetUrl()) {
+              <app-destination-list-item [targetUrl]="storageTargetUrl()">
+                <span description>{{ storageTargetPath() }}</span>
+                <button shButton type="button" (click)="chooseStorageDestination()" i18n>Change</button>
+              </app-destination-list-item>
+            } @else {
+              <button shButton type="button" class="raised" (click)="chooseStorageDestination()" i18n>
+                Choose a storage destination
+              </button>
+            }
+
+            <p class="storage-note" i18n>
+              The files are uploaded as they are, without encryption. Permissions and symbolic links are not restored.
+            </p>
+          </div>
+        }
+      }
+
       @if (canRestoreToDownload()) {
         <sh-radio class="raised primary" i18n>
           Download in the browser
@@ -383,7 +409,7 @@
 
     <ng-container [ngTemplateOutlet]="restoreSourceCard" />
 
-    @if (!isSync()) {
+    @if (!isSync() && !isStorageTarget()) {
       <app-toggle-card>
         <ng-container title i18n>Metadata settings</ng-container>
 

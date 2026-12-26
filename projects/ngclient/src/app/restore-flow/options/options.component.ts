@@ -12,6 +12,8 @@ import { ShipRadio } from '@ship-ui/core/ship-radio';
 import { ShipToggle } from '@ship-ui/core/ship-toggle';
 import { OptionsListComponent } from '../../backup/options/options-list/options-list.component';
 import { CustomRemotePermissionsDialog } from '../../backup/source-data/custom-remote-permissions-dialog/custom-remote-permissions-dialog';
+import { DestinationListItemComponent } from '../../backup/destination/destination-list-item/destination-list-item.component';
+import { getSimplePath } from '../../backup/destination/destination.config-utilities';
 import { TargetUrlDialog } from '../../backup/source-data/target-url-dialog/target-url-dialog';
 import { POSTGRESQL_DEFAULT_SOURCE_URL, POSTGRESQL_SCHEME } from '../../backup/destination/destination.postgresql';
 import { ConfirmDialogComponent } from '../../core/components/confirm-dialog/confirm-dialog.component';
@@ -51,6 +53,7 @@ export const createRestoreOptionsForm = () => {
     restoreFrom: fb.nonNullable.control<
       | 'original'
       | 'pickLocation'
+      | 'storage'
       | 'download'
       | 'same-custom'
       | 'other-custom'
@@ -91,6 +94,7 @@ export const createRestoreOptionsForm = () => {
     ReactiveFormsModule,
     FormField,
     ToggleCardComponent,
+    DestinationListItemComponent,
     FileTreeComponent,
     OptionsListComponent,
     ShipToggle,
@@ -160,6 +164,12 @@ export default class OptionsComponent {
       supportsSkipExistingFiles(this.#sysinfoState.systemInfo())
   );
   canRestoreToDownload = this.#sysinfoState.hasRestoreDownload;
+  /** Whether the server can restore files directly to a storage destination */
+  canRestoreToStorage = computed(() => !this.isSync() && this.#sysinfoState.storageRestoreModules().length > 0);
+  isStorageTarget = computed(() => this.optionsFormSignal()?.restoreFrom === 'storage');
+  storageTargetUrl = signal<string | null>(null);
+  /** Where the files go, without the credentials */
+  storageTargetPath = computed(() => getSimplePath(this.storageTargetUrl()));
   canRegisterRestoredItems = this.#restoreFlowState.canRegisterRestoredItems;
   /** A Sync job copies files back as they are on the destination, without backup metadata or engine options */
   isSync = computed(() => this.#restoreFlowState.backup()?.Backup?.OperationType === 'Sync');
@@ -376,6 +386,34 @@ export default class OptionsComponent {
     return false;
   }
 
+  /** Asks for the storage destination, unless one is chosen already */
+  selectStorageDestination() {
+    if (!this.storageTargetUrl()) this.chooseStorageDestination();
+  }
+
+  chooseStorageDestination() {
+    const dialogRef = this.#dialog.open(TargetUrlDialog, {
+      maxWidth: '700px',
+      maxHeight: '80vh',
+      width: '100%',
+      closeOnOutsideClick: false,
+      data: {
+        targetUrlModel: this.storageTargetUrl(),
+        moduleType: 'RestoreDestinationProvider',
+        askToCreate: true,
+        expectedResult: 'any',
+        suppressErrorDialogs: true,
+        backupId: null,
+        sourcePrefix: null,
+        storageOnly: true,
+      },
+    });
+
+    dialogRef.closed.subscribe((targetUrl) => {
+      if (targetUrl) this.storageTargetUrl.set(targetUrl);
+    });
+  }
+
   chooseDiskDestination() {
     return true;
   }
@@ -414,7 +452,7 @@ export default class OptionsComponent {
   // Handle default selection changes based on data type
   #selectDefaultRestoreModeEffect = effect(() => {
     const mode = this.optionsFormSignal()?.restoreFrom;
-    if (this.extendedDataType() != null && (mode === 'original' || mode === undefined)) {
+    if (this.extendedDataType() != null && (mode === 'original' || mode === 'storage' || mode === undefined)) {
       this.optionsForm.controls.restoreFrom.setValue('pickLocation');
       this.optionsForm.controls.handleExisting.setValue('overwrite');
     }
@@ -587,6 +625,23 @@ export default class OptionsComponent {
       this.#restoreFlowState.setAlternateRestorePath(result.path, null);
       this.optionsForm.controls.includeMetadata.setValue(true);
       this.optionsForm.controls.permissions.setValue(true);
+    } else if (this.isStorageTarget()) {
+      const url = this.storageTargetUrl();
+      if (!url) {
+        this.#dialog.open(ConfirmDialogComponent, {
+          data: {
+            title: $localize`No storage destination specified`,
+            message: $localize`Please choose the storage destination to restore to.`,
+            confirmText: $localize`OK`,
+            cancelText: undefined,
+          },
+        });
+        return;
+      }
+
+      this.#restoreFlowState.setAlternateRestorePath(`@${url}`, null);
+      // A storage destination cannot hold permissions, and the server warns if they are asked for
+      this.optionsForm.controls.permissions.setValue(false);
     } else if (restoreToPst) {
       const value = this.optionsFormSignal();
       const result = buildOffice365PstRestorePath(value?.pstFolder, value?.pstFileName);

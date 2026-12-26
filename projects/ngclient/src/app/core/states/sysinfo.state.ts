@@ -58,6 +58,12 @@ export class SysinfoState {
     return this.systemInfo()?.RestoreDestinationProviderModules ?? [];
   });
 
+  /** The storage destinations that files can be restored to; empty on servers that cannot do that */
+  storageRestoreModules = computed(() => {
+    const backends = new Set((this.systemInfo()?.BackendModules ?? []).map((x) => x.Key));
+    return this.restoreDestinationProviderModules().filter((x) => x.Key !== 'file' && backends.has(x.Key));
+  });
+
   /** The time zones the server can schedule in; empty on servers that do not report them */
   timeZones = computed(() => {
     return this.systemInfo()?.TimeZones ?? [];

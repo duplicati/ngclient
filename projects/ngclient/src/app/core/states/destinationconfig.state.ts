@@ -91,6 +91,12 @@ export class DestinationConfigState {
     return this.#mapConfigEntriesToOptions(entries.filter((entry) => !entry.backupDestinationOnly));
   });
 
+  /** The storage destinations that files can be restored to; a folder on the server is picked in the file tree */
+  storageRestoreOptions = computed(() => {
+    const storage = new Set(this.#sysinfo.storageRestoreModules().map((x) => x.Key));
+    return this.backendDestinationOptions().filter((x) => storage.has(getConfigurationByKey(x.key).key));
+  });
+
   destinationTypeOptions = this.backendDestinationOptions;
 
   allModules = computed(() =>
