@@ -54,6 +54,7 @@ describe('GeneralComponent encryption fields', () => {
             encryptionOptions: signal([NONE_OPTION, { Key: 'aes', DisplayName: 'AES' }]),
             isNew: signal(isNew),
             isDraft: signal(isDraft),
+            passphraseMissing: signal(false),
             shouldAutoSave: signal(false),
             submit: vi.fn(),
             exit: vi.fn(),

@@ -63,6 +63,10 @@ export default class GeneralComponent {
   isNew = this.#backupState.isNew;
   isDraft = this.#backupState.isDraft;
   canEditEncryption = computed(() => this.isNew() || this.isDraft());
+  passphraseMissing = this.#backupState.passphraseMissing;
+  passphraseMismatch = computed(
+    () => this.generalForm.password().value() !== this.generalForm.repeatPassword().value()
+  );
   syncModeSupported = this.#sysinfo.hasSyncMode;
 
   showPassword = signal(false);

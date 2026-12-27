@@ -7,6 +7,12 @@
         <sh-icon icon>arrows-left-right</sh-icon>
         Synchronization job - files are not encrypted
       </sh-alert>
+    } @else if (passphraseMissing()) {
+      <sh-alert class="warn" i18n>
+        <sh-icon icon>warning-circle</sh-icon>
+        This backup is encrypted, but the passphrase is no longer stored. Enter the passphrase the backup was created
+        with to continue using it.
+      </sh-alert>
     } @else if (!canEditEncryption() && encryptionFieldSignal() !== '' && encryptionFieldSignal() !== noneOptionKey) {
       <sh-alert class="primary" i18n>
         <sh-icon icon>lock</sh-icon>
@@ -202,6 +208,51 @@
           }
         </div>
       }
+    } @else if (passphraseMissing()) {
+      <div class="passwords">
+        <sh-form-field>
+          <label for="password" i18n>
+            Backup passphrase
+            <sup>*</sup>
+          </label>
+
+          <input
+            [type]="showPassword() ? 'text' : 'password'"
+            id="password"
+            autocomplete="off"
+            i18n-placeholder
+            placeholder="Passphrase"
+            appNullableText
+            [formField]="generalForm.password" />
+        </sh-form-field>
+
+        <sh-form-field>
+          <input
+            [type]="showPassword() ? 'text' : 'password'"
+            id="repeatPassword"
+            autocomplete="off"
+            i18n-placeholder
+            placeholder="Repeat passphrase"
+            appNullableText
+            [formField]="generalForm.repeatPassword" />
+
+          @if (generalForm.repeatPassword().value() && passphraseMismatch()) {
+            <span error i18n>Passphrases do not match</span>
+          }
+        </sh-form-field>
+
+        <div class="password-actions">
+          <button shButton type="button" class="small" (click)="showPassword.set(!showPassword())" i18n>
+            @if (showPassword()) {
+              <sh-icon>eye-slash</sh-icon>
+              Hide
+            } @else {
+              <sh-icon>eye</sh-icon>
+              Show
+            }
+          </button>
+        </div>
+      </div>
     }
   }
 
@@ -211,7 +262,19 @@
       Exit
     </button>
 
-    @if (operationTypeFieldSignal() === 'Sync' || encryptionFieldSignal() === noneOptionKey || !canEditEncryption()) {
+    @if (passphraseMissing()) {
+      <button
+        shButton
+        class="raised primary"
+        type="submit"
+        [disabled]="generalForm().invalid() || passphraseMismatch()"
+        i18n>
+        Continue
+        <sh-icon>arrow-right</sh-icon>
+      </button>
+    } @else if (
+      operationTypeFieldSignal() === 'Sync' || encryptionFieldSignal() === noneOptionKey || !canEditEncryption()
+    ) {
       <button shButton class="raised primary" type="submit" [disabled]="nameAndDescriptionValid() === false" i18n>
         Continue
         <sh-icon>arrow-right</sh-icon>

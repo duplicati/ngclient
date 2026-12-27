@@ -196,6 +196,64 @@ describe('GeneralComponent editing contracts', () => {
     });
   });
 
+  it('asks for the passphrase again when a saved encrypted backup has none', async () => {
+    await setup('edit', true);
+    state.mapGeneralToForm({
+      Name: 'Wiped',
+      Settings: [
+        { Name: 'encryption-module', Value: 'aes' },
+        { Name: 'passphrase', Value: '' },
+      ],
+    } as BackupDto);
+    await settle();
+    expect(state.passphraseMissing()).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain('the passphrase is no longer stored');
+    expect(fixture.nativeElement.querySelector('sh-select')).toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain('Generate password');
+    expect(submit().disabled).toBe(true);
+    await input('#password', 'original');
+    await input('#repeatPassword', 'other');
+    expect(fixture.nativeElement.textContent).toContain('Passphrases do not match');
+    expect(submit().disabled).toBe(true);
+    await input('#repeatPassword', 'original');
+    // The fields stay while the passphrase is typed
+    expect(fixture.nativeElement.querySelector('#password')).not.toBeNull();
+    expect(submit().disabled).toBe(false);
+    expect(state.mapFormsToSettings()).toEqual([
+      { Name: 'encryption-module', Value: 'aes' },
+      { Name: 'passphrase', Value: 'original' },
+    ]);
+  });
+
+  it('keeps a backup without module and passphrase encrypted', async () => {
+    await setup('edit', true);
+    state.generalForm.controls.encryption.setValue('');
+    state.mapGeneralToForm({ Name: 'Legacy', Settings: [{ Name: 'passphrase', Value: '' }] } as BackupDto);
+    await settle();
+    expect(state.passphraseMissing()).toBe(true);
+    await input('#password', 'original');
+    await input('#repeatPassword', 'original');
+    expect(state.mapFormsToSettings()).toEqual([
+      { Name: 'encryption-module', Value: 'aes' },
+      { Name: 'passphrase', Value: 'original' },
+    ]);
+  });
+
+  it('does not ask for a passphrase that the server has stored', async () => {
+    await setup('edit', true);
+    state.mapGeneralToForm({
+      Name: 'Stored',
+      Settings: [
+        { Name: 'encryption-module', Value: 'aes' },
+        { Name: 'passphrase', Value: '***************' },
+      ],
+    } as BackupDto);
+    await settle();
+    expect(state.passphraseMissing()).toBe(false);
+    expect(fixture.nativeElement.querySelector('#password')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('Encrypted backup');
+  });
+
   it('allows a draft encryption selection to change without rewriting other form values', async () => {
     await setup('draft', true);
     state.generalForm.patchValue({ name: 'Draft', password: 'secret', repeatPassword: 'secret' });
