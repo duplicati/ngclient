@@ -183,3 +183,39 @@ it('tells the user when the server does not support browsing', () => {
   expect(component.pending()).toBe(false);
   expect(text()).toContain('This server cannot browse the files in disk image backups.');
 });
+
+it('warns when the partition was in use during the backup, until another one is opened', () => {
+  const { fixture, http, text, component } = setup();
+  const warning = 'was in use during the backup';
+  http.expectOne(`${base}/partitions`).flush({
+    Success: true,
+    Data: [
+      { Id: 'a', Label: 'Partition 1 (Ext4)' },
+      { Id: 'b', Label: 'Partition 2 (NTFS)' },
+    ],
+  });
+
+  component.openPartition(component.partitions()![0]);
+  http
+    .expectOne(`${base}/folders`)
+    .flush({ Success: true, Data: [entry(41, 'etc', true)], PageInfo: null, WasInUse: true });
+  fixture.detectChanges();
+  expect(text()).toContain(warning);
+
+  // The warning stays while a folder is loading
+  component.openFolder(component.entries()[0]);
+  fixture.detectChanges();
+  expect(text()).toContain(warning);
+  http.expectOne(`${base}/folders`).flush({ Success: true, Data: [], PageInfo: null, WasInUse: true });
+
+  component.closePartition();
+  fixture.detectChanges();
+  expect(text()).not.toContain(warning);
+
+  // A server that does not send the value gives no warning
+  component.openPartition(component.partitions()![1]);
+  http.expectOne(`${base}/folders`).flush({ Success: true, Data: [entry(42, 'a.txt')], PageInfo: null });
+  fixture.detectChanges();
+  expect(text()).toContain('a.txt');
+  expect(text()).not.toContain(warning);
+});

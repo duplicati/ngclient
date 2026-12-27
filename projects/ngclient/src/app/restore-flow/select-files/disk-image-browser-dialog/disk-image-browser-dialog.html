@@ -28,6 +28,13 @@
     <p role="alert">{{ message }}</p>
   }
 
+  @if (wasInUse()) {
+    <sh-alert class="warn" role="status" i18n>
+      This partition was in use during the backup. The latest changes to its files and folders can be missing, and a
+      file that was changed during the backup can have the wrong content.
+    </sh-alert>
+  }
+
   @if (!partition()) {
     @if (partitions(); as list) {
       @if (list.length === 0) {

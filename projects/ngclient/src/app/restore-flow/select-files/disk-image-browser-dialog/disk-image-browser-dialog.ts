@@ -13,6 +13,7 @@ import {
   untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ShipAlert } from '@ship-ui/core/ship-alert';
 import { ShipButton } from '@ship-ui/core/ship-button';
 import { ShipIcon } from '@ship-ui/core/ship-icon';
 import { ShipProgressBar } from '@ship-ui/core/ship-progress-bar';
@@ -49,6 +50,8 @@ type Envelope<T> = {
   Data?: T | null;
   PageInfo?: { Page: number; PageSize: number; Total: number; Pages: number } | null;
 };
+/** Servers before this was added do not send WasInUse */
+type FolderEnvelope = Envelope<DiskImageEntry[]> & { WasInUse?: boolean };
 type ErrorDetails = { status?: number; error?: { Error?: unknown } | null };
 
 /** The number of entries loaded at a time */
@@ -60,7 +63,7 @@ export const DISK_IMAGE_PAGE_SIZE = 200;
  */
 @Component({
   selector: 'app-disk-image-browser-dialog',
-  imports: [ShipButton, ShipIcon, ShipProgressBar, BytesPipe, UiDatePipe],
+  imports: [ShipAlert, ShipButton, ShipIcon, ShipProgressBar, BytesPipe, UiDatePipe],
   providers: [DecimalPipe],
   templateUrl: './disk-image-browser-dialog.html',
   styleUrl: './disk-image-browser-dialog.scss',
@@ -83,6 +86,8 @@ export class DiskImageBrowserDialog {
   entries = signal<DiskImageEntry[]>([]);
   total = signal(0);
   downloading = signal<number | null>(null);
+  /** True when the file system of the partition was in use during the backup */
+  wasInUse = signal(false);
 
   #page = 0;
 
@@ -126,6 +131,7 @@ export class DiskImageBrowserDialog {
 
   openPartition(partition: DiskImagePartition) {
     this.partition.set(partition);
+    this.wasInUse.set(false);
     this.path.set([{ record: null, name: partition.Label }]);
     this.#loadFolder(false);
   }
@@ -135,6 +141,7 @@ export class DiskImageBrowserDialog {
     this.#request?.unsubscribe();
     this.pending.set(false);
     this.partition.set(null);
+    this.wasInUse.set(false);
     this.path.set([]);
     this.entries.set([]);
     this.total.set(0);
@@ -171,7 +178,7 @@ export class DiskImageBrowserDialog {
     }
 
     this.#request = this.#http
-      .post<Envelope<DiskImageEntry[]>>(this.#url('folders'), {
+      .post<FolderEnvelope>(this.#url('folders'), {
         ...this.#snapshot(),
         PartitionId: partition.Id,
         FolderRecord: folder,
@@ -184,6 +191,7 @@ export class DiskImageBrowserDialog {
           this.pending.set(false);
           if (!response.Success) return this.showError(response.Error);
           this.#page = page;
+          this.wasInUse.set(response.WasInUse ?? false);
           const items = response.Data ?? [];
           this.entries.update((current) => (append ? [...current, ...items] : items));
           this.total.set(response.PageInfo?.Total ?? items.length);
