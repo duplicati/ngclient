@@ -185,9 +185,7 @@ export default class ExportComponent {
 
       const usePost = this.#hasExportPost();
       defer(() => (usePost ? exportWithBody() : exportWithAddress()))
-        .pipe(
-          finalize(() => this.isExporting.set(false))
-        )
+        .pipe(finalize(() => this.isExporting.set(false)))
         .subscribe({
           next: (res) => {
             const backup = this.activeBackup();
