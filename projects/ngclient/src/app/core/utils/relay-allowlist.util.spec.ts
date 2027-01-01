@@ -17,9 +17,7 @@ const environment = (overrides: Partial<RelayAllowlistEnvironment>): RelayAllowl
 describe('relay allowlist', () => {
   it('uses the console origins of the environment file when the build gave none', () => {
     expect(allowedConsoleOrigins(environment({}))).toEqual(['https://console.example.com']);
-    expect(allowedConsoleOrigins(environment({ consoleOriginsOverride: '' }))).toEqual([
-      'https://console.example.com',
-    ]);
+    expect(allowedConsoleOrigins(environment({ consoleOriginsOverride: '' }))).toEqual(['https://console.example.com']);
   });
 
   it('replaces the console origins with the ones the build gave', () => {
@@ -31,9 +29,9 @@ describe('relay allowlist', () => {
   });
 
   it('leaves out entries that are not URLs', () => {
-    expect(allowedConsoleOrigins(environment({ consoleOrigins: ['not a url', 'https://console.example.com'] }))).toEqual([
-      'https://console.example.com',
-    ]);
+    expect(
+      allowedConsoleOrigins(environment({ consoleOrigins: ['not a url', 'https://console.example.com'] }))
+    ).toEqual(['https://console.example.com']);
   });
 
   it('adds the machine server the build gave to the ones of the environment file', () => {

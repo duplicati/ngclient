@@ -92,7 +92,9 @@ it('shows the server error after the HTTP interceptor has wrapped it', () => {
   fixture.detectChanges();
 
   // The server answers 200 with the failure in the body
-  http.expectOne(endpoint).flush({ Success: false, Error: 'No valid source folders found', StatusCode: 'NoSources', Data: null });
+  http
+    .expectOne(endpoint)
+    .flush({ Success: false, Error: 'No valid source folders found', StatusCode: 'NoSources', Data: null });
   fixture.detectChanges();
   expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain('No valid source folders found');
 

@@ -29,7 +29,7 @@ type SizeTotals = { fileCount: number; fileSize: number };
 type ExtensionSize = SizeTotals & { extension: string };
 type Analysis = SizeTotals & { extensions: ExtensionSize[] };
 type ErrorDetails = { status?: number; error?: { Error?: unknown; error?: unknown } | null };
-type Response ={ success: boolean; error?: string; data?: Analysis } | AnalyzeSizesResponseDto;
+type Response = { success: boolean; error?: string; data?: Analysis } | AnalyzeSizesResponseDto;
 
 export type AnalyzeSizesDialogData = {
   request: () => AnalyzeSizesRequest;

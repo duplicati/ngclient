@@ -94,36 +94,39 @@ describe('ExportComponent configuration export', () => {
     expect(post).toHaveBeenCalledTimes(1);
     expect(component.isExporting()).toBe(true);
   });
-  it.each([false, true])('downloads the %s encrypted configuration with the options in the request body', (encryption) => {
-    const { component, blob, post, open, download, navigate } = setup();
-    component.exportForm().value.update((value) => ({
-      ...value,
-      encryption,
-      exportPasswords: encryption,
-      password: encryption ? 'test pass&+' : '',
-      repeatPassword: encryption ? 'test pass&+' : '',
-    }));
-    component.submit();
-    expect(open).not.toHaveBeenCalled();
-    expect(post).toHaveBeenCalledTimes(1);
-    const url = new URL(post.mock.calls[0][0] as string, 'http://localhost');
-    expect(url.pathname).toBe('/api/v1/backup/42/export');
-    expect(url.search).toBe('');
-    expect(post.mock.calls[0][1]).toEqual({
-      ExportPasswords: encryption,
-      Passphrase: encryption ? 'test pass&+' : null,
-    });
-    expect(download).not.toHaveBeenCalled();
-    const data = new Blob(['test configuration']);
-    blob.next(data);
-    blob.complete();
-    expect(download).toHaveBeenCalledExactlyOnceWith(
-      data,
-      'Documents-duplicati-config.' + (encryption ? 'aes' : 'json')
-    );
-    expect(navigate).toHaveBeenCalledExactlyOnceWith(['/']);
-    expect(component.isExporting()).toBe(false);
-  });
+  it.each([false, true])(
+    'downloads the %s encrypted configuration with the options in the request body',
+    (encryption) => {
+      const { component, blob, post, open, download, navigate } = setup();
+      component.exportForm().value.update((value) => ({
+        ...value,
+        encryption,
+        exportPasswords: encryption,
+        password: encryption ? 'test pass&+' : '',
+        repeatPassword: encryption ? 'test pass&+' : '',
+      }));
+      component.submit();
+      expect(open).not.toHaveBeenCalled();
+      expect(post).toHaveBeenCalledTimes(1);
+      const url = new URL(post.mock.calls[0][0] as string, 'http://localhost');
+      expect(url.pathname).toBe('/api/v1/backup/42/export');
+      expect(url.search).toBe('');
+      expect(post.mock.calls[0][1]).toEqual({
+        ExportPasswords: encryption,
+        Passphrase: encryption ? 'test pass&+' : null,
+      });
+      expect(download).not.toHaveBeenCalled();
+      const data = new Blob(['test configuration']);
+      blob.next(data);
+      blob.complete();
+      expect(download).toHaveBeenCalledExactlyOnceWith(
+        data,
+        'Documents-duplicati-config.' + (encryption ? 'aes' : 'json')
+      );
+      expect(navigate).toHaveBeenCalledExactlyOnceWith(['/']);
+      expect(component.isExporting()).toBe(false);
+    }
+  );
   it('sends the options in the request body, with no token, when the server takes the POST request', () => {
     const { component, issueToken, get, post } = setup();
     component.exportForm().value.update((value) => ({ ...value, exportPasswords: false }));
