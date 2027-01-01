@@ -58,6 +58,7 @@ describe('backup actions dialog', () => {
     ]);
     expect(ids()).toEqual([
       'restore',
+      'log',
       'export',
       'disable',
       'delete',
@@ -70,7 +71,6 @@ describe('backup actions dialog', () => {
       'database',
       'broken-files',
       'commandline',
-      'log',
     ]);
   });
 
@@ -101,7 +101,7 @@ describe('backup actions dialog', () => {
   it('leaves out the backup-only actions for sync jobs', () => {
     const { fixture, ids } = setup({ isSync: true }, false);
 
-    expect(ids()).toEqual(['export', 'delete', 'database', 'commandline', 'log']);
+    expect(ids()).toEqual(['log', 'export', 'delete', 'database', 'commandline']);
     expect(fixture.componentInstance.groups().map((x) => x.title)).toEqual(['Operations', 'Advanced']);
   });
 
