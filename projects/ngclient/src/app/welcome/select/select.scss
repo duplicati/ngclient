@@ -28,15 +28,18 @@
     align-items: flex-start;
   }
 
+  // One left-aligned column, so the explanation, the benefits and the actions share an edge
   .actionables {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: center;
     flex-direction: column;
     gap: p2r(16);
+    width: 100%;
+    max-width: p2r(440);
 
     @include breakpoint(-milli) {
-      width: 100%;
+      max-width: none;
     }
 
     button {
@@ -47,11 +50,26 @@
       width: 100%;
     }
 
+    .console-intro {
+      display: flex;
+      flex-direction: column;
+      gap: p2r(8);
+
+      p {
+        color: var(--base-11);
+        font-size: p2r(14);
+      }
+
+      a {
+        font-size: p2r(14);
+      }
+    }
+
     .benefits {
       display: flex;
       flex-direction: column;
       gap: p2r(12);
-      padding: p2r(24 0);
+      padding: p2r(8 0);
 
       .benefit {
         display: flex;
@@ -117,43 +135,18 @@
 .without-connecting {
   text-decoration: underline;
   cursor: pointer;
-  margin: 0;
+  margin: p2r(8 0 0);
+  color: var(--base-11);
+  font-size: p2r(14);
 
   &:hover {
     color: var(--primary-8);
   }
 }
 
-.dialog-benefits-header {
-  margin-bottom: p2r(16);
-}
-
-.dialog-benefits {
-  display: flex;
-  flex-direction: column;
-  gap: p2r(8);
-  margin-bottom: p2r(32);
-
-  .benefit {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    gap: p2r(8);
-    color: var(--base-11);
-
-    sh-icon {
-      font-size: p2r(20);
-      flex-shrink: 0;
-    }
-
-    span {
-      font-size: p2r(14);
-    }
-  }
-}
-
 .connection-link-label {
   display: flex;
   flex-direction: row;
+  align-items: center;
   gap: p2r(8);
 }
