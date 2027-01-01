@@ -220,6 +220,21 @@ export interface SyncResult {
   SizeOfDeletedFiles: number;
 }
 
+/**
+ * The fields a restore adds to its result, next to the common result fields.
+ */
+export interface RestoreResult {
+  RestoredFiles: number;
+  SizeOfRestoredFiles: number;
+  RestoredFolders: number;
+  RestoredSymlinks: number;
+  PatchedFiles: number;
+  UnmodifiedFiles: number;
+  SizeOfUnmodifiedFiles: number;
+  // Null when the files went back to their original location
+  RestorePath: string | null;
+}
+
 interface VerificationItem {
   Key: string;
   Value: any[];

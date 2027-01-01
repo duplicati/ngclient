@@ -130,6 +130,35 @@
                 <p i18n>Folders deleted: {{ item.data?.FoldersDeleted }}</p>
               </ng-container>
             </sh-toggle-card>
+          } @else if (item.data?.MainOperation === RESTORE_OPERATION) {
+            <sh-toggle-card [disableToggle]="true">
+              <ng-container title>
+                <h3 i18n>Restored files</h3>
+              </ng-container>
+
+              <ng-container content>
+                @let target = restoreTarget(item);
+                @switch (target.kind) {
+                  @case ('folder') {
+                    <p i18n>Restored to: {{ target.path }}</p>
+                  }
+                  @case ('original') {
+                    <p i18n>Restored to: the original location</p>
+                  }
+                }
+                <p i18n>
+                  Restored: {{ item.data?.RestoredFiles }} ({{ item.data?.SizeOfRestoredFiles | bytes: true : true }})
+                </p>
+                <p i18n>Updated in place: {{ item.data?.PatchedFiles }}</p>
+                <p i18n>
+                  Already up to date: {{ item.data?.UnmodifiedFiles }} ({{
+                    item.data?.SizeOfUnmodifiedFiles | bytes: true : true
+                  }})
+                </p>
+                <p i18n>Folders restored: {{ item.data?.RestoredFolders }}</p>
+                <p i18n>Symlinks restored: {{ item.data?.RestoredSymlinks }}</p>
+              </ng-container>
+            </sh-toggle-card>
           } @else {
             <sh-toggle-card [disableToggle]="true">
               <ng-container title>

@@ -1,6 +1,8 @@
 import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
+import { ShipButton } from '@ship-ui/core/ship-button';
 import { ShipCard } from '@ship-ui/core/ship-card';
 import { ShipIcon } from '@ship-ui/core/ship-icon';
 import { ShipProgressBar } from '@ship-ui/core/ship-progress-bar';
@@ -22,6 +24,8 @@ import { RestoreFlowState } from '../restore-flow.state';
     ShipSpinner,
     ShipIcon,
     ShipCard,
+    ShipButton,
+    RouterLink,
     NotificationsComponent,
     BytesPipe,
     DecimalPipe,
@@ -42,6 +46,11 @@ export default class RestoreProgressComponent implements OnInit {
   statusData = this.#statusBarState.statusData;
   backupId = this.#restoreFlowState.backupId;
   restoreResult = signal<'' | 'success' | 'error'>('');
+  /** The restore this page shows, when it was started from the restore flow in this session */
+  startedRestore = computed(() => {
+    const started = this.#restoreFlowState.startedRestore();
+    return started?.taskId === Number(this.taskId()) ? started : null;
+  });
   #taskStarted: Date | null = null;
   lastRestoreStarted = computed(() => {
     if (this.#taskStarted) return this.#taskStarted;

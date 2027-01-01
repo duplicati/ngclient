@@ -19,6 +19,31 @@
           <sh-icon class="error" i18n>warning-octagon</sh-icon>
         </div>
       }
+
+      @if (startedRestore(); as started) {
+        <div class="restore-summary">
+          @if (restoreResult() == 'success') {
+            @switch (started.target.kind) {
+              @case ('folder') {
+                <p class="restore-location">
+                  <span i18n>Your files were restored to:</span>
+                  <code>{{ started.target.path }}</code>
+                </p>
+              }
+              @case ('original') {
+                <p class="restore-location" i18n>Your files were restored to their original location.</p>
+              }
+            }
+          }
+
+          @if (started.loggedBackupId; as loggedBackupId) {
+            <a shButton class="small outlined" [routerLink]="['/backup', loggedBackupId, 'log']" i18n>
+              <sh-icon>notepad</sh-icon>
+              View the restore in the backup log
+            </a>
+          }
+        </div>
+      }
     </sh-card>
   } @else {
     <sh-card class="progress type-a">

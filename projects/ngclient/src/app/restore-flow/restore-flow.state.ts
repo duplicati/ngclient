@@ -36,6 +36,7 @@ import {
 import { form } from '@angular/forms/signals';
 import { createRestoreSelectFilesForm } from './select-files/select-files.component';
 import { toRequestSelection } from '../core/functions/selection-filters';
+import { describeRestoreTarget, RestoreTarget } from '../core/functions/restore-target';
 
 type ListResultFileset = {
   readonly Version: number;
@@ -47,6 +48,13 @@ type ListResultFileset = {
   // Source paths the backup could not read, or had a problem reading
   readonly SkippedPaths?: number | undefined;
   readonly IncompletePaths?: number | undefined;
+};
+
+export type StartedRestore = {
+  taskId: number;
+  target: RestoreTarget;
+  // The backup whose log gets the result of the restore, or null when it is not kept in a backup log
+  loggedBackupId: string | null;
 };
 
 @Injectable({
@@ -94,6 +102,8 @@ export class RestoreFlowState implements OnDestroy {
   isFullWidthPage = signal(false);
   extendedDataType = signal<string | null>(null);
   alternateRestorePath = signal<string | null>(null);
+  /** The restore that was last started from this flow, shown on the progress page once it has finished */
+  startedRestore = signal<StartedRestore | null>(null);
   alternateRestorePathSourcePrefix = signal<string | null>(null);
   // Entries a restore target needs besides the ones that were selected
   additionalRestorePaths = signal<string[]>([]);
@@ -217,6 +227,12 @@ export class RestoreFlowState implements OnDestroy {
     const download = optionsValue.restoreFrom === 'download';
     // A picked folder stays in the form, also when the original location is chosen after it
     const pickedPath = optionsValue.restoreFrom === 'original' ? null : optionsValue.restoreFromPath;
+    const restorePath = download ? null : (this.alternateRestorePath() ?? pickedPath ?? null);
+    const startedRestore: Omit<StartedRestore, 'taskId'> = {
+      target: download ? { kind: 'other' } : describeRestoreTarget(restorePath),
+      // A temporary backup has its own database, so the log of the backup does not get this restore
+      loggedBackupId: id !== '' && id === this.backupId() && !this.backup()?.Backup?.IsTemporary ? id : null,
+    };
     const selectFilesFormValue = this.selectFilesForm.value;
     const _selectedOption = this.selectOption();
     const selectedOption = this.versionOptions()?.find(
@@ -230,7 +246,7 @@ export class RestoreFlowState implements OnDestroy {
           ...this.#getRestoreSelection(selectFilesFormValue.filesToRestore),
           passphrase: selectFilesFormValue.passphrase ?? null,
           time: selectedOption?.Time,
-          restore_path: download ? null : (this.alternateRestorePath() ?? pickedPath),
+          restore_path: restorePath,
           overwrite: optionsValue.handleExisting === 'overwrite',
           permissions: optionsValue.permissions,
           skip_metadata: !optionsValue.includeMetadata,
@@ -253,6 +269,7 @@ export class RestoreFlowState implements OnDestroy {
         next: (res) => {
           // The draft has done its job once its restore has started
           this.#restoreDrafts.forget(this.backupId());
+          if (res.ID != null) this.startedRestore.set({ ...startedRestore, taskId: res.ID });
           this.#router.navigate([`./${res.ID}`, 'progress'], { relativeTo: this.#route });
         },
         error: (err) => {
