@@ -2,6 +2,7 @@ import { NO_ERRORS_SCHEMA, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { ShipDialogService } from '@ship-ui/core/ship-dialog';
+import { Subject } from 'rxjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import ServiceHubComponent from '../core/components/service-hub/service-hub.component';
 import { AppAuthState } from '../core/states/app-auth.state';
@@ -94,12 +95,13 @@ describe('LayoutComponent first-run prompts', () => {
   function setup(settings = { hasShownPasswordDialog: false }) {
     const open = vi.fn();
     const state = signal<string>('unknown');
+    const saves = new Subject<unknown>();
     const serverSettings = {
       ...settings,
       serverSettings: signal(undefined),
       askForInitialPasswordConfig: signal(true),
       showWelcomePage: signal(true),
-      setShownWelcomePage: vi.fn(),
+      setShownWelcomePage: vi.fn(() => saves),
     };
     TestBed.configureTestingModule({
       imports: [LayoutComponent],
@@ -136,7 +138,7 @@ describe('LayoutComponent first-run prompts', () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const fixture = TestBed.createComponent(LayoutComponent);
     fixture.detectChanges();
-    return { fixture, open, state, navigate, serverSettings };
+    return { fixture, open, state, navigate, serverSettings, saves };
   }
 
   it('still shows the welcome page when the remote control state becomes inactive after the dialog opened', () => {
@@ -149,6 +151,24 @@ describe('LayoutComponent first-run prompts', () => {
 
     expect(open).toHaveBeenCalledTimes(1);
     expect(navigate).toHaveBeenCalledWith(['/welcome']);
+  });
+
+  it('saves that the welcome page is not needed, once, when the machine is already connected', () => {
+    const { fixture, state, navigate, serverSettings, saves } = setup();
+
+    state.set('connected');
+    fixture.detectChanges();
+
+    expect(navigate).not.toHaveBeenCalled();
+    expect(serverSettings.setShownWelcomePage).toHaveBeenCalledTimes(1);
+    expect(saves.observed).toBe(true);
+
+    // A failed save is not tried again when the state changes later
+    saves.error(new Error('rejected'));
+    state.set('connecting');
+    fixture.detectChanges();
+
+    expect(serverSettings.setShownWelcomePage).toHaveBeenCalledTimes(1);
   });
 
   it('does not open the password dialog again in a recreated layout', () => {

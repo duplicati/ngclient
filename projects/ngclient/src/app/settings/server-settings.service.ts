@@ -4,6 +4,7 @@ import { catchError, defer } from 'rxjs';
 import { DuplicatiServer, GetApiV1ServersettingsResponse } from '../core/openapi';
 import { ServerStateService } from '../core/services/server-state.service';
 import { ServerStatusWebSocketService } from '../core/services/server-status-websocket.service';
+import { RelayconfigState } from '../core/states/relayconfig.state';
 import { SysinfoState } from '../core/states/sysinfo.state';
 import {
   ConsoleControlLevel,
@@ -42,6 +43,7 @@ export class ServerSettingsService {
   #wsService = inject(ServerStatusWebSocketService);
   #serverState = inject(ServerStateService);
   #sysinfo = inject(SysinfoState);
+  #relayconfigState = inject(RelayconfigState);
 
   // This causes an extra request on startup, before we get the websocket connection ready
   #initialServerSettings = toSignal(defer(() => this.#dupServer.getApiV1Serversettings()));
@@ -72,6 +74,9 @@ export class ServerSettingsService {
   hasShownPasswordDialog = false;
 
   askForInitialPasswordConfig = computed(() => {
+    // Through the console relay the passphrase is never used, so changing it is never asked for there
+    if (this.#relayconfigState.relayIsEnabled()) return false;
+
     const startedBy = (this.#sysinfo.systemInfo()?.StartedBy ?? '').trim().toLowerCase();
     if (startedBy === 'tray icon' || startedBy == 'trayicon') return false;
 
@@ -83,6 +88,9 @@ export class ServerSettingsService {
   });
 
   showWelcomePage = computed(() => {
+    // The welcome page is about connecting to the console, and is never shown when opened from it
+    if (this.#relayconfigState.relayIsEnabled()) return false;
+
     const res = this.serverSettings();
     if (!res) return false;
 

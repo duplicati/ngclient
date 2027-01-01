@@ -99,6 +99,8 @@ export default class LayoutComponent {
     this.#layoutState.loadServerTheme();
   }
 
+  #hasSavedShownWelcomePage = false;
+
   serverSettingsEffect = effect(() => {
     // The dialog is only opened once per session (the flag lives in the service so it survives a new layout),
     // but the welcome page check below must still run when the remote control state changes later.
@@ -114,7 +116,11 @@ export default class LayoutComponent {
       // If we are not connected, show welcome page
       if (state == 'inactive') this.#router.navigate(['/welcome']);
       // If we are some other state, don't show welcome later
-      else if (state != 'unknown') this.#serverSettingsState.setShownWelcomePage();
+      else if (state != 'unknown' && !this.#hasSavedShownWelcomePage) {
+        // Only tried once: a failed save puts the setting back, which would run this again
+        this.#hasSavedShownWelcomePage = true;
+        this.#serverSettingsState.setShownWelcomePage().subscribe({ error: () => {} });
+      }
     }
   });
 
