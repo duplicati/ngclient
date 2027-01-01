@@ -29,6 +29,12 @@ div[sidenav] {
 .machine-name {
   margin: 0;
   cursor: default;
+  // sh-list makes its items unselectable and shrinks them while pressed, which suits a button only
+  user-select: text;
+
+  &:active {
+    transform: none;
+  }
 }
 
 .machine-details {

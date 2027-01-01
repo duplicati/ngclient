@@ -98,11 +98,11 @@
         </button> -->
 
       <!--
-        Not clickable, so no [action]. The tooltip sits on an inner element because sh-list styles
-        a direct child with [title] as a section heading, and one with shTooltip's .active class
-        as the selected item.
+        Not clickable, so [item] and no [action]: it gets the row layout of the other entries without
+        the pointer. The tooltip sits on an inner element because sh-list styles a direct child with
+        [title] as a section heading, and one with shTooltip's .active class as the selected item.
       -->
-      <div class="machine-name">
+      <div item class="machine-name">
         <sh-icon>desktop</sh-icon>
         <div class="machine-details">
           <span [shTooltip]="machineName()">{{ machineName() }}</span>
