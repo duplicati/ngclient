@@ -69,7 +69,6 @@ export default class LayoutComponent {
   themeMenuLabel = computed(() => $localize`Theme: ${this.currentTheme().label}`);
   isNavOpen = this.#layoutState.isNavOpen;
   sidenavType = this.#layoutState.sidenavType;
-  hasShownPasswordDialog = false;
 
   machineName = computed(() => {
     const serverSettings = this.#serverSettingsState.serverSettings() as GetApiV1ServersettingsResponse | undefined;
@@ -101,9 +100,10 @@ export default class LayoutComponent {
   }
 
   serverSettingsEffect = effect(() => {
-    if (this.hasShownPasswordDialog) return;
-    if (this.#serverSettingsState.askForInitialPasswordConfig()) {
-      this.hasShownPasswordDialog = true;
+    // The dialog is only opened once per session (the flag lives in the service so it survives a new layout),
+    // but the welcome page check below must still run when the remote control state changes later.
+    if (this.#serverSettingsState.askForInitialPasswordConfig() && !this.#serverSettingsState.hasShownPasswordDialog) {
+      this.#serverSettingsState.hasShownPasswordDialog = true;
       this.#dialog.open(ChangePassphraseAlertDialogComponent, {
         maxWidth: '500px',
       });

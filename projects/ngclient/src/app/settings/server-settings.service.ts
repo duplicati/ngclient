@@ -68,6 +68,9 @@ export class ServerSettingsService {
     const patches = this.#patchesBeforeLoad();
     return initial && Object.keys(patches).length > 0 ? this.#patchObjectWithSettings(initial, patches) : initial;
   });
+  /** Set once the initial password dialog was opened, so a recreated layout does not open it again. */
+  hasShownPasswordDialog = false;
+
   askForInitialPasswordConfig = computed(() => {
     const startedBy = (this.#sysinfo.systemInfo()?.StartedBy ?? '').trim().toLowerCase();
     if (startedBy === 'tray icon' || startedBy == 'trayicon') return false;
