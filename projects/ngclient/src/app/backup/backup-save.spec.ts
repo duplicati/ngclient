@@ -135,6 +135,33 @@ describe('backup save lifecycle', () => {
     expect(create.mock.calls[1][0].query).toBeUndefined();
   });
 
+  it('keeps the database of an imported configuration also when the destination is edited', () => {
+    state.backupId.set('draft-id');
+    state.isDraft.set(true);
+    state.storeImportedDatabase({ DBPath: '/custom.sqlite', OperationType: 'Backup' } as BackupDto);
+    state.setTargetUrl('file:///other');
+    state.submit();
+    expect(create.mock.calls[0][0].body.Backup.DBPath).toBe('/custom.sqlite');
+    expect(create.mock.calls[0][0].query).toEqual({ existingdb: true });
+  });
+
+  it('starts with a new database when the imported configuration has none or its operation is changed', () => {
+    state.backupId.set('draft-id');
+    state.isDraft.set(true);
+    state.storeImportedDatabase({ DBPath: '/custom.sqlite', OperationType: 'Backup' } as BackupDto);
+    state.operationType.set('Sync');
+    state.submit();
+    expect(create.mock.calls[0][0].body.Backup.DBPath).toBeUndefined();
+    expect(create.mock.calls[0][0].query).toBeUndefined();
+    response.next({ ID: '42' });
+
+    state.backupId.set('draft-id');
+    state.isDraft.set(true);
+    state.operationType.set('Backup');
+    state.storeImportedDatabase({ DBPath: null } as BackupDto);
+    expect(state.reusedDatabase()).toBeNull();
+  });
+
   it('does not reuse a versioned database after switching the new job to Sync', () => {
     state.reusedDatabase.set({ url: 'file:///backup', path: '/shared.sqlite' });
     state.operationType.set('Sync');

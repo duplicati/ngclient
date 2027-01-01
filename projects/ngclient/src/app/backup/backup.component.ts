@@ -112,6 +112,7 @@ export default class BackupComponent {
         this.#backupState.mapSourceDataToForm(res.Backup);
         this.#backupState.mapOptionsToForms(res.Backup);
         this.#backupState.storeMetadata(res.Backup, isDraft);
+        if (isDraft) this.#backupState.storeImportedDatabase(res.Backup);
       }
 
       this.#backupState.finishedLoading.set(true);

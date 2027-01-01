@@ -22,6 +22,11 @@ export class SysinfoState {
     (this.systemInfo()?.APIExtensions ?? []).includes('v1:backup:export-global-settings')
   );
 
+  /** An import can keep using the local database named in the configuration file */
+  hasImportKeepDatabasePath = computed(() =>
+    (this.systemInfo()?.APIExtensions ?? []).includes('v1:backup:import-keep-database-path')
+  );
+
   /** The server takes the export of a configuration as a POST request, with the passphrase in the request body */
   hasExportPost = computed(() => (this.systemInfo()?.APIExtensions ?? []).includes('v1:backup:export-post'));
 
