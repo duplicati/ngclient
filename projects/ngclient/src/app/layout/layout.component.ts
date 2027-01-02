@@ -69,7 +69,6 @@ export default class LayoutComponent {
   themeMenuLabel = computed(() => $localize`Theme: ${this.currentTheme().label}`);
   isNavOpen = this.#layoutState.isNavOpen;
   sidenavType = this.#layoutState.sidenavType;
-  hasShownPasswordDialog = false;
 
   machineName = computed(() => {
     const serverSettings = this.#serverSettingsState.serverSettings() as GetApiV1ServersettingsResponse | undefined;
@@ -100,10 +99,13 @@ export default class LayoutComponent {
     this.#layoutState.loadServerTheme();
   }
 
+  #hasSavedShownWelcomePage = false;
+
   serverSettingsEffect = effect(() => {
-    if (this.hasShownPasswordDialog) return;
-    if (this.#serverSettingsState.askForInitialPasswordConfig()) {
-      this.hasShownPasswordDialog = true;
+    // The dialog is only opened once per session (the flag lives in the service so it survives a new layout),
+    // but the welcome page check below must still run when the remote control state changes later.
+    if (this.#serverSettingsState.askForInitialPasswordConfig() && !this.#serverSettingsState.hasShownPasswordDialog) {
+      this.#serverSettingsState.hasShownPasswordDialog = true;
       this.#dialog.open(ChangePassphraseAlertDialogComponent, {
         maxWidth: '500px',
       });
@@ -114,7 +116,11 @@ export default class LayoutComponent {
       // If we are not connected, show welcome page
       if (state == 'inactive') this.#router.navigate(['/welcome']);
       // If we are some other state, don't show welcome later
-      else if (state != 'unknown') this.#serverSettingsState.setShownWelcomePage();
+      else if (state != 'unknown' && !this.#hasSavedShownWelcomePage) {
+        // Only tried once: a failed save puts the setting back, which would run this again
+        this.#hasSavedShownWelcomePage = true;
+        this.#serverSettingsState.setShownWelcomePage().subscribe({ error: () => {} });
+      }
     }
   });
 
