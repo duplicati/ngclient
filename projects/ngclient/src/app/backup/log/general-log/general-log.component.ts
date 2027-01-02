@@ -20,6 +20,7 @@ import { ShipToggleCard } from '@ship-ui/core/ship-toggle-card';
 import { ShipTooltip } from '@ship-ui/core/ship-tooltip';
 import { defer, finalize, map, Observable, switchMap } from 'rxjs';
 import { downloadJson, logFileName } from '../../../core/functions/download-json';
+import { describeRestoreTarget } from '../../../core/functions/restore-target';
 import {
   CombinedLogEntryDto,
   DuplicatiServer,
@@ -32,7 +33,7 @@ import { DurationFormatPipe } from '../../../core/pipes/duration.pipe';
 import { BackupsState } from '../../../core/states/backups.state';
 import { SysinfoState } from '../../../core/states/sysinfo.state';
 import { LogLevel, ParsedLogLine, parseLogLine } from '../log-line';
-import { BackupResult, SyncResult } from '../log.types';
+import { BackupResult, RestoreResult, SyncResult } from '../log.types';
 
 /** Icon and label for each log level, shown on the log line rows */
 export const LOG_LEVEL_DISPLAY: Record<LogLevel, { icon: string; label: string }> = {
@@ -67,6 +68,9 @@ const RESTORE_TEST_BUDGET_LABELS: Record<string, string> = {
   Runtime: $localize`runtime budget exceeded`,
 };
 
+/** The MainOperation of the result of a restore */
+export const RESTORE_OPERATION = 'Restore';
+
 type ParsedLogLines = {
   messages: ParsedLogLine[];
   warnings: ParsedLogLine[];
@@ -89,7 +93,7 @@ type LogEntryEvaluated = {
   timestamp: number;
   type: string;
   // Exactly one of data (parsed Result rows) or rawMessage (everything else) is set
-  data?: BackupResult & Partial<SyncResult>;
+  data?: BackupResult & Partial<SyncResult> & Partial<RestoreResult>;
   rawMessage?: string;
   exception: unknown;
   // The Warnings and Errors of data, of the restore test and of each secondary destination, split into time, level, tag and message
@@ -176,6 +180,7 @@ export class GeneralLogComponent {
   #durationPipe = new DurationFormatPipe();
 
   backupId = input.required<string>();
+  RESTORE_OPERATION = RESTORE_OPERATION;
   pagination = linkedSignal({
     source: () => ({ id: this.backupId(), combined: this.#sysinfo.hasCombinedBackupLog() }),
     computation: (): LogPagination => ({ offset: undefined, pagesize: 100, previousOffsets: [] }),
@@ -322,6 +327,11 @@ export class GeneralLogComponent {
     }));
   }
 
+  /** Where the restore of a log entry wrote its files */
+  restoreTarget(item: LogEntryEvaluated) {
+    return describeRestoreTarget(item.data?.RestorePath);
+  }
+
   getLocalizedSummary(item: LogEntryEvaluated): string {
     const errorCount = item.data?.ErrorsActualLength ?? 0;
     const warningCount = item.data?.WarningsActualLength ?? 0;
@@ -335,6 +345,14 @@ export class GeneralLogComponent {
           $localize`uploaded ${item.data.FilesUploaded} file(s) (${this.#sizePipe.transform(item.data.SizeOfUploadedFiles)})`
         );
       if (item.data?.FilesDeleted) summary.push($localize`deleted ${item.data.FilesDeleted} file(s)`);
+    }
+
+    if (item.data?.MainOperation == RESTORE_OPERATION) {
+      if (item.data?.Duration) summary.push($localize`took ${this.#shortDuration(item.data.Duration)}`);
+      if (item.data?.RestoredFiles != null)
+        summary.push(
+          $localize`restored ${item.data.RestoredFiles} file(s) (${this.#sizePipe.transform(item.data.SizeOfRestoredFiles)})`
+        );
     }
 
     if (item.data?.MainOperation == 'Backup') {

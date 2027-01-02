@@ -104,6 +104,25 @@ section {
   }
 }
 
+.restore-summary {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: p2r(12);
+  margin-top: p2r(16);
+
+  .restore-location {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: p2r(8);
+
+    code {
+      word-break: break-all;
+    }
+  }
+}
+
 .border-svg {
   position: absolute;
   top: 0;

@@ -92,6 +92,13 @@ export class BackupActionsDialog {
               : $localize`Recover files from this backup.`,
             route: ['/restore', id],
           }),
+          {
+            id: 'log',
+            icon: shIcon('shicon:notepad'),
+            label: $localize`Log`,
+            description: $localize`See what happened in the earlier runs.`,
+            route: page('log'),
+          },
           ...on(!!data.isScheduled && !isDisabled && this.#sysinfo.hasSkipNextRun(), {
             id: 'skip-next-run',
             icon: shIcon('shicon:skip-forward'),
@@ -208,13 +215,6 @@ export class BackupActionsDialog {
               ? $localize`Run advanced commands on this sync job.`
               : $localize`Run advanced commands on this backup.`,
             route: page('commandline'),
-          },
-          {
-            id: 'log',
-            icon: shIcon('shicon:notepad'),
-            label: $localize`Log`,
-            description: $localize`See what happened in the earlier runs.`,
-            route: page('log'),
           },
         ],
       },
