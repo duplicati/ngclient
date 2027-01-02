@@ -295,13 +295,21 @@ export class EmailReportsDialogComponent {
       },
       error: (error) => {
         this.#run = undefined;
-        const message =
+        // httpInterceptor turns a 200 response with Success: false into a wrapped error
+        // whose inner error carries the original V2 response in requestBody.
+        const requestBody =
           error instanceof HttpErrorResponse
-            ? ((error.error as { Error?: string } | null)?.Error ?? error.message)
-            : (error as { message?: string })?.message;
+            ? undefined
+            : (error as { error?: { requestBody?: TestEmailResponseDto } } | null)?.error?.requestBody;
+        const message =
+          requestBody != null
+            ? requestBody.Error
+            : error instanceof HttpErrorResponse
+              ? ((error.error as { Error?: string } | null)?.Error ?? error.message)
+              : (error as { message?: string } | null)?.message;
         this.testState.set({
           status: 'failed',
-          log: [],
+          log: requestBody?.Data?.Log ?? [],
           message: message ?? $localize`The test email could not be sent.`,
         });
       },
