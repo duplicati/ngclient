@@ -1,9 +1,14 @@
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { ShipAlertService } from '@ship-ui/core/ship-alert';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ENVIRONMENT_TOKEN } from '../../../../../environments/environment-token';
+import { httpInterceptor } from '../../../../core/interceptors/http.interceptor';
+import { LOCALSTORAGE } from '../../../../core/services/localstorage.token';
+import { AppAuthState } from '../../../../core/states/app-auth.state';
 import { SysinfoState } from '../../../../core/states/sysinfo.state';
 import { EmailReportsDialogComponent, EmailReportsDialogData } from './email-reports-dialog.component';
 import { SMTP_PRESETS } from './email-reports';
@@ -16,13 +21,25 @@ describe('EmailReportsDialogComponent', () => {
     TestBed.resetTestingModule();
   });
 
-  function setup(data: EmailReportsDialogData, apiExtensions: string[] = ['v2:report:test-email']) {
+  function setup(
+    data: EmailReportsDialogData,
+    apiExtensions: string[] = ['v2:report:test-email'],
+    useInterceptor = false
+  ) {
     TestBed.configureTestingModule({
       imports: [EmailReportsDialogComponent],
       providers: [
-        provideHttpClient(),
+        useInterceptor ? provideHttpClient(withInterceptors([httpInterceptor])) : provideHttpClient(),
         provideHttpClientTesting(),
         { provide: ENVIRONMENT_TOKEN, useValue: { baseUrl: '/api' } },
+        ...(useInterceptor
+          ? [
+              { provide: AppAuthState, useValue: { token: () => null } },
+              { provide: Router, useValue: {} },
+              { provide: LOCALSTORAGE, useValue: { getItem: () => null } },
+              { provide: ShipAlertService, useValue: { error: vi.fn() } },
+            ]
+          : []),
         {
           provide: SysinfoState,
           useValue: {
@@ -199,6 +216,59 @@ describe('EmailReportsDialogComponent', () => {
       .flush({ Success: false, Error: 'Authentication failed', StatusCode: 'send-failed', Data: { Log: [] } });
     expect(component.testState().status).toBe('failed');
     expect(component.testError()).toBe('Authentication failed');
+  });
+
+  it('shows the server error and log when httpInterceptor wraps a failed V2 response', () => {
+    const { component, http } = setup(
+      { options: [{ Name: 'send-mail-to', Value: 'me@example.com' }] },
+      ['v2:report:test-email'],
+      true
+    );
+    component.sendTestEmail();
+    http.expectOne(TEST_EMAIL_URL).flush({
+      Success: false,
+      Error: 'Authentication failed',
+      StatusCode: 'send-failed',
+      Data: { Log: ['Connecting to smtps://mail.example.com:465', '535 Authentication failed'] },
+    });
+    expect(component.testState().status).toBe('failed');
+    expect(component.testError()).toBe('Authentication failed');
+    expect(component.testLog()).toEqual(['Connecting to smtps://mail.example.com:465', '535 Authentication failed']);
+  });
+
+  it('handles wrapped V2 failures with empty or missing log and null error, and HTTP errors through httpInterceptor', () => {
+    const { component, http } = setup(
+      { options: [{ Name: 'send-mail-to', Value: 'me@example.com' }] },
+      ['v2:report:test-email'],
+      true
+    );
+
+    component.sendTestEmail();
+    http.expectOne(TEST_EMAIL_URL).flush({
+      Success: false,
+      Error: null,
+      StatusCode: 'send-failed',
+      Data: { Log: ['Connection refused'] },
+    });
+    expect(component.testState().status).toBe('failed');
+    expect(component.testError()).toBe('The test email could not be sent.');
+    expect(component.testLog()).toEqual(['Connection refused']);
+
+    component.sendTestEmail();
+    http.expectOne(TEST_EMAIL_URL).flush({
+      Success: false,
+      Error: 'No recipient is set',
+      StatusCode: 'missing-recipient',
+      Data: null,
+    });
+    expect(component.testError()).toBe('No recipient is set');
+    expect(component.testLog()).toEqual([]);
+
+    component.sendTestEmail();
+    http.expectOne(TEST_EMAIL_URL).flush({ Error: 'Server exploded' }, { status: 500, statusText: 'Error' });
+    expect(component.testState().status).toBe('failed');
+    expect(component.testError()).toBe('Server exploded');
+    expect(component.testLog()).toEqual([]);
   });
 
   it('shows the error from a failed request', () => {
